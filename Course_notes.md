@@ -2,13 +2,31 @@
 
 ### Ders Notları
 
-> **Web sürümü ve PDF:** Notun web sürümü [erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/) adresindedir; soldaki listeden bölümler arasında geçilir ve tüm notta arama yapılabilir. Notun tamamını yazdırmak veya PDF olarak kaydetmek için [tek sayfalık sürüm](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/yazdir.html) açılıp Ctrl+P ile "PDF olarak kaydet" seçilir. Aynı PDF, [`araclar/pdf_olustur.py`](https://github.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/araclar/pdf_olustur.py) betiğiyle de üretilebilir.
+> **Web sürümü ve PDF**
+> - **Web:** [erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/). Bölümler soldaki listeden açılır; arama kutusu notun tamamında arar.
+> - **PDF:** [Tek sayfalık sürüm](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/yazdir.html) açılır, Ctrl+P ile "PDF olarak kaydet" seçilir.
+> - **Betikle:** Aynı PDF [`araclar/pdf_olustur.py`](https://github.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/araclar/pdf_olustur.py) ile de üretilebilir.
 
-## Öğrenme çıktıları ve okuma sırası
+## Öğrenme Çıktıları ve Okuma Sırası
 
-Bu dersi tamamlayan öğrenci zaman serisinin durağanlık ve spektral özelliklerini teşhis eder, tahmin anında erişilen veriyi tanımlar, klasik ve öğrenen modelleri ortak bir protokolle karşılaştırır ve tahmin belirsizliğini raporlar. Doğrusal cebir, temel olasılık ve istatistik ile bir betik dili ön koşuldur.
+Bu dersi tamamlayan öğrenci:
 
-Önerilen akış Bölüm 1–3 ve 6 ile başlar. İlk model uygulamasından önce Bölüm 8'in değerlendirme protokolü ve Bölüm 16'nın 16.1–16.4 kısımları okunur. Ardından klasik modeller, öğrenen modeller ve Bölüm 18'deki proje gelir. R, Gretl ve Weka kılavuzları ilgili laboratuvar oturumlarında kullanılabilir.
+- bir zaman serisinin durağan olup olmadığını ve hangi dönemsel yapıları taşıdığını teşhis eder,
+- tahmin yapılırken hangi verinin gerçekten elde olduğunu belirler ve veri sızıntısından kaçınır,
+- klasik istatistiksel modelleri ve makine öğrenmesi modellerini ortak bir protokolle karşılaştırır,
+- tahminin belirsizliğini tahmin aralıklarıyla raporlar.
+
+**Ön koşullar:** doğrusal cebir, temel olasılık ve istatistik, R ya da Python ile temel programlama.
+
+**Önerilen okuma sırası:**
+
+1. Bölüm 1–3 ve 6: temel kavramlar, durağanlık, ACF/PACF.
+2. Bölüm 8 ile Bölüm 16'nın 16.1–16.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
+3. Bölüm 7, 9 ve 10: klasik modeller.
+4. Bölüm 12, 13 ve 15: makine öğrenmesi ve derin öğrenme modelleri.
+5. Bölüm 17 ve 18: altın kurallar ve dönem projesi.
+
+Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A ile Bölüm 4–5, Gretl için Ek B ile Bölüm 11, Weka için Bölüm 14.
 
 ## İçindekiler
 
