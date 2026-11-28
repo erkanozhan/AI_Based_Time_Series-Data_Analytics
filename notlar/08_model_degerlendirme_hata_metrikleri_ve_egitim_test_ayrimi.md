@@ -2,6 +2,8 @@
 
 ## 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı
 
+Bölümün sonunda [ortak tahmin protokolü](#85-ortak-tahmin-protokolü) özetleniyor.
+
 Bölüm 7'de bir SARIMA modeli kurduk ve geleceğe yönelik tahminler ürettik. Peki bu tahminler ne kadar iyi? Bir grafiğe bakıp "çizgiler birbirine yakın görünüyor" demek bilimsel bir yaklaşım değildir. Başarımızı **sayısal olarak** ifade etmemiz ve bunu modelin **daha önce görmediği** veriler üzerinde yapmamız gerekir.
 
 Bu bölümde iki soruya yanıt arayacağız:
@@ -907,6 +909,24 @@ Hangi metriğe öncelik verileceği probleme bağlıdır (8.2.6'daki tablo). Met
 > </details>
 
 Bu bölümde öğrendiğimiz araçlarla artık farklı modelleri adil biçimde karşılaştırabiliriz. Bir sonraki bölümde, trend ve mevsimselliği farklı bir yaklaşımla modelleyen **Facebook Prophet**'ı inceleyecek ve sonuçlarını buradaki SARIMA değerleriyle kıyaslayacağız.
+
+### 8.5. Ortak tahmin protokolü
+
+Bu bölümden sonra öğrenci bir tahmin deneyinin bilgi sınırını tanımlar, sızıntı örneği bulur ve iki modeli aynı tahmin başlangıçlarında karşılaştırır. Bir tahmin satırı için seri kimliğini, başlangıcı $o$, ufku $h$, hedef tarihi $o+h$, gerçekleşmeyi ve $\hat y_{o+h\mid o}$ değerini kaydedin. Bilgi kümesi $\mathcal F_o$, başlangıç anında erişilebilir gözlemleri ve bilinen gelecek girdileri içerir. Gecikmeli yayımlanan bir gözlem, ölçüm tarihi $o$'dan önce olsa bile bu kümeye sonradan girebilir.
+
+| Deney | Model parametreleri | Girdiler | Rapor |
+| --- | --- | --- | --- |
+| İlerleyen, tek adımlı | Başta kestirilir veya belirlenen takvimle yeniden kestirilir | Her tahmin anına kadar yeni gerçekleşmeler kullanılabilir | Her başlangıç için $h=1$ |
+| Sabit başlangıçlı, çok adımlı | Başlangıçta kestirilir | Yalnız başlangıçta erişilenler ve bilinen gelecek girdiler kullanılır | Aynı başlangıç için $h=1,\dots,H$ |
+| İlerleyen, çok adımlı | Her başlangıçta önceden belirlenmiş yeniden eğitim kuralı uygulanır | Her tahmin dizisi kendi başlangıcındaki bilgiyle üretilir | Birden çok başlangıçta, ufuk başına sonuç |
+
+**Model seçimi.** Kronolojik bir geliştirme döneminde iç doğrulamayla model, hiperparametre ve epoch seçilir. Her iç ayrımda ölçekleme, doldurma ve özellik seçimi iç eğitim verisiyle öğrenilir. Son test dönemi ve deney protokolü seçimler bitinceye kadar ayrılır. Model daha sonra dış eğitim verisinin tamamıyla yeniden kurulacaksa ön işlemler de o dış eğitim diliminde yeniden uydurulur.
+
+**Karşılaştırma.** Modelleri aynı seri, başlangıç ve ufuk üçlülerinde eşleştirin. Aynı bilgiyle çalışan mevsimsel naive kullanın. MAE kazanımı $1-\mathrm{MAE}_{\mathrm{model}}/\mathrm{MAE}_{\mathrm{referans}}$ ile, MASE ise eğitim dönemindeki ölçekle ölçülür. Birden çok başlangıcı değerlendirirken ufukları ayrı raporlayın. Örtüşen ufuklardan çıkan hatalar bağımlı olabileceğinden sıradan bağımsız örneklem güven aralığı yanıltıcı olabilir. İlk adım eşleşmiş kayıp farklarını başlangıç bazında incelemektir. Yeterli sayıda başlangıç varsa farkların seri bağımlılığını gözeten blok bootstrap veya Diebold–Mariano testi uygulanabilir.
+
+**Kayıp ve hedef.** Beklenen mutlak kaybı koşullu medyan, beklenen karesel kaybı koşullu ortalama en aza indirir. Nokta tahmini raporunda dönüşüm sonrası hangi büyüklüğün hedeflendiğini yazın (7.6.7). Aralık tahmini için Bölüm 16.7, ortak uygulama için Bölüm 18.4'e bakın.
+
+**Kaynaklar.** [Tashman, 2000](https://doi.org/10.1016/S0169-2070(00)00065-0) · [Hyndman ve Koehler, 2006](https://doi.org/10.1016/j.ijforecast.2006.03.001) · [Diebold ve Mariano, 1995](https://doi.org/10.1080/07350015.1995.10524599)
 
 ---
 

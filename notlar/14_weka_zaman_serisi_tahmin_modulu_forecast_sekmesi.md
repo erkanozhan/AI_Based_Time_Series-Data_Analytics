@@ -2,6 +2,8 @@
 
 ## 14. Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)
 
+> **Laboratuvar kılavuzu.** Uygulama sırasında başvurun. Ana okuma sırası ve öğrenme çıktıları [içindekilerde](../Course_notes.md) verilmiştir.
+
 Bölüm 13.5'te Weka `Explorer` içindeki `Classify` sekmesini kullanarak işleyişin ayrıntılarını gördük: gecikme özelliklerini `TSLagMaker` filtresiyle elle ürettik ve bir regresyon algoritmasıyla test dönemini tahmin ettik. Bu yolun iki eksiği vardı: veri setinin bittiği tarihten sonrasını (ör. 1961 yılını) tahmin etmek zahmetliydi ve modelin "1 ay sonrası" ile "12 ay sonrası" için ne kadar başarılı olduğunu ayrı ayrı göremiyorduk.
 
 Bu bölümde her iki sorunu da çözen **`Forecast`** sekmesini inceleyeceğiz. Bu sekme, Bölüm 13.5.1'de kurduğumuz `timeseriesForecasting` paketiyle birlikte `Explorer` penceresine eklenir. Forecast sekmesi gecikme ve takvim özelliklerini kendisi üretir, seçtiğiniz algoritmayla **özyinelemeli** çok adımlı tahmin yapar ve modelin başarısını her tahmin ufku için ayrı ayrı raporlar. Gecikmeleri arka planda kendisi ürettiği için 13.5.3'teki kopyalama, yeniden adlandırma ve sıralama adımlarına burada gerek yoktur.
@@ -12,7 +14,7 @@ Veriyi hazırlamanın iki yolu vardır; ikisini de bilmenizde fayda var.
 
 #### 14.1.1. Yöntem A: Dosya Yüklerken Ayarlama (Invoke Options)
 
-Veriyi yükleme aşamasında Weka'ya "bu sütun tarihtir" diyebiliriz. Bu yol, sonradan dosya düzenlemekle uğraşmaktan daha temizdir. Adımlarını Bölüm 13.5.2'de (3.–7. adımlar) gördük: `Open file...` penceresinde **`Invoke options dialog`** kutucuğu işaretlenir, CSV yükleyicisinin ayarlarında `dateAttributes` = `1` ve `dateFormat` = `yyyy-MM` yazılır, son olarak `Edit...` penceresinde `Month` sütununun adı **`Tarih`** yapılır. Bu son adım burada da şarttır: Forecast sekmesi aylık veride kendisi de `Month` adında bir takvim sütunu üretir ve ad çakışması hataya yol açar.
+CSV yükleme ve tarih türünü belirleme adımları §13.5.2’de verilir. Forecast sekmesine geçmeden önce tarih sütununun adını `Tarih` olarak doğrulayın. Forecast aylık veride `Month` adında bir takvim özelliği ürettiği için bu ad korunursa sütunlar çakışır.
 
 > **Hemen deneyin 14.1.1 · Yükledikten sonra Preprocess panelini okuyun** (Weka Explorer, ~3 dk)
 >

@@ -718,6 +718,8 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >
 > </details>
 
+**Kaynak.** [Taylor ve Letham, Forecasting at Scale](https://doi.org/10.1080/00031305.2017.1380080). Prophet aralıklarının nominal kapsama düzeyi, gelecekteki trend değişimlerine ilişkin varsayıma bağlıdır. [Prophet belgesi](https://github.com/facebook/prophet/blob/main/docs/_docs/uncertainty_intervals.md)
+
 ---
 
 [İçindekiler](../Course_notes.md) · [← 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md) · [10. VAR: Çok Değişkenli Zaman Serisi Modeli →](10_var_cok_degiskenli_zaman_serisi_modeli.md)

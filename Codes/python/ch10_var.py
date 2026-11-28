@@ -424,6 +424,29 @@ print(gc_exc_int.summary())
 # bu tür karşılıklı etkileşimler VAR modelinin varlık sebebidir.
 
 # %% [markdown]
+# ## Uzun dönem dengesi ve şokların tanımlanması
+
+# %%
+from statsmodels.tsa.vector_ar.vecm import VECM, select_coint_rank
+
+# VAR(2) düzey modeli bir gecikmeli fark terimi içerir.
+rank_test = select_coint_rank(df_var, det_order=0, k_ar_diff=1, method="trace")
+print(rank_test.summary())
+vecm = VECM(df_var, k_ar_diff=1, coint_rank=rank_test.rank, deterministic="ci").fit()
+print(vecm.summary())
+print(vecm.test_whiteness(nlags=12).summary())
+
+# Aynı düzey VAR'da değişken sırasına duyarlılık.
+# Bu tanımlama alıştırmasıdır; düzey modelinde artık otokorelasyonu kalmıştır.
+for siralama in (
+    ["inflation", "interest", "exchange"],
+    ["exchange", "interest", "inflation"],
+):
+    ordered = VAR(df_var[siralama]).fit(selected_lag)
+    tepki = ordered.irf(12).orth_irfs[:, siralama.index("inflation"), siralama.index("exchange")]
+    print(f"Cholesky sırası {siralama}: ilk dört tepki {tepki[:4].round(3)}")
+
+# %% [markdown]
 # ## Özet
 
 # %%

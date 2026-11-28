@@ -694,6 +694,8 @@ Fark modelinin testteki en büyük tahmini: 604
 
 ### 13.5. Weka Explorer ile Uygulama
 
+> **İsteğe bağlı laboratuvar.** Python uygulamasından sonra Weka iş akışını incelemek için kullanılır.
+
 Kod yazmadan aynı mantığı görmek isterseniz Weka'yı kullanabilirsiniz. Weka'nın standart kurulumunda XGBoost bulunmaz; ancak burada önemli olan algoritmanın adı değil, **zaman serisini gecikme özellikleriyle bir regresyon problemine dönüştürme** fikridir. Bu dönüşümü Weka'da bir filtreyle yapıp ardından Weka'nın ağaç tabanlı ve boosting tabanlı regresyon algoritmalarını kullanacağız. Aşağıdaki adımlar ve sayılar Weka 3.8.6 ve `timeseriesForecasting` 1.0.27 paketiyle denenmiştir.
 
 Weka standart hâliyle zaman serisi araçları içermez; bunun için `timeseriesForecasting` paketinin kurulması gerekir.
@@ -909,6 +911,8 @@ Burada önemli bir ayrıma dikkat edin. Yukarıdaki işlem, elimizde zaten var o
 `TSLagMaker` ile kurduğumuz model Ocak 1961'i tahmin edebilir, çünkü Aralık 1960 bilinmektedir. Şubat 1961 için ise henüz gerçekleşmemiş Ocak değerine ihtiyaç duyar. Çözüm, modelin kendi tahminini girdi olarak kullanmasıdır (özyinelemeli tahmin, 12.1.3). Weka'da bunu otomatik yapan `Forecast` sekmesi Bölüm 14'te anlatılıyor.
 
 Bu bölümde temel mantığı kavramak için `Explorer` ekranındaki `Classify` sekmesini kullandık. Geleceğe yönelik bir tahmin raporu hazırlayacaksanız, burada öğrendiğiniz veri hazırlığı mantığıyla `Forecast` sekmesini kullanmanız daha doğru olacaktır. Bir sonraki bölüm tamamen bu sekmeye ayrılmıştır.
+
+**Kaynak.** [Chen ve Guestrin, XGBoost](https://arxiv.org/abs/1603.02754).
 
 ---
 

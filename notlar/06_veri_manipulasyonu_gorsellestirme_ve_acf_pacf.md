@@ -843,7 +843,9 @@ plt.show()
 
 ### 6.5. PACF: Kısmi Otokorelasyon Fonksiyonu
 
-#### 6.5.1. Sezgi: Doğrudan Etki
+PACF ara gecikmeler doğrusal olarak kontrol edildiğinde kalan istatistiksel ilişkidir. Nedensel bir yorum ek varsayımlar gerektirir.
+
+#### 6.5.1. Sezgi: Ara Gecikmeleri Kontrol Etmek
 
 ACF bize **toplam** ilişkiyi gösterir. Ancak bu ilişkinin bir kısmı dolaylı olabilir. PACF (*Partial Autocorrelation Function*, kısmi otokorelasyon fonksiyonu) ise **aradaki gecikmelerin etkisi arındırılmış** korelasyonu, yani **doğrudan** etkiyi ölçer.
 

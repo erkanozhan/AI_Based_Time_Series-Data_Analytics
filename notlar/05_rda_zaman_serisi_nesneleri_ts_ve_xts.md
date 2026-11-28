@@ -2,6 +2,8 @@
 
 ## 5. R'da Zaman Serisi Nesneleri: `ts` ve `xts`
 
+> **Laboratuvar kılavuzu.** Uygulama sırasında başvurun. Ana okuma sırası ve öğrenme çıktıları [içindekilerde](../Course_notes.md) verilmiştir.
+
 Bölüm 4'te tarih ve zaman bilgisini doğru okumayı ve saklamayı gördük. Şimdi bu bilgiyi verinin kendisiyle birleştirip R'ın zaman serisi analizinde kullandığı özel nesnelere dönüştüreceğiz. İki temel yapı var:
 
 - **`ts` (time series):** R'ın yerleşik, eşit aralıklı seriler için tasarlanmış nesnesi. `decompose()`, `acf()`, `arima()` gibi klasik fonksiyonların çoğu bu nesneyi bekler (Bölüm 6 ve 7).

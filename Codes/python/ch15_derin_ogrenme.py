@@ -210,9 +210,14 @@ tf.keras.utils.set_random_seed(SEED)
 #   - Doğrulama: erken durdurma ve hiperparametre seçimi için
 #   - Test     : son performans ölçümü (eğitimde hiç kullanılmaz)
 val_size = 12
-X_train, y_train = trainX[:-val_size], trainY[:-val_size]
-X_val, y_val = trainX[-val_size:], trainY[-val_size:]
-X_test, y_test = testX, testY
+cnn_scaler = MinMaxScaler().fit(dataset[:train_size - val_size])
+cnn_X, cnn_y = create_dataset(cnn_scaler.transform(dataset), look_back)
+cnn_X = cnn_X.reshape(-1, look_back, 1)
+train_end = train_size - look_back - val_size
+val_end = train_size - look_back
+X_train, y_train = cnn_X[:train_end], cnn_y[:train_end]
+X_val, y_val = cnn_X[train_end:val_end], cnn_y[train_end:val_end]
+X_test, y_test = cnn_X[val_end:], cnn_y[val_end:]
 
 print(f"Eğitim: {len(X_train)}, Doğrulama: {len(X_val)}, Test: {len(X_test)} örnek")
 
@@ -323,13 +328,13 @@ plt.show()
 # 4) TAHMİN VE PERFORMANS DEĞERLENDİRMESİ
 # =============================================================
 # Tahminler [0, 1] ölçeğinde; inverse_transform ile orijinal ölçeğe dönüyoruz.
-train_pred_inv = scaler.inverse_transform(model_cnn.predict(X_train, verbose=0))
-val_pred_inv = scaler.inverse_transform(model_cnn.predict(X_val, verbose=0))
-test_pred_inv = scaler.inverse_transform(model_cnn.predict(X_test, verbose=0))
+train_pred_inv = cnn_scaler.inverse_transform(model_cnn.predict(X_train, verbose=0))
+val_pred_inv = cnn_scaler.inverse_transform(model_cnn.predict(X_val, verbose=0))
+test_pred_inv = cnn_scaler.inverse_transform(model_cnn.predict(X_test, verbose=0))
 
-y_train_inv = scaler.inverse_transform(y_train.reshape(-1, 1))
-y_val_inv = scaler.inverse_transform(y_val.reshape(-1, 1))
-y_test_inv = scaler.inverse_transform(y_test.reshape(-1, 1))
+y_train_inv = cnn_scaler.inverse_transform(y_train.reshape(-1, 1))
+y_val_inv = cnn_scaler.inverse_transform(y_val.reshape(-1, 1))
+y_test_inv = cnn_scaler.inverse_transform(y_test.reshape(-1, 1))
 
 def calculate_metrics(y_true, y_pred, set_name=""):
     """RMSE, MAE ve MAPE'yi hesaplar ve yazdırır (tanımlar için Bölüm 8)."""
@@ -429,50 +434,42 @@ for i, config in enumerate(configs, 1):
           validation_data=(X_val, y_val),
           callbacks=[EarlyStopping(patience=15, restore_best_weights=True, verbose=0)],
           verbose=0)
-    val_inv = scaler.inverse_transform(m.predict(X_val, verbose=0))
-    tst_inv = scaler.inverse_transform(m.predict(X_test, verbose=0))
+    val_inv = cnn_scaler.inverse_transform(m.predict(X_val, verbose=0))
     results.append({
         'config': str(config),
         'val_rmse': np.sqrt(mean_squared_error(y_val_inv, val_inv)),
-        'test_rmse': np.sqrt(mean_squared_error(y_test_inv, tst_inv)),
     })
     print(f"Yapılandırma {i}: {config}  ->  doğrulama RMSE: {results[-1]['val_rmse']:.2f}")
 
 best = min(results, key=lambda r: r['val_rmse'])
 print(f"\nSeçilen yapılandırma (doğrulamaya göre): {best['config']}")
-print(f"Bu yapılandırmanın test RMSE değeri: {best['test_rmse']:.2f}")
 
 # %% [markdown]
 # ## 15.5 Model Karşılaştırması
-# ### ARIMA (Bölüm 7.7'nin tekrarı)
-# Notta `rmse_arima` Bölüm 7'deki Python uygulamasından gelir. Bu dosyanın tek başına çalışabilmesi için aynı `auto_arima` modeli burada, aynı eğitim (ilk 84 ay) ve test (son 60 ay) dönemleriyle yeniden kurulur.
+# ### SARIMA: sabit katsayılarla ilerleyen tek adımlı tahmin
 
 # %%
-# Bölüm 7.7.3-7.7.5'in kısa tekrarı: notta rmse_arima Bölüm 7'den gelir;
-# bu dosya tek başına çalışsın diye aynı modeli burada yeniden kuruyoruz.
-from pmdarima import auto_arima
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-train_data = data.iloc[:-test_horizon]   # 1949-1955 (84 ay)
-test_data = data.iloc[-test_horizon:]    # 1956-1960 (60 ay)
+series = pd.Series(dataset[:, 0].astype(float), index=dates)
+train_data = series.iloc[:-test_horizon]
+test_data = series.iloc[-test_horizon:]
+sarima = SARIMAX(train_data, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12),
+                 trend='c').fit(disp=False)
+# Her tahmin, o ayın gerçekleşmesi filtreye verilmeden önce hesaplanır.
+predictions_arima = sarima.extend(test_data).fittedvalues
+rmse_arima = mean_squared_error(test_data, predictions_arima)**0.5
 
-auto_model = auto_arima(train_data, seasonal=True, m=12, stepwise=True,
-                        suppress_warnings=True, trace=False)
-print(auto_model)   # Bölüm 7.7.4'te seçilen model: ARIMA(1,0,0)(0,1,1)[12], sabit terimli
-
-# 60 ay ileriye çok adımlı tahmin
-predictions_arima = np.asarray(auto_model.predict(n_periods=len(test_data)))
-rmse_arima = np.sqrt(mean_squared_error(test_data, predictions_arima))
-print(f'ARIMA Modeli RMSE Değeri: {rmse_arima:.2f}')   # Bölüm 7.7.5: 47.87
+# Ayrı deney: başlangıç Aralık 1955, test gerçekleşmeleri erişilemez.
+fixed_forecast = sarima.forecast(test_horizon)
+fixed_naive = np.resize(train_data.iloc[-12:].to_numpy(), test_horizon)
+print(f'Sabit başlangıç, SARIMA RMSE: {mean_squared_error(test_data, fixed_forecast)**0.5:.2f}')
+print(f'Sabit başlangıç, mevsimsel naive RMSE: {mean_squared_error(test_data, fixed_naive)**0.5:.2f}')
 
 # %% [markdown]
-# ### XGBoost (aynı 60 aylık test dönemi), naive referanslar ve karşılaştırma tablosu
+# ### XGBoost, naive referanslar ve tek adımlı karşılaştırma tablosu
 
 # %%
-# Gerekli değişkenler:
-#   rmse_arima                     -> yukarıdaki hücre (Bölüm 7.7'nin tekrarı, son 60 ay test)
-#   rmse_lstm, rmse_gru, rmse_cnn  -> bu bölümün 15.2, 15.3 ve 15.4 kodları
-#   dataset, dates, test_dates, look_back, SEED -> 15.1
-#   rmse_naive, rmse_snaive        -> aşağıda, model kurmadan hesaplanır
 import xgboost as xgb
 
 # ---- XGBoost (Bölüm 13) aynı test dönemi için: 12 gecikme + ay bilgisi
@@ -501,7 +498,7 @@ rmse_snaive = np.sqrt(mean_squared_error(s[test_mask], s.shift(12)[test_mask])) 
 
 # ---- Karşılaştırma tablosu
 results_df = pd.DataFrame({
-    'Model': ['ARIMA (Bölüm 7)', 'XGBoost (Bölüm 13)', 'LSTM', 'GRU', '1D-CNN',
+    'Model': ['SARIMA (tek adım)', 'XGBoost (Bölüm 13)', 'LSTM', 'GRU', '1D-CNN',
               'Naive (geçen ay)', 'Mevsimsel naive (geçen yıl)'],
     'RMSE': [rmse_arima, rmse_xgb, rmse_lstm, rmse_gru, rmse_cnn,
              rmse_naive, rmse_snaive],
@@ -513,7 +510,7 @@ plt.figure(figsize=(9, 4))
 plt.barh(results_df['Model'], results_df['RMSE'], color='steelblue')
 plt.gca().invert_yaxis()                  # en iyi model en üstte
 plt.xlabel('Test RMSE (bin yolcu, düşük = iyi)')
-plt.title('Son 60 Ay (1956-1960) için Model Karşılaştırması')
+plt.title('Tek adımlı tahmin karşılaştırması (1956–1960)')
 plt.grid(True, axis='x', alpha=0.3)
 plt.tight_layout()
 plt.show()

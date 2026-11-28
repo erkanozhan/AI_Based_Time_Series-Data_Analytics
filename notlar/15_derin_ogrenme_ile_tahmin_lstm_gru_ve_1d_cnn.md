@@ -10,7 +10,7 @@ Bölüm 12'de yapay zekanın zaman serisine nasıl uygulandığını kavramsal o
 | **GRU** | LSTM'in sadeleştirilmiş hâli, daha az kapı ve parametre | LSTM gibi adım adım okur |
 | **1D-CNN** | Evrişimli ağ, kısa desenleri filtrelerle arar | Pencerenin üzerinde küçük bir filtre gezdirir |
 
-Üç modelin adil karşılaştırılabilmesi için hepsi **aynı veri hazırlığını** (15.1) ve Bölüm 7'deki ARIMA uygulamasıyla **aynı test dönemini** (son 60 ay) kullanacak. Bölümün sonunda (15.5) ARIMA, XGBoost, LSTM, GRU ve 1D-CNN'i aynı ölçütle, RMSE ile karşılaştıracağız.
+Üç sinir ağı ortak pencere yapısını kullanır. CNN ölçeklemesi, erken durdurma için ayrılan 1955 yılını dışarıda bırakır. Bölüm 15.5, SARIMA ve XGBoost dahil tüm yöntemleri aynı tek adımlı test düzeninde RMSE ile karşılaştırır.
 
 Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve gradyan inişi kavramları 12.2.1'de anlatıldı; bu bölüm onları doğrudan kullanır.
 
@@ -20,7 +20,7 @@ Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve grad
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch15_derin_ogrenme.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 >
-> Dosya 15.1'den 15.5'e kadar baştan sona çalışacak sırayla düzenlenmiştir. 15.5'teki `rmse_arima` değeri için Bölüm 7.7'deki `auto_arima` modeli dosyada yeniden kurulur; Bölüm 7'nin kodunu ayrıca çalıştırmanız gerekmez.
+> Dosya 15.1–15.5 sırasıyla çalışır. 15.5'te SARIMA katsayıları eğitim dönemiyle kestirilir ve tahmin başlangıcı ilerledikçe filtre yeni gözlemlerle güncellenir.
 
 
 Bu alt bölümdeki kod, 15.2–15.5'teki bütün modellerin başlangıç noktasıdır. Burada üç şey yapıyoruz: veriyi eğitim ve test olarak ayırmak, ölçeklemek ve kayan pencereyle Keras'ın beklediği üç boyutlu şekle getirmek. **Keras**, Python'da sinir ağı kurmayı birkaç satıra indiren bir kütüphanedir ve **TensorFlow** kütüphanesinin içinde gelir (`tensorflow.keras`).
@@ -663,9 +663,14 @@ from tensorflow.keras.callbacks import EarlyStopping
 from tensorflow.keras.optimizers import Adam
 
 val_size = 12
-X_train, y_train = trainX[:-val_size], trainY[:-val_size]   # eğitim
-X_val, y_val = trainX[-val_size:], trainY[-val_size:]       # doğrulama (erken durdurma)
-X_test, y_test = testX, testY
+cnn_scaler = MinMaxScaler().fit(dataset[:train_size - val_size])
+cnn_X, cnn_y = create_dataset(cnn_scaler.transform(dataset), look_back)
+cnn_X = cnn_X.reshape(-1, look_back, 1)
+train_end = train_size - look_back - val_size
+val_end = train_size - look_back
+X_train, y_train = cnn_X[:train_end], cnn_y[:train_end]
+X_val, y_val = cnn_X[train_end:val_end], cnn_y[train_end:val_end]
+X_test, y_test = cnn_X[val_end:], cnn_y[val_end:]
 
 def build_cnn_model(look_back, filters=64, kernel_size=3, dropout_rate=0.2):
     model = Sequential([
@@ -685,14 +690,15 @@ early_stop = EarlyStopping(monitor='val_loss', patience=20, restore_best_weights
 history = model_cnn.fit(X_train, y_train, epochs=300, batch_size=16,
                         validation_data=(X_val, y_val), callbacks=[early_stop], verbose=1)
 
-test_pred_inv = scaler.inverse_transform(model_cnn.predict(X_test, verbose=0))
-y_test_inv = scaler.inverse_transform(y_test.reshape(-1, 1))
+test_pred_inv = cnn_scaler.inverse_transform(model_cnn.predict(X_test, verbose=0))
+y_test_inv = cnn_scaler.inverse_transform(y_test.reshape(-1, 1))
 rmse_cnn = np.sqrt(mean_squared_error(y_test_inv, test_pred_inv))   # 15.5'te kullanılır
 ```
 
 Kilit satırları sırayla açıklayalım:
 
-- **`trainX[:-val_size]` ve `trainX[-val_size:]`:** Eksi işaretli sıra numaraları sondan sayar. `[:-12]` "son 12 hariç hepsi" ($72 - 12 = 60$ örnek), `[-12:]` "son 12" demektir. Doğrulama kümesi, eğitim döneminin son yılıdır (1955); zaman sırası bozulmaz.
+- **Ölçekleme ve iç doğrulama.** 1955 yılı, CNN için epoch seçimine ayrılır. `cnn_scaler` yalnızca 1949–1954 ölçümlerinden öğrenir. Eğitim hedefleri için 60 pencere, iç doğrulama için 12 pencere ve test için 60 pencere vardır. Her tahmin penceresi hedef aydan önceki 12 ayı içerir. İlk doğrulama ve test pencerelerinin geçmiş bağlamı bir önceki dilimden gelir.
+
 - **`def build_cnn_model(look_back, filters=64, kernel_size=3, dropout_rate=0.2)`:** Modeli bir fonksiyonun içinde kurmak, aynı mimariyi farklı ayarlarla (ör. `filters=32`) tek satırda yeniden üretmeyi sağlar; dosyadaki hiperparametre karşılaştırması bunu kullanır. `Sequential([...])` katmanları `add` yerine köşeli parantez içinde bir liste olarak alır; iki yazım aynı modeli kurar.
 - **`Conv1D(filters, kernel_size, activation='relu', padding='same')`:** 15.4.1'de anlatılan evrişim katmanıdır: 64 farklı 3'lük filtre, ReLU aktivasyonu, uzunluğu koruyan kenar dolgusu.
 - **`MaxPooling1D(pool_size=2)`:** İkişerli gruplardan en büyüğünü tutar ve uzunluğu yarıya indirir (15.4.1'deki örnek).
@@ -749,41 +755,13 @@ Dosya bu satırlara ek olarak eğitim, doğrulama ve test için RMSE, MAE ve MAP
 
 Tam kod: [`Codes/python/ch15_derin_ogrenme.py`](../Codes/python/ch15_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch15_derin_ogrenme.ipynb)
 
-Bizim çalıştırmamızda programın sayısal çıktıları şöyle oldu (model özet tablosu ve epoch satırları kısaltılmıştır; aynı bilgisayarda tekrar çalıştırıldığında aynı sayılar elde edildi; başka bir ortamda birkaç birim, hatta 15.3'teki gibi daha fazla fark olabilir):
-
-```text
-Eğitim: 60, Doğrulama: 12, Test: 60 örnek
- Total params: 44,261 (172.89 KB)
-Restoring model weights from the end of the best epoch: 16.
-Eğitim 36 epoch sürdü.
-
-1D-CNN MODEL PERFORMANSI
-Eğitim          RMSE:   13.65   MAE:   10.46   MAPE:  5.74%
-Doğrulama       RMSE:   24.66   MAE:   20.47   MAPE:  6.99%
-Test            RMSE:   32.43   MAE:   26.41   MAPE:  6.42%
-Ortalama hata: 18.38 (0'a yakın olmalı)
-Hata std     : 26.72
-
-Yapılandırma 1: {'filters': 32, 'kernel_size': 2, 'dropout_rate': 0.1}  ->  doğrulama RMSE: 26.66
-Yapılandırma 2: {'filters': 64, 'kernel_size': 3, 'dropout_rate': 0.2}  ->  doğrulama RMSE: 22.23
-Yapılandırma 3: {'filters': 128, 'kernel_size': 3, 'dropout_rate': 0.3}  ->  doğrulama RMSE: 26.14
-Seçilen yapılandırma (doğrulamaya göre): {'filters': 64, 'kernel_size': 3, 'dropout_rate': 0.2}
-Bu yapılandırmanın test RMSE değeri: 27.91
-```
+Program eğitim, doğrulama ve test RMSE, MAE ve MAPE değerlerini orijinal ölçekte verir. Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmayı değerlendirmek içindir. 1955'i ölçekleyiciye dahil etmek eğitim girdilerinin ölçeğini önceden değiştirir. Örneğin eğitim dilimindeki maksimum 302 bin yolcudur, 1955 eklenince 364 bine çıkar.
 
 ![Erken durdurma: eğitim ve doğrulama kaybı](../images/ch15_erken_durdurma.svg)
 
-*Şekil 15.5 — Yukarıdaki çalıştırmanın öğrenme eğrileri. Eğitim kaybı (mavi) düzenli olarak azalırken doğrulama kaybı (turuncu) en düşük değerine 16. epoch'ta ulaşır. Sonraki 20 epoch'ta (turuncu gölgeli bölge) bu değerin altına inilemeyince eğitim 36. epoch'ta durur ve 16. epoch'un ağırlıkları geri yüklenir.*
+*Şekil 15.5 — Erken durdurmanın temsili örneği. En düşük doğrulama kaybı 16. epoch'ta görüldüğünde, 20 epoch boyunca iyileşme gelmezse eğitim 36. epoch'ta durur ve 16. epoch'un ağırlıkları geri yüklenir.*
 
-**Çıktının yorumu:**
-
-- **Parametre sayısı:** 44261 parametrenin hesabı: ilk evrişim katmanında her filtre 3 ağırlık ve 1 yanlılık taşır, $64 \times (3 + 1) = 256$. İkinci katmanda her filtre 3 zaman adımı × 64 özellik haritası = 192 ağırlık ve 1 yanlılık taşır, $128 \times (192 + 1) = 24\,704$. `Dense(50)` için $384 \times 50 + 50 = 19\,250$, çıktı katmanı için $50 + 1 = 51$. Toplam $256 + 24\,704 + 19\,250 + 51 = 44\,261$.
-- **Öğrenme eğrileri (Şekil 15.5):** Durma ve geri yükleme noktaları (16. epoch'un ağırlıkları, 36. epoch'ta durma) şeklin alt yazısında açıklanmıştır. Doğrulama kaybı eğitim kaybından çok yüksekse model ezberliyordur; dropout oranını artırmak ya da filtre sayısını azaltmak denenebilir.
-- **Eğitim, doğrulama ve test RMSE:** Eğitimden teste doğru hatanın artması (13.65 → 24.66 → 32.43) normaldir: Model eğitim verisini zaten görmüştür, doğrulama yılı (1955) eğitime en yakın dönemdir, test dönemi ise hem daha uzun hem de eğitimde hiç görülmemiş yolcu düzeyleri içerir. Test RMSE'nin eğitimin birkaç katı olması hem aşırı öğrenmeye hem de 15.1.1'deki ekstrapolasyon sorununa işaret eder; burada oran $32.43 / 13.65 \approx 2.4$'tür.
-- **Hata analizi:** Hata burada "gerçek eksi tahmin" olarak hesaplanır. Ortalama hata 18.38, yani pozitiftir: Model test döneminde ortalama olarak yaklaşık 18 bin yolcu **düşük** tahmin yapıyor. Bu sistematik sapma da ekstrapolasyon sorununun işaretidir (15.1.1). Hataların zamanla büyümesi, trendin model tarafından tam yakalanamadığını gösterir.
-- **Hiperparametre karşılaştırması:** Doğrulama RMSE'si en küçük olan yapılandırma (2) seçildi. Bu yapılandırma ana modelle aynı ayarlara sahip olduğu hâlde doğrulama RMSE'si (22.23 ve 24.66) ve test RMSE'si (27.91 ve 32.43) farklıdır; 15.5'te ana modelin değeri (32.43) kullanılır. Fark, döngüdeki modellerin farklı rastgele başlangıç ağırlıklarıyla kurulmasından ve erken durdurma sabrının 15 olmasından kaynaklanır. Üç yapılandırma arasındaki farklar (22–27) bu rastgelelikten kaynaklanan farkla aynı büyüklüktedir; yani bu küçük deneyle hangi ayarın gerçekten daha iyi olduğunu kesin olarak söyleyemeyiz.
-
-> **Not — Neden `BatchNormalization` kullanmıyoruz?** İnternetteki birçok 1D-CNN örneğinde her evrişim katmanından sonra bir `BatchNormalization` katmanı bulunur. Bu katman, bir önceki katmanın çıktılarını eğitim sırasında her yığının kendi ortalamasına göre, tahmin sırasında ise eğitim boyunca biriktirdiği ortalamalara göre yeniden ölçekler. Büyük veri setlerinde eğitimi hızlandırır ve kararlı kılar. Bizim denememizde aynı modelde her iki evrişim katmanının arkasına bu katmanı eklediğimizde sonuç çarpıcı biçimde kötüleşti: Eğitim RMSE'si 118.68, test RMSE'si 247.86 çıktı ve model test döneminde ortalama 234 bin yolcu düşük tahmin yaptı; yani model kendi eğitim verisini bile tahmin edemez hâle geldi. Olası neden, yalnızca 60 örnek ve 16'lık küçük yığınlarla hesaplanan yığın ortalamalarının hem birbirinden hem de tahmin sırasında kullanılan birikmiş ortalamalardan çok farklı olmasıdır; trendli bir seride her yığın farklı bir yolcu düzeyini temsil eder. Ders: Bir katmanın "genellikle işe yaradığı" söylense bile, eklediğiniz her bileşenin kendi verinizdeki etkisini ölçün.
+İsteğe bağlı yapılandırma döngüsü yalnızca doğrulama hatalarını raporlar. Aşağıdaki test tablosunda önceden belirlenmiş CNN yapılandırması kullanılır. Küçük bir doğrulama diliminde birkaç puanlık fark, mimarinin etkisiyle tohum etkisini ayırmaya yetmez.
 
 > **Hemen deneyin 15.4.2b · 44261 parametreyi saydırın** (Python, ~4 dk)
 >
@@ -883,153 +861,37 @@ Bu yapılandırmanın test RMSE değeri: 27.91
 
 ### 15.5. Model Karşılaştırması
 
-Elimizde artık beş farklı yaklaşım var. Bunların yanına, hiçbir şey öğrenmeyen iki **referans** (naive) tahmini de koyuyoruz; bir modelin işe yarayıp yaramadığını ancak bu çıtaya göre söyleyebiliriz (Bölüm 8.1.2 ve 17.3):
-
-| Model | Yaklaşım | Bölüm | Tahmin biçimi (bu karşılaştırmada) |
-| --- | --- | --- | --- |
-| ARIMA / SARIMA | İstatistiksel, doğrusal | Bölüm 7 | 60 ay ileriye **çok adımlı** tahmin |
-| XGBoost | Ağaç tabanlı, gecikme özellikleri | Bölüm 13 | Tek adımlı |
-| LSTM | Tekrarlayan sinir ağı | 15.2 | Tek adımlı |
-| GRU | Sade tekrarlayan sinir ağı | 15.3 | Tek adımlı |
-| 1D-CNN | Evrişimli, desen tabanlı | 15.4 | Tek adımlı |
-| Naive / Mevsimsel naive | Referans: öğrenme yok, geçen ayı ya da geçen yılın aynı ayını yazar | Bölüm 8.1.2 | Tek adımlı |
-
-Karşılaştırmanın adil olması için hepsini **aynı test döneminde** (1956–1960, son 60 ay) ve aynı ölçütle (RMSE, bkz. Bölüm 8.2.2) değerlendiriyoruz:
-
-- `rmse_arima`, Bölüm 7'deki Python uygulamasında (`auto_arima` ile `train_data = data[:-60]`, `test_data = data[-60:]`) hesaplanan değişkendir. Aşağıdaki kodu notlardaki sırayla çalıştırıyorsanız Bölüm 7.7'deki Python kodunun aynı oturumda çalıştırılmış olması gerekir. Uygulama dosyası ise bu modeli kendisi yeniden kurar; bizim çalıştırmamızda `auto_arima` yine sabit terimli ARIMA(1,0,0)(0,1,1)[12] modelini seçti ve RMSE 47.87 çıktı (Bölüm 7.7.5'teki 47.87 ile aynı).
-- `rmse_lstm`, `rmse_gru` ve `rmse_cnn` bu bölümün 15.2–15.4 kodlarından gelir.
-- `rmse_naive` ve `rmse_snaive` aşağıdaki kodda, model kurmadan hesaplanır: Tahmin olarak geçen ayın ya da geçen yılın aynı ayının **gerçek** değeri yazılır. LSTM, GRU, 1D-CNN ve XGBoost gibi bunlar da her ay gerçek geçmişi gördüğü için, tek adımlı modellerin geçmesi gereken çıtayı gösterir.
-- Bölüm 13'teki XGBoost uygulaması farklı bir test dönemi (son 12 ay) kullandığı için RMSE'si doğrudan karşılaştırılamaz. Aşağıda XGBoost'u aynı 60 aylık test dönemi için, 12 gecikme ve ay bilgisiyle yeniden eğitiyoruz.
+**Tek adımlı deney.** İlk 84 ay geliştirme dönemi, Ocak 1956–Aralık 1960 test dönemidir. Her model bir sonraki ayı tahmin eder ve yeni gerçekleşmeler geldikçe bunları girdi veya filtre güncellemesi olarak kullanır. Kestirim katsayıları ve ağ ağırlıkları testte sabittir. CNN, geliştirme döneminin son 12 ayını erken durdurmaya ayırır. Her satır aynı tarihler ve yolcu birimindeki RMSE ile değerlendirilir (Bölüm 8.5).
 
 ```python
-# Gerekli değişkenler:
-#   rmse_arima                     -> Bölüm 7'deki Python uygulaması (ARIMA, son 60 ay test)
-#   rmse_lstm, rmse_gru, rmse_cnn  -> bu bölümün 15.2, 15.3 ve 15.4 kodları
-#   dataset, dates, test_dates, look_back, SEED -> 15.1
-#   rmse_naive, rmse_snaive        -> aşağıda, model kurmadan hesaplanır
-import xgboost as xgb
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-# ---- XGBoost (Bölüm 13) aynı test dönemi için: 12 gecikme + ay bilgisi
-s = pd.Series(dataset[:, 0], index=dates)
-feat = pd.DataFrame({'y': s})
-for lag in range(1, look_back + 1):
-    feat[f'lag_{lag}'] = s.shift(lag)     # yalnızca geçmiş değerler: sızıntı yok
-feat['month'] = feat.index.month
-feat = feat.dropna()                      # ilk 12 ayın gecikmeleri eksik
-
-train_f = feat[feat.index < test_dates[0]]
-test_f = feat[feat.index >= test_dates[0]]   # 60 ay
-
-# Satır ve sütun alt örneklemesi (subsample, colsample_bytree) kullanılmaz:
-# her ağaç bütün satırları ve sütunları görür, sonuç belirlenimci olur.
-model_xgb = xgb.XGBRegressor(n_estimators=500, learning_rate=0.05, max_depth=4,
-                             random_state=SEED)
-model_xgb.fit(train_f.drop(columns='y'), train_f['y'])
-pred_xgb = model_xgb.predict(test_f.drop(columns='y'))
-rmse_xgb = np.sqrt(mean_squared_error(test_f['y'], pred_xgb))
-
-# ---- Naive referanslar (Bölüm 8.1.2, 17.3): öğrenme yok, aynı 60 ay, tek adımlı
-test_mask = s.index >= test_dates[0]             # test ayı mı? (True/False)
-rmse_naive = np.sqrt(mean_squared_error(s[test_mask], s.shift(1)[test_mask]))    # tahmin = geçen ay
-rmse_snaive = np.sqrt(mean_squared_error(s[test_mask], s.shift(12)[test_mask]))  # tahmin = geçen yılın aynı ayı
-
-# ---- Karşılaştırma tablosu
-results_df = pd.DataFrame({
-    'Model': ['ARIMA (Bölüm 7)', 'XGBoost (Bölüm 13)', 'LSTM', 'GRU', '1D-CNN',
-              'Naive (geçen ay)', 'Mevsimsel naive (geçen yıl)'],
-    'RMSE': [rmse_arima, rmse_xgb, rmse_lstm, rmse_gru, rmse_cnn,
-             rmse_naive, rmse_snaive],
-}).sort_values('RMSE').reset_index(drop=True)
-print(results_df.to_string(index=False, float_format='%.2f'))
-
-# ---- Görsel karşılaştırma
-plt.figure(figsize=(9, 4))
-plt.barh(results_df['Model'], results_df['RMSE'], color='steelblue')
-plt.gca().invert_yaxis()                  # en iyi model en üstte
-plt.xlabel('Test RMSE (bin yolcu, düşük = iyi)')
-plt.title('Son 60 Ay (1956-1960) için Model Karşılaştırması')
-plt.grid(True, axis='x', alpha=0.3)
-plt.tight_layout()
-plt.show()
+series = pd.Series(dataset[:, 0].astype(float), index=dates)
+train_data = series.iloc[:-test_horizon]
+test_data = series.iloc[-test_horizon:]
+sarima = SARIMAX(train_data, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12),
+                 trend='c').fit(disp=False)
+tek_adim = sarima.extend(test_data).fittedvalues
+rmse_arima = mean_squared_error(test_data, tek_adim)**0.5
 ```
 
-Kod dört bölümden oluşur:
+`extend()` yeni gözlemlerle modeli yeniden kestirmeden filtreyi ilerletir. Ocak 1956 tahmini 1955 sonundaki bilgiyle yapılır. Ocak gerçekleşmesi filtreye girdikten sonra Şubat tahmini üretilir. Uygulama dosyası SARIMA'yı LSTM, GRU, CNN, XGBoost ve iki naive referansla aynı tabloda raporlar. Mevsimsel naive referansı için test ayından 12 ay önceki son erişilebilir gerçekleşme alınır. Birden çok tohumla tekrar ederek sinir ağı satırlarının ne kadar değiştiğini ölçün.
 
-1. **XGBoost için tablo:** `pd.Series(dataset[:, 0], index=dates)` yolcu sayılarını tarihlerle etiketlenmiş bir seriye çevirir. `s.shift(lag)` 12.1.2'deki gibi her satıra `lag` ay önceki değeri yazar. Döngü 1'den 12'ye kadar bütün gecikmeleri `lag_1`, …, `lag_12` sütunları olarak ekler; `feat.index.month` ise ay numarasını (1–12) ekler. İlk 12 satırda bazı gecikmeler boş kalacağı için `dropna()` bu satırları atar.
-2. **Ayrım ve eğitim:** `feat[feat.index < test_dates[0]]` yalnızca Ocak 1956'dan önceki satırları seçer (köşeli parantez içine bir koşul yazmak, koşulu sağlayan satırları süzer). `drop(columns='y')` hedef sütununu girdilerden çıkarır. XGBoost Bölüm 13'teki ayarlarla (ağaç sayısı erken durdurma yerine 500'e sabitlenerek) eğitilir. Satır ve sütun alt örneklemesi (`subsample`, `colsample_bytree`) kullanılmadığı için her ağaç bütün eğitim satırlarını ve bütün özellikleri görür; model rastgelelik içermez. Eğitilen model ardından 60 test ayını tahmin eder. Bu satırlar her test ayı için gerçek geçmiş değerleri kullandığından XGBoost da LSTM, GRU ve CNN gibi tek adımlı tahmin yapar.
-3. **Naive referanslar:** `test_mask = s.index >= test_dates[0]` her ay için "bu ay test döneminde mi?" sorusunun cevabını (`True`/`False`) tutar; `s[test_mask]` yalnızca 60 test ayını seçer. `s.shift(1)` her aya bir önceki ayın değerini, `s.shift(12)` ise bir yıl önceki aynı ayın değerini yazar; bunların test aylarına düşen kısmı doğrudan tahmin olarak kullanılır. Burada hiçbir model eğitilmez.
-4. **Tablo ve grafik:** `pd.DataFrame({...})` model adları ile RMSE değerlerinden iki sütunlu bir tablo kurar, `sort_values('RMSE')` satırları küçükten büyüğe sıralar ve `to_string(index=False, float_format='%.2f')` tabloyu satır numarası olmadan, iki ondalıkla yazdırır. `plt.barh` yatay çubuk grafiği çizer; `invert_yaxis()` en küçük hatayı en üste getirir.
+Uygulamanın bir CPU çalıştırması aşağıdaki sonuçları verdi. Sinir ağı sayıları tohuma ve ortama bağlıdır.
 
-Bizim çalıştırmamızda tablo şöyle çıktı:
+| Yöntem | Tek adımlı test RMSE |
+| --- | ---: |
+| SARIMA | 13.96 |
+| 1D-CNN | 31.21 |
+| Mevsimsel naive | 42.54 |
+| Naive | 45.57 |
+| LSTM | 46.19 |
+| XGBoost | 86.31 |
+| GRU | 183.64 |
 
-```text
-                      Model   RMSE
-                     1D-CNN  32.43
-Mevsimsel naive (geçen yıl)  42.54
-           Naive (geçen ay)  45.57
-                       LSTM  46.19
-            ARIMA (Bölüm 7)  47.87
-         XGBoost (Bölüm 13)  86.31
-                        GRU 183.64
-```
+**Sabit başlangıçlı deney.** Aralık 1955'te bir kez tahmin üretilir. SARIMA'nın `sarima.forecast(60)` çıktısı RMSE 47.87, 1955'in 12 ayını beş kez tekrarlayan mevsimsel naive ise 126.01 verir. Sinir ağlarını da bu koşulda değerlendirmek için özyinelemeli veya doğrudan çok adımlı tahmin uygulamak gerekir. İki deneyde Aralık 1960 aynı hedef tarihtir, ancak tek adımlı tahmin Kasım 1960'a kadar ulaşan bilgiye, sabit başlangıçlı tahmin Aralık 1955'e kadar ulaşan bilgiye dayanır.
 
-ARIMA ve iki naive satırı her çalıştırmada aynıdır. XGBoost satırı da rastgele alt örnekleme kullanılmadığı için belirlenimcidir: Aynı xgboost sürümüyle (biz 3.2.0 kullandık) her çalıştırmada, tohum değiştirilse bile aynı sonucu verir; farklı bir sürümde küçük farklar görülebilir. LSTM, GRU ve 1D-CNN satırları ise tohuma, işletim sistemine ve TensorFlow sürümüne göre değişir; sizin tablonuzda sıralama bile farklı çıkabilir.
-
-**Sonuçların yorumu:** Tablo en düşük RMSE'den en yükseğe doğru sıralanır. Bu veri setinde şu genel tablo ortaya çıkar:
-
-- **1D-CNN** bu çalıştırmada en düşük hatayı verdi (32.43) ve iki naive referansı da belirgin biçimde geçen tek model oldu. Kısa vadeli desenleri iyi yakalar ve her ay bir önceki 12 ayın gerçek değerlerini gördüğü için (tek adımlı tahmin) işi görece kolaydır. Yine de 15.3'teki tohum deneyi, bu sıralamanın tek bir çalıştırmaya dayandığını hatırlatır.
-- **Naive referanslar** tablonun ikinci ve üçüncü sırasındadır: Hiçbir şey öğrenmeden geçen yılın aynı ayını (42.54) ya da geçen ayı (45.57) yazmak, LSTM'den, XGBoost'tan ve GRU'dan daha düşük hata verir. Tek adımlı bir model bu çıtayı geçemiyorsa, eğitim için harcanan çaba pratikte bir şey kazandırmamıştır (Bölüm 17.3).
-- **LSTM** (46.19), her ay gerçek son 12 ayı görmesine rağmen bu çalıştırmada mevsimsel naive'in (42.54) gerisinde kaldı: Geçen yılın aynı ayını kopyalamaktan daha iyi bir tahmin üretemedi.
-- **ARIMA (SARIMA)** (47.87) tablodaki tek adımlı referanslarla doğrudan karşılaştırılmamalıdır, çünkü çok daha zor bir görevi çözer: 1955 sonunda durup 60 ay ileriyi tahmin eder (15.5'in başındaki tablonun son sütunu; çok adımlı tahmin için bkz. 12.1.3 ve 14.2.1). Örneğin Aralık 1960'ı tahmin ederken ARIMA'nın elinde yalnızca 1955 sonuna kadarki veri vardır; LSTM ise Aralık 1959–Kasım 1960 arasındaki 12 gerçek değeri görür. ARIMA'nın adil referansı, aynı koşulda 1955'i beş kez tekrarlayan çok adımlı mevsimsel naive'dir; bu referansın RMSE'si 126.01'dir (Bölüm 8.4.2'deki tablo), yani ARIMA onu çok büyük farkla yener. ARIMA trend ve 12 aylık mevsimselliği açıkça modellediği için eğitim aralığının dışına da doğal biçimde uzanır; üstelik sonucu tohuma bağlı değildir. Bu zor görevde bile LSTM'e yakın sonuç vermesi onun lehine güçlü bir kanıttır; 1D-CNN'in bu çalıştırmadaki üstünlüğü de daha kolay bir görevde elde edildiği bilinerek okunmalıdır. Tamamen eşit koşullar için ya ARIMA da her ay yeni gözlemle güncellenerek tek adımlı tahmin yapmalı ya da sinir ağları kendi tahminlerini girdi olarak kullanarak (özyinelemeli) çok adımlı tahmine zorlanmalıdır. İlk yolun sonucunu aşağıdaki **Hemen deneyin 15.5** kutusunda göreceksiniz.
-- **XGBoost** bu testte zorlandı (86.31): Karar ağaçları eğitimde gördükleri en büyük değerin üzerinde tahmin üretemez (ekstrapolasyon sorunu, bkz. Bölüm 13.3). Eğitim döneminin en büyük değeri 364 iken XGBoost'un 60 test ayındaki en büyük tahmini yaklaşık 360'tır; test dönemindeki 364'ün üzerindeki rekor yolcu sayılarına (en yüksek 622) hiç ulaşamaz.
-- **GRU** (183.64), 15.3'te gördüğümüz gibi bu tohumla test döneminde çöktü; başka tohumlarla LSTM'e yakın sonuçlar (yaklaşık 47–53) verdi. Derin öğrenme modelleri kısa vadeli desenleri iyi yakalar, ancak 72 eğitim örneği derin öğrenme için çok küçüktür ve 15.1.1'de gördüğümüz ekstrapolasyon sorunu tahminleri kararsız kılabilir.
-
-Genel ders şudur: Bu tür küçük, düzenli ve klasik zaman serilerinde iyi ayarlanmış bir ARIMA modeli oldukça başarılıdır. LSTM, GRU ve 1D-CNN gibi derin öğrenme modelleri ise çok daha fazla veriye sahip, çok değişkenli, karmaşık ve doğrusal olmayan desenler içeren problemlerde gerçekten öne çıkar. Veri bilimcinin ustalığı, verinin yapısına bakarak hangi aracın daha iyi çalışacağına karar verebilmesindedir. Her problemin kendine özgü dinamikleri vardır; en iyi modeli bulmak için denemeler yapmak ve sonuçları dikkatle analiz etmek gerekir.
-
-Son olarak, buradaki bütün sonuçlar **tek bir** eğitim-test ayrımına dayanıyor. 1956–1960 dönemi bir modele "şanslı", ötekine "şanssız" gelmiş olabilir. Birden fazla zaman dilimi üzerinde, geleceğe sızıntı yapmadan güvenilir bir karşılaştırma yapmanın yolu olan **TimeSeriesSplit** yöntemini Bölüm 16'da ele alıyoruz.
-
-> **Hemen deneyin 15.5 · ARIMA'ya da gerçek geçmişi verin: tek adımlı ARIMA** (Python, ~4 dk)
->
-> ARIMA maddesindeki ilk öneriyi uygulayalım: ARIMA'yı yeniden eğitmeden, aynı katsayılarla her ay için yalnızca bir adım ileriyi tahmin ettirelim. Böylece ARIMA da LSTM, GRU ve 1D-CNN gibi her ay gerçek geçmişi görür.
->
-> ```python
-> import numpy as np
-> import pandas as pd
-> from pmdarima.datasets import load_airpassengers
-> from statsmodels.tsa.statespace.sarimax import SARIMAX
->
-> y = load_airpassengers(as_series=True)
-> y.index = pd.date_range('1949-01-01', periods=144, freq='MS')
-> egitim, test = y[:-60], y[-60:]                    # 1949-1955 eğitim, 1956-1960 test
->
-> # Bölüm 7.7'de auto_arima'nın seçtiği model: ARIMA(1,0,0)(0,1,1)[12], sabit terimli
-> fit = SARIMAX(egitim, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12), trend='c').fit(disp=False)
-> cok_adim = fit.forecast(60)                        # 1955 sonunda dur, 60 ay ileriyi tahmin et
-> tek_adim = fit.apply(y).fittedvalues[-60:]         # aynı katsayılar, her ay gerçek geçmişle 1 adım
->
-> rmse = lambda tahmin: np.sqrt(np.mean((test.values - np.asarray(tahmin)) ** 2))
-> print(f"Çok adımlı ARIMA: {rmse(cok_adim):.2f}")
-> print(f"Tek adımlı ARIMA: {rmse(tek_adim):.2f}")
-> ```
->
-> `SARIMAX(..., trend='c')` Bölüm 7.7'deki `auto_arima` modelinin aynısını statsmodels ile kurar (`trend='c'` sabit terimi ekler). `fit.apply(y)` katsayıları **yeniden kestirmeden** modeli bütün seriye uygular; `fittedvalues` her ay için "bir önceki aya kadarki gerçek değerlerle yapılan" tahmindir. Katsayılar yalnızca 1949–1955'ten öğrenildiği için test verisi modele sızmaz.
->
-> **Ne göreceksiniz:**
->
-> ```text
-> Çok adımlı ARIMA: 47.87
-> Tek adımlı ARIMA: 13.96
-> ```
->
-> İlk satır tablodaki ARIMA değeridir. Aynı model, diğerleriyle aynı koşulda (tek adımlı) çalıştırılınca hata üçte birin altına iner: 13.96, tablodaki en iyi model olan 1D-CNN'in (32.43) ve mevsimsel naive'in (42.54) çok altındadır. Bu küçük ve düzenli seride, adil koşullarda en iyi sonucu klasik model verir.
->
-> **Şimdi siz:** (1) Tabloyu "tek adımlı" modellerle adil biçimde yeniden sıralayın. (2) Katsayıları bütün seriden kestirseydik ne olurdu? `fit` yerine `SARIMAX(y, ...)` ile kurulan bir modelin `fittedvalues[-60:]` değerleriyle RMSE'yi hesaplayın ve neden bu sonucun kullanılamayacağını açıklayın.
->
-> <details><summary>Cevap</summary>
->
-> (1) Tek adımlı ARIMA 13.96, 1D-CNN 32.43, mevsimsel naive 42.54, naive 45.57, LSTM 46.19, XGBoost 86.31, GRU 183.64. (2) RMSE 13.26 çıkar, biraz daha iyi görünür. Ama bu sayı geçersizdir: Katsayılar (ör. mevsimsel MA katsayısı −0.300 yerine −0.142) test dönemi de görülerek kestirilmiştir; model sınava girmeden cevap anahtarını görmüştür (veri sızıntısı, Bölüm 12.1.5 ve 17.6). Doğru yöntem, katsayıları yalnızca eğitimden öğrenip test dönemine `apply` ile uygulamaktır.
->
-> </details>
+**Alıştırma.** SARIMA katsayılarını bütün 144 ayla yeniden kestirip son 60 ayın tek adımlı uyum değerlerini alın. Mevcut RMSE ile farkı ölçün ve yeni hesabın neden bir test sonucu sayılamayacağını açıklayın.
 
 #### 15.5.1. Hangi bölüm hangi test dönemini kullandı?
 
@@ -1042,7 +904,7 @@ Notlar boyunca `AirPassengers` farklı test dönemleriyle değerlendirildi. Baş
 | Ağustos 1958 – Aralık 1960 | 29 ay | 13.5 (Weka Explorer, %80 sıralı ayrım) |
 | Kasım 1959 – Aralık 1960 | 14 ay | 14 (Weka Forecast, held out `0.1`) |
 
-Farklı test dönemlerindeki hata değerleri doğrudan karşılaştırılamaz: Test dönemi uzadıkça ve seri büyüdükçe aynı yöntemin hatası da büyür (bkz. 8.4.2).
+Farklı test dönemlerindeki hata değerleri doğrudan karşılaştırılamaz: Her sonuçta başlangıç tarihi, ufuk ve geçmiş gözlemlerin hangi sıklıkta güncellendiği birlikte belirtilmelidir (bkz. 8.5).
 
 ---
 

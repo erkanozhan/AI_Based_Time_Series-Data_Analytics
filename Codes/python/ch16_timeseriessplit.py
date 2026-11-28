@@ -236,27 +236,31 @@ target_idx = np.arange(look_back, len(values))     # her pencerenin hedef ayı
 gru_pred, best_epochs = {}, []
 
 for k, (train_idx, val_idx) in enumerate(folds, 1):
-    # a) Ölçekleyici YALNIZCA bu fold'un eğitim aylarıyla fit edilir (16.4)
-    scaler = MinMaxScaler(feature_range=(0, 1))
-    scaler.fit(values[train_idx])
-    X_all, y_all = create_dataset(scaler.transform(values), look_back)
-    X_all = X_all.reshape(-1, look_back, 1)        # [örnek, zaman adımı, özellik]
-    tr_mask = target_idx <= train_idx[-1]
-    va_mask = np.isin(target_idx, val_idx)
-    X_tr, y_tr = X_all[tr_mask], y_all[tr_mask]
-    X_va = X_all[va_mask]
+    # Epoch seçimi için doğrulama ayları ölçekleyiciye girmez.
+    inner_scaler = MinMaxScaler().fit(values[train_idx[:-inner_val]])
+    inner_X, inner_y = create_dataset(inner_scaler.transform(values[train_idx]), look_back)
+    inner_X = inner_X.reshape(-1, look_back, 1)
 
-    # b) Kaç epoch? Eğitimin son 12 penceresi iç doğrulama
     tf.keras.utils.set_random_seed(SEED)
     model = build_gru_model(look_back)
     early_stop = EarlyStopping(monitor='val_loss', patience=15, restore_best_weights=True)
-    history = model.fit(X_tr[:-inner_val], y_tr[:-inner_val], epochs=200, batch_size=8,
-                        validation_data=(X_tr[-inner_val:], y_tr[-inner_val:]),
+    history = model.fit(inner_X[:-inner_val], inner_y[:-inner_val], epochs=200, batch_size=8,
+                        validation_data=(inner_X[-inner_val:], inner_y[-inner_val:]),
                         callbacks=[early_stop], verbose=0)
     best_epoch = int(np.argmin(history.history['val_loss'])) + 1
     best_epochs.append(best_epoch)
 
     # c) Aynı mimari SIFIRDAN, fold'un bütün eğitim verisiyle best_epoch kadar eğitilir
+    # a) Ölçekleyici YALNIZCA bu fold'un eğitim aylarıyla fit edilir (16.4)
+    scaler = MinMaxScaler(feature_range=(0, 1))
+    scaler.fit(values[train_idx])
+    X_all, y_all = create_dataset(scaler.transform(values), look_back)
+    X_all = X_all.reshape(-1, look_back, 1)        # [örnek, zaman adımı, özellik]
+    tr_mask = np.isin(target_idx, train_idx)
+    va_mask = np.isin(target_idx, val_idx)
+    X_tr, y_tr = X_all[tr_mask], y_all[tr_mask]
+    X_va = X_all[va_mask]
+
     tf.keras.utils.set_random_seed(SEED)
     model = build_gru_model(look_back)
     model.fit(X_tr, y_tr, epochs=best_epoch, batch_size=8, verbose=0)
@@ -275,30 +279,24 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
 # =============================================================
 # Ağaç modelleri seriyi doğrudan işleyemez; geçmişi özelliklere çeviririz.
 # KURAL: t anındaki satırın özellikleri yalnızca t-1 ve öncesinden gelmelidir.
-df_features = df.copy()
+def tahmin_ozellikleri(seri):
+    past = seri.shift(1)
+    features = pd.DataFrame(index=seri.index)
+    for lag in range(1, 13):
+        features[f'lag_{lag}'] = seri.shift(lag)
+    for period in (3, 6, 12):
+        features[f'rolling_mean_{period}'] = past.rolling(period).mean()
+    for period in (3, 12):
+        features[f'rolling_std_{period}'] = past.rolling(period).std()
+    features['seasonal_diff'] = past - past.shift(12)
+    features['month'] = seri.index.month
+    features['quarter'] = seri.index.quarter
+    features['year'] = seri.index.year
+    return features
 
-# Gecikme özellikleri: 1-12 ay önceki değerler
-for lag in range(1, 13):
-    df_features[f'lag_{lag}'] = df_features['Passengers'].shift(lag)
 
-# Hareketli istatistikler: shift(1) sayesinde yalnızca geçmiş aylar kullanılır
-past = df_features['Passengers'].shift(1)
-df_features['rolling_mean_3'] = past.rolling(window=3).mean()
-df_features['rolling_mean_6'] = past.rolling(window=6).mean()
-df_features['rolling_mean_12'] = past.rolling(window=12).mean()
-df_features['rolling_std_3'] = past.rolling(window=3).std()
-df_features['rolling_std_12'] = past.rolling(window=12).std()
-
-# Mevsimsel fark: geçen ayın, bir yıl önceki aynı aya göre değişimi.
-# (Passengers - Passengers.shift(12)) yazmak hedefin kendisini içerdiği için sızıntı olurdu.
-df_features['seasonal_diff'] = past - past.shift(12)
-
-# Takvim özellikleri
-df_features['month'] = df_features.index.month
-df_features['quarter'] = df_features.index.quarter
-df_features['year'] = df_features.index.year
-# Bölüm 13'teki year_normalized (min/max tüm seriden) kullanılmaz: ham 'year' aynı bilgiyi taşır ve
-# ölçekleyiciyi tüm seriyle fit etmek 16.4'teki ilkeye aykırı bir alışkanlıktır.
+df_features = tahmin_ozellikleri(df['Passengers'])
+df_features.insert(0, 'Passengers', df['Passengers'])
 
 # Gecikmeler nedeniyle ilk satırlarda oluşan eksik değerleri at
 df_features = df_features.dropna()
@@ -319,7 +317,7 @@ y = df_features['Passengers']
 # =============================================================
 # Ağaç modelleri ölçekleme gerektirmez; bu yüzden fold içinde fit edilecek
 # bir ön işleme adımı yoktur. Erken durdurma da kullanmıyoruz.
-xgb_pred, naive_pred = {}, {}
+xgb_pred, naive_pred, xgb_models = {}, {}, {}
 
 for k, (train_idx, val_idx) in enumerate(folds, 1):
     train_end = df.index[train_idx[-1]]                  # eğitimin son ayı
@@ -335,6 +333,7 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
         random_state=SEED
     )
     model_xgb.fit(X_tr, y_tr)
+    xgb_models[k] = model_xgb
     xgb_pred[k] = model_xgb.predict(X.loc[val_dates])
 
     # Mevsimsel naive: "bu ay = geçen yılın aynı ayı" (model gerekmez)
@@ -426,7 +425,7 @@ print(feature_importance.iloc[::-1].head(5).to_string(index=False))  # en öneml
 # %% [markdown]
 # ## 16.6 Tahminleri Birleştirmek
 # XGBoost (yukarıdaki 6. adım), mevsimsel naive ve Holt-Winters aynı beş fold'da; ardından basit ortalama ve medyan birleşimleri.
-# GRU sonuçları kullanılmaz; 16.5'in 6. adımındaki xgb_pred ve naive_pred yeterlidir.
+# Her bileşen fold başında 12 ayı birden tahmin eder.
 
 # %%
 # =============================================================
@@ -435,7 +434,7 @@ print(feature_importance.iloc[::-1].head(5).to_string(index=False))  # en öneml
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
 seri = df['Passengers'].values.astype(float)
-hw_pred = {}
+hw_pred, xgb_sabit = {}, {}
 for k, (train_idx, val_idx) in enumerate(folds, 1):
     # Holt-Winters (Bölüm 7.8): toplamsal trend, çarpımsal mevsimsellik.
     # Parametreler YALNIZCA fold'un eğitim aylarıyla kestirilir; doğrulama yılı 12 adım ileri tahmin edilir.
@@ -443,11 +442,18 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
                               initialization_method='estimated').fit()
     hw_pred[k] = hw.forecast(len(val_idx))
 
+    gecmis = df['Passengers'].iloc[train_idx[-13:]].astype(float).copy()
+    for tarih in df.index[val_idx]:
+        gecmis.loc[tarih] = np.nan
+        girdi = tahmin_ozellikleri(gecmis.iloc[-14:]).iloc[[-1]]
+        gecmis.loc[tarih] = xgb_models[k].predict(girdi)[0]
+    xgb_sabit[k] = gecmis.iloc[-len(val_idx):].to_numpy()
+
 birlesik = {}
 for k in hw_pred:
-    uc = np.vstack([xgb_pred[k], naive_pred[k], hw_pred[k]])   # 3 x 12: her satır bir model
-    birlesik[k] = {'XGBoost': xgb_pred[k], 'Mevs. naive': naive_pred[k], 'Holt-Winters': hw_pred[k],
-                   'Ort(XGB, HW)': (xgb_pred[k] + hw_pred[k]) / 2,      # basit ortalama
+    uc = np.vstack([xgb_sabit[k], naive_pred[k], hw_pred[k]])   # 3 x 12: her satır bir model
+    birlesik[k] = {'XGBoost': xgb_sabit[k], 'Mevs. naive': naive_pred[k], 'Holt-Winters': hw_pred[k],
+                   'Ort(XGB, HW)': (xgb_sabit[k] + hw_pred[k]) / 2,      # basit ortalama
                    'Ort(3 model)': uc.mean(axis=0),
                    'Medyan(3 model)': np.median(uc, axis=0)}
 
@@ -458,11 +464,11 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
 mae_table = pd.DataFrame(mae_rows).T
 mae_table.loc['ortalama'] = mae_table.iloc[:5].mean()
 mae_table.loc['std'] = mae_table.iloc[:5].std(ddof=0)
-print("FOLD BAŞINA MAE")
+print("SABİT BAŞLANGIÇ: FOLD BAŞINA MAE")
 print(mae_table.round(2).to_string())
 
 # Hatalar ne kadar birbirini götürüyor? (ters işaretli aylar ve hata korelasyonu)
-e_xgb = np.concatenate([values[v].ravel() - xgb_pred[k] for k, (_, v) in enumerate(folds, 1)])
+e_xgb = np.concatenate([values[v].ravel() - xgb_sabit[k] for k, (_, v) in enumerate(folds, 1)])
 e_hw = np.concatenate([values[v].ravel() - hw_pred[k] for k, (_, v) in enumerate(folds, 1)])
 print(f"\nXGBoost ve HW hatalarının ters işaretli olduğu ay: {np.sum(np.sign(e_xgb) != np.sign(e_hw))} / 60, "
       f"hata korelasyonu: {np.corrcoef(e_xgb, e_hw)[0, 1]:.2f}")
@@ -491,12 +497,31 @@ def aralik_ozeti(y_true, alt, ust):
     icinde = (y_true >= alt) & (y_true <= ust)
     return int(icinde.sum()), float(np.mean(ust - alt))
 
+def ortalama_aralik_skoru(y_true, alt, ust, alpha):
+    disari = np.maximum(alt - y_true, 0) + np.maximum(y_true - ust, 0)
+    return np.mean(ust - alt + 2 / alpha * disari)
+
+# Sabit modelle 1956–1959 kalibrasyonu ve 1960 testi.
+kal_tarihleri = df.index[np.concatenate([v for _, v in folds[:-1]])]
+test_tarihleri = df.index[folds[-1][1]]
+sabit_model = xgb_models[1]
+sabit_kal = np.abs(y.loc[kal_tarihleri] - sabit_model.predict(X.loc[kal_tarihleri]))
+sabit_tahmin = sabit_model.predict(X.loc[test_tarihleri])
+q = konformal_q(sabit_kal.to_numpy(), 0.2)
+kap, gen = aralik_ozeti(y_val[5], sabit_tahmin - q, sabit_tahmin + q)
+skor = ortalama_aralik_skoru(y_val[5], sabit_tahmin - q, sabit_tahmin + q, 0.2)
+print(f"Sabit model, %80 nominal: 1960 kapsama {kap}/12, genişlik {gen:.2f}, aralık skoru {skor:.2f}")
+
+# Kayan ampirik örnekte model yenilenir. Kapsama testte ölçülür.
 kal = np.concatenate([y_val[k] - xgb_pred[k] for k in range(1, 5)])   # 48 fold dışı hata
 print(f"Kalibrasyon: {len(kal)} hata (1956-1959)")
 for alpha in [0.2, 0.1, 0.05]:
     q = konformal_q(np.abs(kal), alpha)
-    kap, gen = aralik_ozeti(y_val[5], xgb_pred[5] - q, xgb_pred[5] + q)
-    print(f"%{100 * (1 - alpha):.0f} aralık: q = {q:6.2f}  1960 kapsama {kap}/12  genişlik {gen:6.2f}")
+    alt, ust = xgb_pred[5] - q, xgb_pred[5] + q
+    kap, gen = aralik_ozeti(y_val[5], alt, ust)
+    skor = ortalama_aralik_skoru(y_val[5], alt, ust, alpha)
+    print(f"%{100 * (1 - alpha):.0f} aralık: q = {q:6.2f}  1960 kapsama {kap}/12  "
+          f"genişlik {gen:6.2f}  aralık skoru {skor:6.2f}")
 
 # Kayan kalibrasyon: 1959'u yalnızca 1956-1958 hatalarıyla kalibre et
 q59 = konformal_q(np.abs(np.concatenate([y_val[k] - xgb_pred[k] for k in range(1, 4)])), 0.2)
@@ -552,7 +577,8 @@ print("Gerçek   :", y_val[5])
 xq = {tau: xgb.XGBRegressor(objective='reg:quantileerror', quantile_alpha=tau, n_estimators=500,
                             learning_rate=0.05, max_depth=4, random_state=SEED).fit(X_tr, y_tr).predict(X_1960)
       for tau in [0.1, 0.9]}
-kap, gen = aralik_ozeti(y_val[5], xq[0.1], xq[0.9])
+alt, ust = np.minimum(xq[0.1], xq[0.9]), np.maximum(xq[0.1], xq[0.9])
+kap, gen = aralik_ozeti(y_val[5], alt, ust)
 print(f"\nXGBoost kantil: 1960 kapsama {kap}/12  ortalama genişlik {gen:.2f}  "
       f"alt > üst olan ay (kantil çaprazlaması): {np.sum(xq[0.1] > xq[0.9])}")
 
@@ -565,10 +591,10 @@ tarih = df.index[folds[-1][1]]
 plt.figure(figsize=(10, 4))
 plt.plot(tarih, y_val[5], 'k-o', label='Gerçek')
 plt.plot(tarih, xgb_pred[5], 'C0--', label='XGBoost tahmini')
-plt.fill_between(tarih, xgb_pred[5] - q80, xgb_pred[5] + q80, color='C0', alpha=0.2, label='Konformal %80')
+plt.fill_between(tarih, xgb_pred[5] - q80, xgb_pred[5] + q80, color='C0', alpha=0.2, label='Kayan kalibrasyon %80')
 plt.plot(tarih, kantil[0.1][1], 'C3:', label='Kantil %10 / %90')
 plt.plot(tarih, kantil[0.9][1], 'C3:')
-plt.title('1960: konformal aralık ve kantil regresyonu')
+plt.title('1960: kayan kalibrasyon ve kantil regresyonu')
 plt.ylabel('Yolcu Sayısı'); plt.legend(); plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()

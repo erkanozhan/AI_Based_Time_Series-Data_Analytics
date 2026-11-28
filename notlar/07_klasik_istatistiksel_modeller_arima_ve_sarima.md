@@ -1116,6 +1116,8 @@ Bu blok, Box-Jenkins'in 4. adımını (öngörü) yapar: Teşhisten geçen model
 
 Ekrana yazılan `[1] 450.4 477.2 525.5`, üç elemanlı bir vektördür: Orijinal ölçekte nokta tahminleri Ocak 1961 için yaklaşık 450, Aralık 1961 için 477, Aralık 1962 için yaklaşık 526 bin yolcudur.
 
+**Hedef ölçeğinde ortalama veya medyan.** $Z=\log Y$ için tahmin dağılımı normal, koşullu ortalama $\mu_h$ ve varyans $\sigma_h^2$ ise $\exp(\mu_h)$ orijinal ölçekte medyanı verir. Koşullu ortalama $\exp(\mu_h+\sigma_h^2/2)$ olur. Mutlak kayıp için medyan, karesel kayıp için ortalama tercih edilir. Örneğin $\mu_h=6$, $\sigma_h^2=0.04$ ise nokta tahminleri sırasıyla yaklaşık 403.43 ve 411.64'tür. Monoton dönüşüm aralık uçlarına da uygulanır. [forecast dönüşüm belgesi](https://pkg.robjhyndman.com/forecast/reference/BoxCox.html)
+
 **Çıktının yorumu:** Grafikte mavi çizgi **nokta tahminlerini**, koyu ve açık gri alanlar sırasıyla **%80 ve %95 tahmin aralıklarını** gösterir. Model, öğrendiği trendi ve yıllık deseni geleceğe taşır; yaz tepeleri tahminlerde de görülür.
 
 Gri alanların zamanla genişlemesi dikkat çekicidir: Ne kadar uzağı tahmin edersek belirsizlik o kadar artar. Bu, modelin uzun vadeli tahminlerde daha az kesin olduğunu dürüstçe ifade etmesidir. %95 aralığı Ocak 1961 için yaklaşık 419–484 iken Aralık 1962 için 400–691'e genişler (`exp(fc$lower)` ve `exp(fc$upper)` ile hesaplanır).
@@ -1774,6 +1776,8 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 ---
 
 Klasik modellerin gücü yorumlanabilirliklerindedir: Her katsayının açık bir anlamı vardır ve tahmin aralıkları kuramsal olarak hesaplanır. Ancak ARIMA ailesi doğrusal ilişkiler varsayar; karmaşık, doğrusal olmayan desenleri yakalamakta zorlanabilir. Bu tür durumlarda Bölüm 12'den itibaren ele alacağımız yapay zeka tabanlı yöntemler daha etkili olabilir. Ama önce, farklı modelleri adil biçimde karşılaştırabilmek için **model değerlendirme** araçlarını öğrenmemiz gerekiyor.
+
+**Ek okuma.** [Hyndman ve Khandakar, otomatik ARIMA model seçimi](https://www.jstatsoft.org/article/view/v027i03).
 
 ---
 

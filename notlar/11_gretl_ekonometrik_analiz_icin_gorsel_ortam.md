@@ -2,15 +2,9 @@
 
 ## 11. Gretl: Ekonometrik Analiz için Görsel Ortam
 
-Python ve R'da komut yazarak çalışmak oldukça esnektir, ancak ilk adımda yorucu olabilir. **Gretl** (*GNU Regression, Econometrics and Time-series Library*), özellikle ekonometrik modeller ve zaman serileri için tasarlanmış, **ücretsiz**, açık kaynak ve **grafik arayüzlü** bir programdır:
+> **Laboratuvar kılavuzu.** Uygulama sırasında başvurun. Ana okuma sırası ve öğrenme çıktıları [içindekilerde](../Course_notes.md) verilmiştir.
 
-*   Menüler üzerinden birkaç tıklamayla regresyon, ARIMA, VAR gibi modeller kurulabilir.
-*   Aynı işlemler Gretl'in kendi komut diliyle (*hansl*) betik (script) olarak da yazılıp tekrarlanabilir.
-*   Zaman serisi yapısını tanımlamayı, otokorelasyonları görmeyi ve durağanlık testlerini yapmayı kolaylaştırır.
-
-Gretl'in menülerine kısa bir giriş için bkz. [Ek B: Gretl'e Giriş](../Gretl.md).
-
-Gretl'i, kod yazmadan "ekonometrik çekirdek modelleri" denemek için pratik bir masaüstü laboratuvarı olarak düşünebilirsiniz. Bu bölümde önceki bölümlerde teorisini gördüğümüz yöntemleri Gretl'de uygulayacağız: ARIMA (Bölüm 7), ADF/KPSS testleri (Bölüm 3.2 ve 7.5), hata metrikleri (Bölüm 8) ve VAR (Bölüm 10). Bu bölümdeki betikler Gretl 2024d sürümüyle çalıştırılıp çıktıları kontrol edilmiştir.
+Gretl menülerine ve ilk SARIMA uygulamasına [Ek B](../Gretl.md) ile başlayın. Bu laboratuvarda menü adımları ile `hansl` betiklerini eşleştirerek ARIMA kestirimi, artık teşhisi, durağanlık testleri ve VAR uygulamasını otomatikleştireceğiz. Bölümdeki örnek çıktılar Gretl 2024d ile üretilmiştir.
 
 ---
 

@@ -16,5 +16,6 @@
 - [15. Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](/notlar/15_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
 - [16. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](/notlar/16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
 - [17. Zaman Serisi Tahmininde 10 Altın Kural](/notlar/17_zaman_serisi_tahmininde_10_altin_kural.md)
+- [18. İleri Konular ve Dönem Projesi](/notlar/18_ileri_konular_ve_donem_projesi.md)
 - [Ek A. R'a Giriş](/R_Giris.md)
 - [Ek B. Gretl'e Giriş](/Gretl.md)

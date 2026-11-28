@@ -4,6 +4,12 @@
 
 > **Web sürümü ve PDF:** Notun web sürümü [erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/) adresindedir; soldaki listeden bölümler arasında geçilir ve tüm notta arama yapılabilir. Notun tamamını yazdırmak veya PDF olarak kaydetmek için [tek sayfalık sürüm](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/yazdir.html) açılıp Ctrl+P ile "PDF olarak kaydet" seçilir. Aynı PDF, [`araclar/pdf_olustur.py`](https://github.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/araclar/pdf_olustur.py) betiğiyle de üretilebilir.
 
+## Öğrenme çıktıları ve okuma sırası
+
+Bu dersi tamamlayan öğrenci zaman serisinin durağanlık ve spektral özelliklerini teşhis eder, tahmin anında erişilen veriyi tanımlar, klasik ve öğrenen modelleri ortak bir protokolle karşılaştırır ve tahmin belirsizliğini raporlar. Doğrusal cebir, temel olasılık ve istatistik ile bir betik dili ön koşuldur.
+
+Önerilen akış Bölüm 1–3 ve 6 ile başlar. İlk model uygulamasından önce Bölüm 8'in değerlendirme protokolü ve Bölüm 16'nın 16.1–16.4 kısımları okunur. Ardından klasik modeller, öğrenen modeller ve Bölüm 18'deki proje gelir. R, Gretl ve Weka kılavuzları ilgili laboratuvar oturumlarında kullanılabilir.
+
 ## İçindekiler
 
 1. [Zaman Serisi Analizine Giriş](notlar/01_zaman_serisi_analizine_giris.md)
@@ -23,6 +29,7 @@
 15. [Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](notlar/15_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
 16. [TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](notlar/16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
 17. [Zaman Serisi Tahmininde 10 Altın Kural](notlar/17_zaman_serisi_tahmininde_10_altin_kural.md)
+18. [İleri Konular ve Dönem Projesi](notlar/18_ileri_konular_ve_donem_projesi.md)
 
 ### Ekler
 

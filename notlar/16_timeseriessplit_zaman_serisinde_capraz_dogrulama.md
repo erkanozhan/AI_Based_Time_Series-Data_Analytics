@@ -2,7 +2,7 @@
 
 ## 16. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama
 
-Bölüm 8'de modeli eğitim ve test olarak ikiye ayırıp hata metrikleriyle değerlendirdik. Bölüm 15'te beş modeli aynı 60 aylık test dönemi üzerinden karşılaştırdık. Her iki durumda da sonuç **tek bir** test dönemine dayanıyordu. O dönem bir model için "şanslı", öteki için "şanssız" olabilir: Test dönemine denk gelen bir kriz, bir tatil kayması ya da olağandışı bir yıl sıralamayı tek başına değiştirebilir.
+Bölüm 8'de modeli eğitim ve test olarak ikiye ayırıp hata metrikleriyle değerlendirdik. Bölüm 15’te modelleri aynı 60 aylık tek adımlı test düzeninde karşılaştırdık. Her iki durumda da sonuç **tek bir** test dönemine dayanıyordu. O dönem bir model için "şanslı", öteki için "şanssız" olabilir: Test dönemine denk gelen bir kriz, bir tatil kayması ya da olağandışı bir yıl sıralamayı tek başına değiştirebilir.
 
 Makine öğrenmesinde bu sorunun standart çözümü **çapraz doğrulamadır (cross-validation)**: Veri birkaç kez farklı biçimlerde bölünür, model her bölmede yeniden eğitilir ve performans bölmelerin ortalaması olarak raporlanır. Ancak alışılmış çapraz doğrulama zaman serisinde doğrudan kullanılamaz. Bu bölümde nedenini ve doğru yöntemi, `TimeSeriesSplit`'i ele alıyoruz. Bölümün sonunda aynı fold'ları iki konu için daha kullanacağız: farklı modellerin tahminlerini birleştirmek (16.6) ve makine öğrenmesi modellerinde tahmin aralığı kurmak (16.7).
 
@@ -60,7 +60,7 @@ Bu yöntem, gözlemlerin birbirinden bağımsız olduğu tablo verilerinde (ör.
 >
 > </details>
 
-Sonuç: Rastgele K-fold, zaman serisinde **gerçekte olduğundan çok daha iyi** görünen, iyimser performans tahminleri üretir. Bu tahminlere güvenerek seçilen model, kullanıma alındığında hayal kırıklığı yaratır.
+İleriye dönük kullanımda kronolojik değerlendirme, her başlangıçta eldeki bilgiyle çalışmayı taklit eder. Rastgele K-fold bu örnekte farklı bir görev ölçer ve iyimser sonuç verebilir. Hataları ilişkisiz olan salt otoregresif modeller için K-fold yönteminin geçerli olabildiği özel koşullar vardır. [Bergmeir, Hyndman ve Koo, 2018](https://doi.org/10.1016/j.csda.2017.11.003)
 
 Doğru değerlendirme **gerçek tahmin koşulunu taklit etmelidir**. Tahminin yapıldığı ana $t$ diyelim (ör. Aralık 1955'in sonu). Model, $t$ anına kadar olan veriyle eğitilir ve yalnızca $t$'den **sonraki** gözlemler üzerinde test edilir. Bu işlem farklı $t$ noktaları için tekrarlanır. Literatürde bu yaklaşıma **kayan başlangıç noktası (rolling origin)** ya da **ileriye doğru yürüyen doğrulama (walk-forward validation)** denir. Başlangıç noktası 16.2'deki iki pencere türünde de kayar; "kayan pencere" adı ise yalnızca eğitim uzunluğunun sabit tutulmasını anlatır.
 
@@ -241,7 +241,14 @@ Tablodaki `//` işareti Python'da **tam sayı bölmesidir**: Bölümün yalnızc
 
 `TimeSeriesSplit` fold'ları serinin **sonundan geriye doğru** yerleştirir. Doğrulama kümelerinin toplamı $K \cdot h$ gözlemdir ve son doğrulama kümesi serinin son gözlemiyle biter. Bu yüzden ilk doğrulama kümesi $n - K \cdot h$ numaralı gözlemden başlar (Python'un 0'dan sayan numaralandırmasıyla). Her fold'da eğitimin son gözlemi ile doğrulamanın ilk gözlemi arasında `gap` kadar gözlem atlanır.
 
-**`gap` neden gerekir?** İki tipik durum vardır. Birincisi, gerçek hayatta verinin gecikmeli gelmesidir: Bu ayın satış raporu ancak iki ay sonra kesinleşiyorsa model, son iki ayı görmeden tahmin yapmak zorundadır. İkincisi, çok adımlı tahmindir: 3 ay sonrasını tahmin eden bir model, gerçekte tahmin anı ile hedef ay arasındaki 2 ayı görmez. Doğrulamada bu bilgi boşluğu, eğitimin son 2 gözlemi atılarak (`gap=2`; genel olarak tahmin ufkunun bir eksiği) taklit edilir.
+**`gap` nasıl seçilir?** Parametre eğitim ve doğrulama indeksleri arasından satır çıkarır. Bölme birimi satırdır. Aynı `test_size` değerinin her fold'da aynı süreye karşılık gelmesi için düzenli aralıklarla örnekleme gerekir.
+
+| Örnek | Tahmin anı | Son erişilebilir hedef geçmişi | Hedef |
+| --- | --- | --- | --- |
+| Üç adım ileri, yayın gecikmesi yok | Aralık sonu | Aralık | Mart |
+| Üç adım ileri, iki aylık yayın gecikmesi | Aralık sonu | Ekim | Mart |
+
+Satırlar hedef tarihine göre etiketlenmişse ve Aralık tahmin başlangıcına kadar sonuçları bilinen eğitim örnekleri kullanılabiliyorsa, ilk örnekte Ocak ve Şubat hedeflerini dışarıda bırakmak `gap=2` ile ifade edilebilir. İkinci örnekte son erişilebilir eğitim etiketi Ekim'dir. Bir satırın özellikleri ayrıca kendi tahmin anındaki bilgiyle oluşturulmalıdır. Hazır gecikme sütunları, sabit başlangıçlı bir deneyde Ocak ve Şubat gerçekleşmelerini kullanıyorsa bölücünün `gap` ayarı bu girdileri değiştirmez.
 
 Aşağıdaki kısa kod, 24 gözlemlik bir dizide üç farklı ayarın fold'larını yazdırır. Şekil 16.1'deki (b) ve (c) panelleri tam olarak bu çıktılardan çizilmiştir.
 
@@ -513,94 +520,18 @@ Bu bölümün mesajı, bir modeli tek bir dönemle değerlendirmenin yanıltabil
 Programın tamamı (yaklaşık 310 satır) uygulama dosyasındadır; aşağıda kilit satırlar yer alıyor. Dosya ayrıca her fold'un MAE ve MAPE değerlerini hesaplar, fold başına RMSE'yi ve 1956–1960 tahminlerini çizer.
 
 ```python
-# GRU + XGBoost aynı fold'larda — kilit satırlar (tam kod: Codes/python/ch16_timeseriessplit.py)
-tscv = TimeSeriesSplit(n_splits=5, test_size=12)
-folds = list(tscv.split(values))       # fold'lar BİR KEZ belirlenir; üç yöntem de bu listeyi kullanır
-inner_val = 12                         # erken durdurma için fold eğitiminin son 12 penceresi
-# build_gru_model(look_back): Input -> GRU(50) -> Dropout(0.2) -> Dense(1)
-
-for k, (train_idx, val_idx) in enumerate(folds, 1):
-    # GRU: ölçekleyici, pencereler ve maskeler 16.4'teki gibi kurulur (X_tr, y_tr, X_va)
-    # Kaç epoch? Fold eğitiminin son 12 penceresi iç doğrulama olur
-    model = build_gru_model(look_back)
-    early_stop = EarlyStopping(monitor='val_loss', patience=15, restore_best_weights=True)
-    history = model.fit(X_tr[:-inner_val], y_tr[:-inner_val], epochs=200, batch_size=8,
-                        validation_data=(X_tr[-inner_val:], y_tr[-inner_val:]),
-                        callbacks=[early_stop], verbose=0)
-    best_epoch = int(np.argmin(history.history['val_loss'])) + 1
-    # Aynı mimari SIFIRDAN, fold'un bütün eğitim verisiyle best_epoch kadar eğitilir
-    model = build_gru_model(look_back)
-    model.fit(X_tr, y_tr, epochs=best_epoch, batch_size=8, verbose=0)
-    gru_pred[k] = scaler.inverse_transform(model.predict(X_va, verbose=0)).ravel()
-
-for k, (train_idx, val_idx) in enumerate(folds, 1):
-    # XGBoost: satırlar TARİHLE seçilir; doğrulama ayları GRU'nunkilerle aynı olur
-    train_end = df.index[train_idx[-1]]
-    model_xgb = xgb.XGBRegressor(n_estimators=500, learning_rate=0.05, max_depth=4,
-                                 random_state=SEED)        # alt örnekleme yok: sonuç belirlenimci
-    model_xgb.fit(X.loc[:train_end], y.loc[:train_end])
-    xgb_pred[k] = model_xgb.predict(X.loc[df.index[val_idx]])
-    naive_pred[k] = values[val_idx - 12].ravel()     # mevsimsel naive: geçen yılın aynı ayı
+inner_scaler = MinMaxScaler().fit(values[train_idx[:-inner_val]])
+inner_X, inner_y = create_dataset(inner_scaler.transform(values[train_idx]), look_back)
+inner_X = inner_X.reshape(-1, look_back, 1)
+history = model.fit(inner_X[:-inner_val], inner_y[:-inner_val],
+                    validation_data=(inner_X[-inner_val:], inner_y[-inner_val:]),
+                    epochs=200, batch_size=8, callbacks=[early_stop], verbose=0)
+best_epoch = int(np.argmin(history.history['val_loss'])) + 1
 ```
 
-Kilit satırlarda üç fikir vardır:
+Her dış fold'da GRU önce ölçekleyiciyi iç eğitim diliminde uydurur ve son 12 eğitim ayıyla epoch sayısını seçer. Ardından yeni bir ölçekleyici ve yeni bir GRU, dış eğitim diliminin bütünüyle seçilen epoch sayısı kadar eğitilir. XGBoost gecikmeleri ve takvim özelliklerini kullanır. Mevsimsel naive, bir yıl önceki gerçekleşmeyi kopyalar. Üç yöntem de dış doğrulamada aynı aylara, bir adım ileri tahmin üretir.
 
-1. **Ortak fold listesi.** `tscv.split(values)` bir kez çalıştırılır ve `list(...)` ile saklanır. Üç yöntem de aynı `(train_idx, val_idx)` çiftlerini kullanır; `train_idx` ve `val_idx` ayların sıra numaralarıdır (0 = Ocak 1949).
-2. **En iyi epoch'u fold'un içinde bulmak.** Bu, 16.4'teki Not'un uygulamasıdır. Erken durdurma fold'un doğrulama yılını izleseydi, model tam da o yılda en iyi göründüğü noktada durdurulur ve hata iyimser çıkardı. Bu yüzden fold'un **eğitim** kısmının son 12 penceresi ayrı bir iç doğrulama dilimi olur: `X_tr[:-inner_val]` "son 12 hariç hepsi", `X_tr[-inner_val:]` "son 12" demektir. `np.argmin(history.history['val_loss'])` iç doğrulama kaybı listesinde en küçük değerin sıra numarasını verir; Python 0'dan saydığı için `+ 1` ile epoch numarasına çevrilir (ör. liste [0.30, 0.20, 0.25] ise `argmin` 1 döndürür ve en iyi epoch 2'dir). Sonra aynı mimari sıfırdan kurulur ve iç doğrulama dahil fold'un bütün eğitim verisiyle tam o kadar epoch eğitilir. Böylece doğrulama yılından hemen önceki en güncel 12 ay da öğrenmeye katılır.
-3. **XGBoost'ta tarihle seçim.** XGBoost'un özellik tablosu Şubat 1950'de başlar (`seasonal_diff`, yani `lag_1 − lag_13`, 13 aylık geçmiş ister, Bölüm 13.2), GRU'nun ilk penceresinin hedefi ise Ocak 1950'dir. İki tablonun aynı sıra numarası farklı aylara düştüğü için satırlar sıra numarasıyla değil tarihle seçilir: `.loc[...]` satırları **etiketle** (burada tarihle) seçer, `.iloc[...]` ise sıra numarasıyla. `X.loc[:train_end]` "baştan `train_end` dahil o tarihe kadar" demektir. Mevsimsel naive için model gerekmez: `val_idx - 12` doğrulama aylarının bir yıl önceki karşılıklarıdır. XGBoost'un parametreleri Bölüm 13.1.4'te açıklanmıştır.
-
-Tam kod: [`Codes/python/ch16_timeseriessplit.py`](../Codes/python/ch16_timeseriessplit.py) · [Notebook](../Codes/notebooks/ch16_timeseriessplit.ipynb)
-
-Programın bizim çalıştırmamızdaki çıktısının özeti aşağıdadır. XGBoost ve mevsimsel naive satırları, aynı xgboost sürümüyle (3.2.0) her çalıştırmada aynı çıkar: Model satır ve sütun alt örneklemesi kullanmadığı için rastgelelik içermez. GRU satırları ise işletim sistemine ve TensorFlow sürümüne göre birkaç birim değişebilir.
-
-```text
-Fold 1: 72 eğitim penceresi, 74 epoch sürdü, en iyi epoch 59
-Fold 2: 84 eğitim penceresi, 86 epoch sürdü, en iyi epoch 71
-Fold 3: 96 eğitim penceresi, 200 epoch sürdü, en iyi epoch 193
-Fold 4: 108 eğitim penceresi, 200 epoch sürdü, en iyi epoch 195
-Fold 5: 120 eğitim penceresi, 114 epoch sürdü, en iyi epoch 99
-
-Fold 1: XGBoost eğitimi 71 gözlem (1950-02 - 1955-12)
-...
-Fold 5: XGBoost eğitimi 119 gözlem (1950-02 - 1959-12)
-
-FOLD BAŞINA RMSE
-model    GRU  XGBoost  Mevsimsel naive  GRU - XGBoost
-yıl
-1956   34.71    22.06            45.18          12.65
-1957   34.20    27.87            41.47           6.33
-1958   25.82    28.65            17.01          -2.83
-1959   35.73    52.16            49.25         -16.43
-1960   37.13    35.62            50.71           1.51
-
-Model                       RMSE             MAE             MAPE
-GRU                33.52 ± 3.98    26.92 ± 2.77    6.71% ± 0.65%
-XGBoost            33.27 ± 10.38   27.08 ± 11.42   6.50% ± 2.48%
-Mevsimsel naive    40.73 ± 12.29   38.43 ± 13.21   9.68% ± 3.48%
-
-GRU, XGBoost'tan 2 fold'da daha iyi, 3 fold'da daha kötü; fark ortalaması 0.25
-
-En önemli 5 özellik:
-        feature  importance
-         lag_12    0.886182
-          lag_1    0.053156
-rolling_mean_12    0.021985
-         lag_11    0.010599
- rolling_mean_6    0.007080
-```
-
-**Çıktının yorumu:**
-
-- **GRU'nun epoch sayıları:** Fold 1'in eğitimi 1949–1955'tir (84 ay). İlk 12 ay yalnızca ilk pencerenin girdisi olduğu için $84 - 12 = 72$ pencere oluşur; bunların son 12'si iç doğrulamaya ayrılır. Fold 1, 2 ve 5'te erken durdurma devreye girmiştir: Örneğin Fold 1'de en iyi epoch 59'dur ve eğitim 15 epoch'luk sabırdan sonra $59 + 15 = 74$. epoch'ta durmuştur. Fold 3 ve 4'te iç doğrulama kaybı 200 epoch boyunca yavaş da olsa iyileşmeye devam etmiş, eğitim üst sınırda bitmiştir. Her fold'un kendi epoch sayısını seçmesi doğaldır: Veri miktarı ve iç doğrulama ayları değiştikçe "kaç epoch yeter?" sorusunun cevabı da değişir. Bu GRU, 16.4'tekinden iki noktada ayrılır (`Dropout` katmanı ve fold içinde seçilen epoch sayısı); bu yüzden ortalama hatası 16.4'teki 32.17'den biraz farklıdır.
-- **XGBoost'un eğitim boyu:** Özellik tablosu bir ay geç başladığı için XGBoost her fold'da GRU'dan bir gözlem eksikle eğitilir (72'ye karşı 71, …). Doğrulama ayları ise birebir aynıdır.
-- **İki model berabere:** Ortalama RMSE'ler 33.52 ve 33.27'dir; aradaki 0.25'lik fark iki modelin standart sapmasından (3.98 ve 10.38) çok küçüktür. 16.4'teki asıl ölçüt, fold fold farklar da bunu doğrular: GRU 1958 ve 1959'da, XGBoost 1956, 1957 ve 1960'ta öndedir. Beş farkın 2'ye 3 bölünmesi açık bir üstünlük göstermez; bu veriyle "biri diğerinden daha iyi" demek için kanıt yoktur.
-- **Ama kararlılıkları farklı:** XGBoost'un fold hataları GRU'nunkilerin yaklaşık 2.6 katı dağılır (10.38'e karşı 3.98). En kötü yılı 1959'dur (52.16); o yıl mevsimsel naive'in (49.25) de gerisinde kalır. Bölüm 13.3'teki tavan sorunu burada açıkça görülür: Fold 4'ün eğitimindeki en büyük değer 505 (Ağustos 1958) iken XGBoost 1959 için en fazla yaklaşık 499 tahmin eder, oysa 1959 yazında gerçek değer 559'a çıkar. Ağaçlar eğitimde gördükleri değerlerin üstüne çıkamadığı için her fold'da tahmin tavanı eğitimdeki rekorun biraz altında kalır. GRU ise ölçeklenmiş girdilerle bu rekorun bir miktar üstüne çıkabilir.
-- **Tek yıl yanıltırdı:** Yalnızca 1959'u test etseydik GRU'yu yaklaşık 16 birim farkla açıkça daha iyi bulurduk; yalnızca 1956'yı test etseydik XGBoost'u yaklaşık 13 birim farkla daha iyi bulurduk. İkisi de beş yılın bütününün söylediğiyle çelişir.
-- **Referans:** İki model de ortalamada mevsimsel naive'i (40.73 ± 12.29) geçer. Ancak 1958'de naive (17.01) ikisini de yener. O yıl yolcu sayısı bir önceki yıla göre yalnızca %3.4 artmıştır (diğer doğrulama yıllarında %11–16; bkz. Hemen deneyin 8.4.2). "Geçen yılın aynı ayı" tahmini bu durgun yılda neredeyse isabetliyken trendi öğrenmiş modeller büyümeyi olduğundan fazla tahmin eder.
-- **Özellik önemi:** Son fold'un modelinde (eğitim 1950-02 – 1959-12) `lag_12` (bir yıl önceki aynı ay) toplam önemin yaklaşık %89'unu tek başına alır; onu çok geride `lag_1` (0.05), 12 aylık hareketli ortalama (0.02), `lag_11` (0.01) ve 6 aylık hareketli ortalama (0.007) izler. Önem skorlarının toplamı 1'dir. Tablo, modelin kararlarını büyük ölçüde serinin güçlü mevsimselliğine (`lag_12`) dayandırdığını gösterir; düzey ve trend bilgisi ağırlıklı olarak `lag_1` ve hareketli ortalamalar üzerinden gelir.
-- **Hangisi seçilmeli?** Bu veriyle doğruluk tek başına bir seçim gerekçesi değildir. XGBoost daha hızlı eğitilir, daha kolay yorumlanır ve tohumdan etkilenmez. GRU bu deneyde yıldan yıla daha kararlıdır, ama sonucu tohuma ve donanıma bağlıdır (15.3'te aynı mimarinin bir tohumda test döneminde çöktüğünü gördük). Seçim, verinin büyüklüğüne, yorumlanabilirlik ihtiyacına ve problemin yapısına göre yapılmalıdır.
-
-> **Not —** Bu kodda ölçekleyici her fold'da yalnızca o fold'un eğitim aylarıyla fit edilir, GRU'nun erken durdurması fold'un eğitim kısmından ayrılan iç doğrulamayla yapılır ve `seasonal_diff` yalnızca geçmiş değerlerden üretilir (13.2). Özellik tablosunda 21 sütun vardır; Bölüm 13'teki, en küçük ve en büyük yılı tüm seriden alan `year_normalized` sütunu yerine ham `year` kullanılır. Ham `year` aynı bilgiyi zaten taşır (karar ağaçları sırayı koruyan dönüşümlerden etkilenmez). Takvim bilgisi önceden bilindiği için böyle bir sütun hedefe ait bilgi sızdırmaz; ancak ölçekleyiciyi tüm seriyle fit etmek, 16.4'teki "yalnızca eğitim verisiyle fit et" ilkesine aykırı bir alışkanlıktır. Bu kodun içinde doğrulama yılları hiçbir aşamada model kurmak ya da ayar seçmek için kullanılmaz (mimari ve ayarların Bölüm 13 ve 15'te geliştirildiği de unutulmamalıdır; Bölüm 15 aynı 1956–1960 dönemini test olarak kullanmıştı). Beş fold'un GRU eğitimleri CPU'da birkaç dakika sürer.
+[Tam kod](../Codes/python/ch16_timeseriessplit.py) ve [notebook](../Codes/notebooks/ch16_timeseriessplit.ipynb) fold başına epoch sayısını, RMSE'yi, GRU ile XGBoost arasındaki eşleşmiş farkı ve referans hatasını yazdırır. Fold ortalamasının yanında bu farkların işaretini ve büyüklüğünü inceleyin. Genişleyen eğitim dilimleri örtüştüğünden, fold standart sapması tek başına farkın güven aralığı olarak yorumlanamaz. Ayrıca Bölüm 15 bu yılları kullandığı için burada görülen sonuçlar ders içi yöntem karşılaştırmasıdır. Son performans iddiası için model ve ayarlar dondurulduktan sonra ayrı bir test dönemi gerekir.
 
 > **Hemen deneyin 16.5 · Fold fold XGBoost'a karşı mevsimsel naive** (Python, ~5 dk)
 >
@@ -737,110 +668,30 @@ rolling_mean_12    0.021985
 
 ### 16.6. Tahminleri Birleştirmek
 
-16.5'te GRU ile XGBoost'u aynı fold'larda karşılaştırdık; beş farkın 2'ye 3 bölündüğünü, yani "hangisi daha iyi?" sorusunun bu veriyle cevaplanamadığını gördük. Böyle bir durumda ikinci bir soru sorulabilir: Neden seçelim? İki modelin tahminlerinin ortalamasını almak çoğu zaman ikisinden birini seçmekten daha iyi sonuç verir. **Tahmin birleştirme (forecast combination)** fikri 1960'ların sonundan beri bilinir (Bates ve Granger, 1969). Basit ortalamanın, veriden özenle kestirilmiş "en iyi" ağırlıklardan bile çoğu zaman daha iyi çalışması o kadar sık gözlenmiştir ki literatürde buna **birleştirme bilmecesi (forecast combination puzzle)** denir. 100000 gerçek seriyle yapılan M4 tahmin yarışmasında (2018) da en iyi sonuç veren yöntemlerin büyük çoğunluğu birden fazla modelin birleşimiydi.
-
-**Tanım (basit ortalama birleşimi):** $M$ modelin $t$ ayı için tahminlerinin eşit ağırlıklı ortalamasıdır:
+Aynı başlangıçtaki iki tahmini eşit ağırlıkla birleştirirsek hata da iki hatanın aritmetik ortalaması olur:
 
 ```math
-\underbrace{\hat{y}^{\,\mathrm{B}}_t}_{\substack{\text{birleşik}\\\text{tahmin}}} = \overbrace{\frac{1}{M}\sum_{j=1}^{M}}^{M\text{ modelin ortalaması}} \underbrace{\hat{y}^{(j)}_t}_{\substack{j\text{. modelin}\\t\text{ ayı tahmini}}}
+\left|\frac{e^{(1)}+e^{(2)}}{2}\right|\leq\frac{|e^{(1)}|+|e^{(2)}|}{2}.
 ```
 
-**Ne anlatıyor?** Her ay için modellerin tahminleri toplanır ve model sayısına bölünür. Her model eşit söz hakkına sahiptir ve veriden hiçbir ağırlık kestirilmez.
+Ters işaretli hatalar birbirini kısmen götürebilir. Eşitsizlik birleşimin MAE'sini bileşen MAE'lerinin ortalamasıyla sınırlar. En iyi tek modelden daha düşük hata elde etmek için bileşenlerin hatalarının birlikte nasıl değiştiğine bakılır.
 
-Neden işe yarar? İki modelin ortalamasının hatası, iki hatanın ortalamasıdır. Mutlak değer için üçgen eşitsizliği şunu söyler:
+**AirPassengers deneyi.** Her fold'un ilk ayından önce 12 aylık tahmin dizisi üretilir. Holt–Winters trend ve mevsim durumunu ileri taşır. XGBoost her yeni ayın gecikme özelliklerini kendi önceki tahminleriyle hesaplar. Mevsimsel naive eğitimdeki son 12 ayı kopyalar. Uygulama aynı bilgi kümesinden üretilen bu tahminlerin basit ortalamasını ve medyanını da raporlar. Ocak tahmininin §16.5'teki tek adımlı tahminle eşleşmesi beklenir. İki düzen Şubat'tan itibaren ayrılır.
 
-```math
-\underbrace{\Big\lvert \tfrac{e^{(1)}_t + e^{(2)}_t}{2} \Big\rvert}_{\substack{\text{ortalama tahminin}\\\text{mutlak hatası}}} \le \underbrace{\tfrac{\lvert e^{(1)}_t \rvert + \lvert e^{(2)}_t \rvert}{2}}_{\substack{\text{iki modelin mutlak}\\\text{hatalarının ortalaması}}}
-```
+| Yıl | XGBoost | Mevsimsel naive | Holt–Winters | XGBoost ve Holt–Winters ortalaması |
+| --- | ---: | ---: | ---: | ---: |
+| 1956 | 14.38 | 44.25 | 10.00 | 9.97 |
+| 1957 | 23.08 | 40.17 | 14.57 | 15.35 |
+| 1958 | 28.27 | 12.58 | 15.56 | 21.91 |
+| 1959 | 40.80 | 47.33 | 20.22 | 30.19 |
+| 1960 | 27.68 | 47.83 | 10.30 | 14.89 |
+| Beş yılın ortalaması | 26.84 | 38.43 | 14.13 | 18.46 |
 
-**Ne anlatıyor?** Ortalama tahminin hatası, iki modelin mutlak hatalarının ortalamasından büyük olamaz. İki hata aynı işaretliyse (ikisi de eksik ya da ikisi de fazla tahmin etmişse) eşitlik olur; ters işaretliyse birbirini kısmen götürür. Örneğin bir ayda A modeli 20 eksik ($e = +20$), B modeli 10 fazla ($e = -10$) tahmin ettiyse ortalamanın hatası $\lvert 20 - 10 \rvert / 2 = 5$'tir; iki modelin mutlak hatalarının ortalaması ise $(20 + 10) / 2 = 15$.
+12 adımlı deneyde Holt–Winters ortalamada en düşük MAE'yi elde eder. Birleşim 1956'da çok küçük bir iyileşme sağlar. Her başlangıca ait tüm hataları incelemek bu ortalama farkın hangi aylardan geldiğini gösterir.
 
-> **Simge notu:** $`\hat{y}^{(j)}_t`$: $`j`$. modelin $`t`$ ayı için tahmini; üstteki parantezli sayı modelin sıra numarasıdır, üs değildir · $`\hat{y}^{\,\mathrm{B}}_t`$: birleşik (B) tahmin · $`M`$: birleştirilen model sayısı · $`e^{(j)}_t = y_t - \hat{y}^{(j)}_t`$: $`j`$. modelin hatası (pozitifse model eksik tahmin etmiştir)
+**Alıştırma.** Fold başına Holt–Winters, XGBoost ve eşit ağırlıklı birleşimin mutlak hatalarını karşılaştırın. İki hatanın ters işaretli olduğu ayları inceleyin. Ağırlık öğrenilecekse her fold'un ağırlığını önceki fold'ların örneklem dışı tahminlerinden belirleyin ve sonucu sonraki fold'da ölçün.
 
-Eşitsizlik her ay için geçerli olduğu için her fold'un MAE'si için de geçerlidir: İki modelin ortalaması, iki MAE'nin ortalamasından kötü olamaz. Ama **en iyi** modelden kötü olabilir. Hangisinin olacağını iki şey belirler: modellerin doğruluğunun birbirine ne kadar yakın olduğu ve hatalarının ne sıklıkla ters işaretli olduğu.
-
-Aşağıda 16.5'in beş fold'unda üç modeli ve üç birleşimini karşılaştırıyoruz: XGBoost (16.5'teki model), mevsimsel naive ve **Holt-Winters** (toplamsal trend ve çarpımsal mevsimsellikli üstel düzeltme, Bölüm 7.8). GRU'yu dışarıda bırakıyoruz; birleştirme fikri her modelle aynıdır. Holt-Winters'ın parametreleri her fold'da **yalnızca o fold'un eğitim aylarıyla** kestirilir:
-
-```python
-from statsmodels.tsa.holtwinters import ExponentialSmoothing
-seri, hw_pred = df['Passengers'].values.astype(float), {}
-for k, (train_idx, val_idx) in enumerate(folds, 1):
-    hw = ExponentialSmoothing(seri[train_idx], trend='add', seasonal='mul', seasonal_periods=12,
-                              initialization_method='estimated').fit()   # yalnızca fold'un eğitimi
-    hw_pred[k] = hw.forecast(len(val_idx))                               # 12 adım ileri
-    uc = np.vstack([xgb_pred[k], naive_pred[k], hw_pred[k]])             # 3 x 12: her satır bir model
-    ort_xgb_hw = (xgb_pred[k] + hw_pred[k]) / 2                          # basit ortalama
-    ort_3, medyan_3 = uc.mean(axis=0), np.median(uc, axis=0)
-```
-
-`np.vstack` üç tahmin dizisini alt alta koyarak 3 satırlı bir tablo yapar; `axis=0` ortalamayı ve medyanı sütun sütun, yani her ay için ayrı ayrı alır. Üç tahminin medyanı ortadaki tahmindir ve uçta kalan tek bir modelin etkisini sınırlar. Programın tamamı (MAE tablosu ve hata işaretlerinin sayımı) uygulama dosyasındaki "16.6" hücresindedir. Fold başına MAE:
-
-| Doğrulama yılı | XGBoost | Mevs. naive | Holt-Winters | Ort(XGB, HW) | Ort(3 model) | Medyan(3 model) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1956 | 12.95 | 44.25 | 10.00 | **9.65** | 20.59 | 14.75 |
-| 1957 | 21.59 | 40.17 | **14.57** | 14.86 | 18.17 | 18.58 |
-| 1958 | 26.03 | **12.58** | 15.56 | 20.79 | 13.64 | 15.71 |
-| 1959 | 47.61 | 47.33 | **20.22** | 33.59 | 38.17 | 42.64 |
-| 1960 | 27.20 | 47.83 | **10.30** | 14.97 | 21.50 | 20.40 |
-| Ortalama ± std | 27.08 ± 11.42 | 38.43 ± 13.21 | **14.13 ± 3.77** | 18.77 ± 8.21 | 22.41 ± 8.34 | 22.42 ± 10.31 |
-
-**Çıktının yorumu:**
-
-- **Bu veride açık bir kazanan var:** Holt-Winters beş yılın beşinde de XGBoost'tan iyidir, en kararlı modeldir (std 3.77) ve yalnızca 1958'de naive'e yenilir. Üstelik karşılaştırma Holt-Winters'ın aleyhinedir: XGBoost tek adımlı tahmin yapar (doğrulama yılının gerçekleşen değerlerini gecikme olarak görür, Hemen deneyin 16.5b), Holt-Winters ise fold başında 12 ayı birden tahmin eder. Trendi ve büyüyen mevsimsel dalgaları doğrudan modelleyen bir yöntem, eğitimdeki rekorun üstüne çıkamayan ağaçları (13.3) bu kısa ve düzenli seride rahatça geçer.
-- **Ortalama en iyiyi geçemedi:** Ort(XGB, HW) 18.77'dir; XGBoost'tan (27.08) çok daha iyi, Holt-Winters'tan (14.13) kötü. Eşitsizliğin söylediği gibi her yıl iki MAE'nin ortalamasının altında ya da ona eşittir (1960: $(27.20 + 10.30) / 2 = 18.75$'e karşı 14.97). İki modelin hataları 60 ayın 23'ünde ters işaretlidir; bunların 8'i 1956'dadır ve o yıl ortalama her iki modelden de iyidir (9.65). 1958'de ise ters işaretli ay yoktur ve ortalamanın MAE'si iki MAE'nin ortalamasına eşittir (20.79). XGBoost'un hatası Holt-Winters'ınkinin yaklaşık iki katı olduğu için hataların birbirini götürmesi bu farkı kapatmaya yetmez.
-- **Yanlı bir modeli eklemek zarar verir:** Üç modelin ortalaması (22.41) ve medyanı (22.42), iki modelin ortalamasından kötüdür. Mevsimsel naive trendi izlemediği için 60 ayın hiçbirinde fazla tahmin etmez; ortalama hatası +38.43'tür. XGBoost (+9.94) ve Holt-Winters (+5.44) de ortalamada eksik tahmin eder; aynı yönde yanlı bir modeli eklemek hataları götürmez, üst üste koyar. Naive'in iyi olduğu durgun 1958'de (16.5) üç modelin ortalaması (13.64) en iyiye yaklaşır, diğer yıllarda geride kalır.
-- **Ne zaman ortalama, ne zaman seçim?** Birleştirmenin en çok kazandırdığı durum, 16.5'teki GRU ve XGBoost gibi fold'larda birbirinden ayırt edilemeyen ve farklı mantıkla çalışan modellerdir. Hangisinin daha iyi olduğunu bilmediğimizde birini seçmek yazı tura atmaya benzer; ortalama ise kötü seçimin riskini azaltan bir sigortadır. Buradaki gibi bir model fold'ların hepsinde açık farkla öndeyse onu seçmek savunulabilir. Her iki kararda da ölçüt tek bir doğrulama yılı değil, fold fold tablodur.
-
-**Ağırlıklı ortalama ve yığınlama (stacking):** Basit ortalama yerine $w \, \hat{y}^{(1)}_t + (1 - w) \, \hat{y}^{(2)}_t$ gibi ağırlıklar ya da tahminleri girdi olarak alan ikinci bir model (yığınlama) kullanılabilir. İki kural vardır. (1) Ağırlıklar, birleşik tahminin değerlendirileceği dönemden **ayrı** veriyle öğrenilmelidir. Fold'un doğrulama yılına bakarak seçilen ağırlık, Hemen deneyin 16.5'te `max_depth`'i raporlanan fold'larla seçmekle aynı sızıntıdır. Zamana saygılı yol, $k$. fold'un ağırlığını yalnızca önceki fold'ların fold dışı tahminleriyle seçmektir. Yığınlamada da ikinci modelin girdisi birinci modellerin **fold dışı** tahminleri olmalıdır; eğitim dönemindeki uyum değerleri neredeyse kusursuz göründüğü için ikinci model en çok ezberleyen modele güvenmeyi öğrenir. (2) Beş fold gibi az veriyle öğrenilen ağırlıklar gürültülüdür ve kestirim hatası ağırlıklandırmanın getirisini çoğu zaman yer; birleştirme bilmecesinin bilinen açıklaması budur. Fold sayısı azsa basit ortalama daha güvenli tercihtir.
-
-> **Hemen deneyin 16.6 · Hatalar ne zaman birbirini götürür?** (Python, ~5 dk)
->
-> Hemen deneyin 16.5'teki sade XGBoost (12 gecikme) ile Holt-Winters'ı her fold'da birleştirin ve hataları ters işaretli olan ayları sayın.
->
-> ```python
-> import numpy as np, pandas as pd, xgboost as xgb
-> from sklearn.model_selection import TimeSeriesSplit
-> from statsmodels.tsa.holtwinters import ExponentialSmoothing
->
-> s = pd.read_csv("data/AirPassengers.csv")["Passengers"].astype(float)
-> X = pd.DataFrame({f"lag_{l}": s.shift(l) for l in range(1, 13)}).dropna()  # 12 gecikme
-> y = s.loc[X.index]
-> for k, (tr, va) in enumerate(TimeSeriesSplit(n_splits=5, test_size=12).split(X), 1):
->     m = xgb.XGBRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, random_state=42)
->     p_xgb = m.fit(X.iloc[tr], y.iloc[tr]).predict(X.iloc[va])
->     hw = ExponentialSmoothing(s.loc[:X.index[tr[-1]]].values, trend="add", seasonal="mul",
->                               seasonal_periods=12).fit()                    # yalnızca fold'un eğitimi
->     p_hw = hw.forecast(12)
->     e_xgb, e_hw = y.iloc[va].values - p_xgb, y.iloc[va].values - p_hw
->     ort = np.mean(np.abs((e_xgb + e_hw) / 2))      # ortalama tahminin hatası = hataların ortalaması
->     zit = np.sum(np.sign(e_xgb) != np.sign(e_hw))  # hataların ters işaretli olduğu ay sayısı
->     print(f"Fold {k} ({1955 + k}): MAE XGBoost {np.mean(np.abs(e_xgb)):5.2f}  HW {np.mean(np.abs(e_hw)):5.2f}  "
->           f"ortalama {ort:5.2f}   ters işaretli ay: {zit}")
-> ```
->
-> `s.loc[:X.index[tr[-1]]]` seriyi fold'un eğitiminin son ayına kadar keser; Holt-Winters gecikme sütunlarına ihtiyaç duymadığı için 1949'dan başlayabilir. `np.sign` pozitif hataya 1, negatif hataya −1 verir.
->
-> **Ne göreceksiniz:**
->
-> ```text
-> Fold 1 (1956): MAE XGBoost 13.32  HW 10.00  ortalama 10.25   ters işaretli ay: 6
-> Fold 2 (1957): MAE XGBoost 26.85  HW 14.57  ortalama 16.99   ters işaretli ay: 6
-> Fold 3 (1958): MAE XGBoost 27.42  HW 15.56  ortalama 21.49   ters işaretli ay: 0
-> Fold 4 (1959): MAE XGBoost 47.73  HW 20.22  ortalama 33.65   ters işaretli ay: 1
-> Fold 5 (1960): MAE XGBoost 31.52  HW 10.30  ortalama 15.27   ters işaretli ay: 9
-> ```
->
-> 1958'de hiçbir ay ters işaretli değildir ve ortalamanın MAE'si tam olarak iki MAE'nin ortalamasıdır: $(27.42 + 15.56) / 2 = 21.49$. 1960'ta ise 12 ayın 9'unda hatalar ters işaretlidir ve ortalama (15.27), iki MAE'nin ortalamasının (20.91) çok altına iner. Yine de Holt-Winters tek başına her yıl daha iyidir; iki modelin doğruluğu arasındaki fark büyüktür.
->
-> **Şimdi siz:** `ort` satırındaki `(e_xgb + e_hw) / 2` ifadesini `0.25 * e_xgb + 0.75 * e_hw` yapın (XGBoost'a 1/4, Holt-Winters'a 3/4 ağırlık). Ağırlıklı ortalama hangi yıllarda Holt-Winters'ı tek başına geçer? Bu ağırlığı bu beş fold'a bakarak seçseydik beş yılın ortalaması dürüst bir hata tahmini olur muydu?
->
-> <details><summary>Cevap</summary>
->
-> `ortalama` sütunu 9.56, 14.29, 18.52, 26.62 ve 9.86 olur (ortalaması 15.77). Ağırlıklı ortalama, hataların sık sık ters işaretli olduğu 1956, 1957 ve 1960'ta Holt-Winters'ı geçer; ters işaretli ayın hiç ya da neredeyse hiç olmadığı 1958 ve 1959'da geride kalır. Beş yılın ortalamasında (15.77) Holt-Winters (14.13) yine öndedir. Ağırlığı bu beş yıla bakarak ayarlasaydık bulduğumuz hata iyimser olurdu: Ağırlık da bir hiperparametredir ve raporlanan doğrulama yıllarıyla seçilmemelidir (Hemen deneyin 16.5c). Doğrusu, her yılın ağırlığını yalnızca önceki yılların hatalarıyla seçmektir.
->
-> </details>
-
-**Kaynak:** J. M. Bates ve C. W. J. Granger (1969), "The Combination of Forecasts", *Operational Research Quarterly* 20(4); S. Makridakis, E. Spiliotis ve V. Assimakopoulos (2018), "The M4 Competition: Results, findings, conclusion and way forward", *International Journal of Forecasting* 34(4).
+**Kaynaklar.** [Bates ve Granger, 1969](https://doi.org/10.1057/jors.1969.103) · [M4 yarışması](https://doi.org/10.1016/j.ijforecast.2018.06.001)
 
 ### 16.7. Makine Öğrenmesi Modellerinde Tahmin Aralığı
 
@@ -860,6 +711,23 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
 
 İki ölçüt birlikte okunur. "Yolcu sayısı 0 ile 10 milyon arasında olacak" her zaman doğrudur ama işe yaramaz; çok dar bir aralık ise güven verir ama sık sık yanılır. Hemen deneyin 9.3a'da Prophet'ın %80'lik bandı 1960'ın 12 ayından yalnızca 4'ünü ya da 6'sını kapsamıştı: dar ama gerçeğe uymayan bir aralık. Önce hedef kapsama tutturulur, sonra aynı kapsamayı sağlayanlar arasından daha dar olan seçilir. 12 aylık bir testte kapsama 1/12'lik adımlarla değişir: %80'lik bir aralık için 9 ya da 10 ay (0.75 ya da 0.83) hedefle uyumludur; tek bir yıl kesin bir yargı için azdır.
 
+
+**Aralık skoru.** Daha küçük değer daha iyidir. Genişlik her zaman, gözlem dışarıda kalınca da aşılan mesafe cezalandırılır:
+
+```math
+\mathrm{IS}_{\alpha}(L,U;y)=U-L+
+\frac{2}{\alpha}(L-y)\mathbf{1}[y<L]+
+\frac{2}{\alpha}(y-U)\mathbf{1}[y>U].
+```
+
+Aynı nominal düzeydeki modellerin aralık skorunu ufuk bazında karşılaştırın. Tam dağılım $F$ üretildiğinde **CRPS**, tüm eşiklerde tahmin edilen birikimli olasılığı gerçekleşmenin eşik göstergesiyle kıyaslar:
+
+```math
+\mathrm{CRPS}(F,y)=\int_{-\infty}^{\infty}(F(z)-\mathbf{1}[y\le z])^2\,dz.
+```
+
+**Alıştırma.** Gerçekleşme 14, nominal düzey %80 ve aralıklar [8, 12] ile [6, 16] olsun. Genişlikleri ve aralık skorlarını hesaplayın. Ardından her model için çok sayıda başlangıçta $h=1$ ve $h=12$ kapsamalarını ve ortalama skorlarını ayrı raporlayın. [Gneiting ve Raftery, 2007](https://doi.org/10.1198/016214506000001437)
+
 #### 16.7.2. Bölünmüş Konformal Tahmin
 
 Fikir basittir: Modelin **görmediği** veride ne kadar yanıldığını ölç ve gelecekte de aşağı yukarı o kadar yanılacağını varsay. **Bölünmüş konformal tahmin (split conformal prediction)** bunu hatalar hakkında hiçbir dağılım varsayımı yapmadan yapar:
@@ -878,9 +746,11 @@ Fikir basittir: Modelin **görmediği** veride ne kadar yanıldığını ölç v
 
 **Sayısal örnek:** $n = 48$ ve $\alpha = 0.2$ için $(48 + 1) \cdot 0.8 = 39.2$, yukarı yuvarlanınca 40'tır; sıralanmış 48 skorun 40'ıncısı $q$ olur. $\alpha = 0.05$ için $49 \cdot 0.95 = 46.55$, yani 47'nci skor. Kalibrasyon yalnızca 12 aysa $13 \cdot 0.95 = 12.35$ yukarı yuvarlanınca 13 olur ve 12 skorun 13'üncüsü yoktur: Bu kadar az kalibrasyon verisiyle %95'lik aralık kurulamaz (aralık sonsuz genişlikte olur). %95'lik aralık için en az 19 skor gerekir.
 
-**Zaman serisinde değiştirilebilirlik sorunu.** Garantinin tek varsayımı, kalibrasyon skorları ile gelecekteki skorların **değiştirilebilir (exchangeable)** olmasıdır: Hepsi bir torbaya konup karıştırıldığında hangisinin hangi aydan geldiği önemsiz olmalıdır; skorların sırası bir bilgi taşımamalıdır. Zaman serisinde bu varsayım çoğu zaman tam tutmaz. Hatalar otokorelasyonludur (bir ay yüksekse sonraki ay da yüksek olur), seviye büyüdükçe hataların ölçeği büyür ve seri değiştiğinde model yanlı hâle gelebilir. Bu yüzden zaman serisinde garanti ancak yaklaşıktır. Pratik çare basittir: Kalibrasyon kümesini hep testin **hemen öncesindeki** dönemden seçin, pencere ilerledikçe skorları en son hatalarla yeniden hesaplayın (**kayan kalibrasyon**) ve kapsamayı her yeni dönemde yeniden ölçün.
+**Zaman serisinde değiştirilebilirlik sorunu.** Garantinin tek varsayımı, kalibrasyon skorları ile gelecekteki skorların **değiştirilebilir (exchangeable)** olmasıdır: Hepsi bir torbaya konup karıştırıldığında hangisinin hangi aydan geldiği önemsiz olmalıdır; skorların sırası bir bilgi taşımamalıdır. Zaman serisinde bu varsayım çoğu zaman tam tutmaz. Hatalar otokorelasyonludur (bir ay yüksekse sonraki ay da yüksek olur), seviye büyüdükçe hataların ölçeği büyür ve seri değiştiğinde model yanlı hâle gelebilir. Zamansal bağımlılık altında yaklaşık kapsama iddiası ek varsayımlar veya bu yapıya uygun bir yöntem gerektirir. Ampirik bir yaklaşım olarak Kalibrasyon kümesini hep testin **hemen öncesindeki** dönemden seçin, pencere ilerledikçe skorları en son hatalarla yeniden hesaplayın (**kayan kalibrasyon**) ve kapsamayı her yeni dönemde yeniden ölçün.
 
-**Uygulama.** 16.5'in fold yapısı hazır bir kalibrasyon kümesi verir: 1956–1959 fold'larının her ayı, o ayı hiç görmemiş bir modelle tahmin edildi. Bu 48 **fold dışı (out-of-fold)** hata kalibrasyon skorlarıdır. 1960 ise Fold 5'in modeliyle (eğitim 1950-02 – 1959-12) tahmin edilir ve test olur:
+**Sabit modelle uygulama.** 1949–1955 ile tek bir XGBoost modeli kurulur. Aynı modelin 1956–1959 tek adımlı tahminlerinden 48 kalibrasyon skoru hesaplanır. Model sabit kalır ve 1960 tek adımlı tahminleri aynı skorlarla kalibre edilir. Nominal %80 aralık 1960’ın 12 ayından 5’ini kapsar. Zamansal bağımlılık ve büyüyen seri düzeyi, değiştirilebilirlik varsayımını burada şüpheli kılar.
+
+**Kayan ampirik kalibrasyon.** Aşağıda 1956–1959'un fold dışı hataları birleştirilir, 1960 ise yeni modelle tahmin edilir. Skorlar farklı modellerden geldiği için bu uygulamanın kapsamı ampirik olarak değerlendirilir. Standart bölünmüş konformal garantisi bu protokole aktarılmaz.
 
 ```python
 def konformal_q(skor, alpha):
@@ -912,7 +782,7 @@ for alpha in [0.2, 0.1, 0.05]:
 - **Güvenin bedeli genişliktir:** %80'den %95'e çıkmak aralığı yaklaşık %40 genişletir (99.00'dan 139.39'a).
 - **Aralık her ay aynı boydadır:** ±49.50, tahmini 410–465 arasında olan kış ve bahar ayları için görece geniş, 550 civarındaki yaz zirvesi için görece dar kalır.
 
-**Değiştirilebilirlik bozulunca: 1959.** Aynı yöntemi bir yıl önce uygulasaydık 1959'u 1956–1958'in 36 hatasıyla kalibre ederdik (kayan kalibrasyonun bir önceki adımı). %80'lik aralık için $q = 33.76$ çıkar ve aralık 1959'un 12 ayından yalnızca **3'ünü** kapsar. Nedeni 1959'un hatalarındadır: 12 hatanın hepsi pozitiftir (6.5 ile 93.0 arasında), yani model yıl boyunca eksik tahmin etmiştir (16.5'teki tavan sorunu). Önceki yıllarda hatalar iki yönlüydü; 1959'da hata dağılımı kaydı ve kalibrasyon yılları testi artık temsil etmedi. Konformal aralık modelin hatasını ölçer ama düzeltmez: Yanlı bir modelin aralığı da yanlı kalır.
+**Kayan kalibrasyonda hata dağılımı değişince.** Aynı yöntemi bir yıl önce uygulasaydık 1959'u 1956–1958'in 36 hatasıyla kalibre ederdik (kayan kalibrasyonun bir önceki adımı). %80'lik aralık için $q = 33.76$ çıkar ve aralık 1959'un 12 ayından yalnızca **3'ünü** kapsar. Nedeni 1959'un hatalarındadır: 12 hatanın hepsi pozitiftir (6.5 ile 93.0 arasında), yani model yıl boyunca eksik tahmin etmiştir (16.5'teki tavan sorunu). Önceki yıllarda hatalar iki yönlüydü; 1959'da hata dağılımı kaydı ve kalibrasyon yılları testi artık temsil etmedi. Konformal aralık modelin hatasını ölçer ama düzeltmez: Yanlı bir modelin aralığı da yanlı kalır.
 
 **Ölçek büyüyorsa: göreli skor.** AirPassengers'ta hataların büyüklüğü seviyeyle birlikte büyür (çarpımsal yapı, Bölüm 2.4). Sabit $\pm q$ bu durumda yüksek aylarda dar, düşük aylarda geniş kalır; seri büyüdükçe eski yılların küçük hataları $q$'yu da olduğundan küçük gösterebilir. Çare skoru ölçeksiz yapmaktır: $s_i = \lvert y_i - \hat{y}_i \rvert / \hat{y}_i$ (göreli hata) ve aralık $\hat{y}_t (1 \pm q)$. Logaritmik ölçekte çalışmak da benzer bir etki verir. Bu veride göreli skorla %80'lik aralık 1960'ın 12 ayının **12'sini** kapsar ($q = 0.1382$, yani ±%13.8; ortalama genişlik 129.65): Temmuz–Ağustos zirvesi artık içeridedir, ama aralık hedeften fazla kapsar ve daha geniştir. 1959'da ise kapsama yine 3/12'dir. Ölçek düzeltmesi büyüyen saçılmaya yardım eder, yanlılığa etmez.
 
@@ -962,7 +832,7 @@ Gerçek   : [417. 391. 419. 461. 472. 535. 622. 606. 508. 461. 390. 432.]
 
 - **Eğitimde kusursuz, testte değil:** Eğitim döneminde aralık tam istendiği gibidir (%79.0). Ama bu, modelin kendi eğitim verisi üzerindeki ölçümdür; konformal tahmindeki "eğitim artıklarıyla kalibrasyon" tuzağının aynısıdır.
 - **1960'ta aralık yanlış yerde:** 12 ayın yalnızca 7'si içeridedir, oysa aralık konformal aralıktan (99.00) daha geniştir (118.09). Alt sınır yıl boyunca 340–390 arasında neredeyse sabit kalır; üst sınır ise Ocak, Haziran, Temmuz, Ağustos ve Eylül'de gerçek değerin altında kalır (Temmuz: 540.6'ya karşı 622). Ağaçların eğitimdeki rekorun (559) çok üstüne çıkamaması (13.3) üst kantil için de geçerlidir.
-- **Kantiller çaprazlanabilir:** Aynı deney XGBoost'un `reg:quantileerror` amacıyla (aynı ayarlarla, iki ayrı model) yapılınca 1960'ta kapsama 3/12'dir ve bir ayda alt sınır üst sınırın üstüne çıkar. Buna **kantil çaprazlaması (quantile crossing)** denir: İki kantil ayrı ayrı öğrenildiği için sıralarının korunacağının garantisi yoktur.
+- **Kantiller çaprazlanabilir:** Aynı deney XGBoost'un `reg:quantileerror` amacıyla (aynı ayarlarla, iki ayrı model) yapılınca 1960'ta kapsama 3/12'dir ve bir ayda alt sınır üst sınırın üstüne çıkar. Buna **kantil çaprazlaması (quantile crossing)** denir: İki kantil ayrı ayrı öğrenildiği için sıralarının korunacağının garantisi yoktur. Betik çaprazlanan ay sayısını raporlar ve genişliği hesaplamadan önce uçları sıralar. Bu düzeltmeyle ortalama genişlik 102.62, kapsama 3/12 olur.
 
 **Konformal mi, kantil mi?** Kantil regresyonu aralığın genişliğini girdiye göre değiştirebilir (ör. yaz aylarında geniş, kışın dar); konformal aralık bu basit hâliyle her ay aynı genişliktedir. Buna karşılık kantil modeli kapsamayı eğitim verisinde öğrenir ve görmediği dönemde bu kapsamanın tutacağının bir garantisi yoktur; konformal tahmin ise kapsamayı doğrudan görülmemiş veride ayarlar. İkisi birleştirilebilir: **Konformal kantil regresyonu (conformalized quantile regression, CQR)** kantil modelinin sınırlarını kalibrasyon kümesindeki hatalarına göre genişletir ya da daraltır. Bu veride ve bu ayarlarla konformal aralık hem daha dar hem daha iyi kapsadı; ama bu tek bir test yılının sonucudur.
 

@@ -445,39 +445,7 @@ Esnek ayrıştırmada Temmuz etkisi 1949'daki 0.190'dan ($e^{0.190} \approx 1.21
 
 ### 2.6. Durağanlık: Kısa Bir Ön Bakış
 
-Bileşenler kavramı bizi doğrudan dersin en kritik kavramına götürür: **durağanlık** (stationarity).
-
-**Açıklama:** Kabaca, durağan bir seride trend ve sabit mevsimsel desen yoktur; seri sabit bir düzey çevresinde, hep aynı genişlikte dalgalanır. Serinin hangi zaman diliminden parça alınırsa alınsın, ortalama ve dalgalanma düzeyi aynıdır. Bu, serinin tamamen rastgele olduğu anlamına gelmez: Bugünkü değer dünküne benzeyebilir (Bölüm 3.2.2'deki AR(1)). Önemli olan, bu benzerliğin zamanla değişmemesidir.
-
-Bu yüzden ayrıştırma ile durağanlık birbirine sıkı sıkıya bağlıdır: Klasik modellerin (ARIMA vb.) çoğu durağan seri ister. Seriyi durağanlaştırmak için yaptığımız işlemler de aslında bileşenleri temizlemektir:
-
-- Fark alma ($\nabla x_t$) **trendi**,
-- Mevsimsel fark alma ($\nabla_s x_t$) **mevsimselliği**,
-- Log dönüşümü ise **çarpımsal yapıyı ve artan varyansı** ortadan kaldırır.
-
-Durağanlığın matematiksel tanımı ve testleri Bölüm 3.2'de ayrıntılı olarak ele alınmaktadır.
-
-> **Hemen deneyin 2.6 · Fark alınca ortalama sabitlenir mi?** (R, ~4 dk)
->
-> Durağan seride "hangi parçayı alırsanız alın, ortalama aynıdır". Bunu serinin ilk ve son yarısının ortalamasıyla kaba biçimde sınayalım:
->
-> ```r
-> mean(AirPassengers[1:72])        # ilk 6 yılın ortalaması
-> mean(AirPassengers[73:144])      # son 6 yılın ortalaması
-> d <- diff(log(AirPassengers))    # log alıp birinci fark: trend temizlenir
-> mean(d[1:71]); mean(d[72:143])   # d 143 gözlemlik; iki yarısının ortalaması
-> plot(d)
-> ```
->
-> **Ne göreceksiniz:** Ham seride ilk yarının ortalaması `182.9028`, son yarınınki `377.6944`'tür: Ortalama iki katına çıkmıştır, seri durağan değildir. Log-fark serisinde `0.01007357` ve `0.008815328`, yani iki yarı neredeyse aynıdır. Grafik artık yükselmez, sıfır çevresinde salınır. Ama her yıl aynı yerde tekrarlayan aşağı-yukarı bir desen hâlâ vardır: Mevsimsellik temizlenmemiştir.
->
-> **Şimdi siz:** Mevsimselliği de temizlemek için `d`'ye mevsimsel fark uygulayın: `dd <- diff(d, lag = 12)`. `dd` kaç gözlemlik olur? `plot(dd)` ile çizin; yıllık desen kayboldu mu?
->
-> <details><summary>Cevap</summary>
->
-> `length(dd)` → `[1] 131` (144 − 1 − 12). Grafikte yıllık tekrar eden desen kaybolur, seri sıfır çevresinde düzensiz dalgalanır; iki yarının ortalamaları (`mean(dd[1:65]); mean(dd[66:131])`) 0.0023 ve −0.0017'dir. Bu, Bölüm 7'deki SARIMA modelinin kullandığı "log + birinci fark + mevsimsel fark" dönüşümüdür. Serinin başındaki dalgalanmanın sonundakinden biraz büyük olduğunu da fark edebilirsiniz; tam durağanlık kararını Bölüm 3.2'deki testlere bırakırız.
->
-> </details>
+Bir serinin ortalaması, varyansı veya gecikmeler arası ilişkisi zamanla değişebilir. Ayrıştırma, bunun trend veya mevsimsellikten kaynaklanıp kaynaklanmadığını incelemek için bir başlangıçtır. Durağanlık tanımı, AR(1) örneği ve birim kök testi [Bölüm 3'te](03_zaman_serisi_tipleri.md) ele alınır.
 
 <details>
 <summary><b>Kendinizi test edin (cevaplar için tıklayın)</b></summary>

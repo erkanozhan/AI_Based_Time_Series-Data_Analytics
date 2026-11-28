@@ -4,7 +4,7 @@ Bu depo, zaman serisi analizini klasik istatistiksel yöntemlerden yapay zeka ta
 
 ## Ders notları
 
-Bölümlerin listesi ve bağlantıları için **[İçindekiler (Course_notes.md)](Course_notes.md)** sayfasına bakılabilir. Her bölüm `notlar/` klasöründe ayrı bir dosyadır. Ekler:
+Bölümlerin listesi ve bağlantıları için **[İçindekiler (Course_notes.md)](Course_notes.md)** sayfasına bakılabilir. Her bölüm `notlar/` klasöründe ayrı bir dosyadır. [Bölüm 18](notlar/18_ileri_konular_ve_donem_projesi.md) ortak tahmin deneyini, ileri konuları ve dönem projesini içerir. Ekler:
 
 - [Ek A: R'a Giriş](R_Giris.md)
 - [Ek B: Gretl'e Giriş](Gretl.md)
@@ -17,9 +17,9 @@ Bölümlerin listesi ve bağlantıları için **[İçindekiler (Course_notes.md)
 | Klasör / dosya | İçerik |
 | --- | --- |
 | [`Course_notes.md`](Course_notes.md) | Ders notlarının içindekiler sayfası |
-| [`notlar/`](notlar) | Bölüm 1–17'nin ders notları |
+| [`notlar/`](notlar) | Bölüm 1–18'nin ders notları |
 | [`Codes/`](Codes/README.md) | Çalıştırılabilir R betikleri, Python betikleri, Jupyter/Colab notebook'ları ve Gretl betikleri |
-| [`data/`](data) | Uygulamalarda kullanılan veri setleri (`AirPassengers.csv`, `macro.csv`) |
+| [`data/`](data/README.md) | Uygulamalarda kullanılan veri setleri (`AirPassengers.csv`, `macro.csv`) |
 | [`images/`](images) | Ders notlarındaki şekiller |
 | `R_Giris.md`, `Gretl.md` | Ek A ve Ek B |
 | [`index.html`](index.html), [`_sidebar.md`](_sidebar.md), [`docsify-ayar.js`](docsify-ayar.js), [`docsify-stil.css`](docsify-stil.css) | Web sürümünü oluşturan docsify sayfası, bölüm listesi, ayarları ve stilleri |
