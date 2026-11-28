@@ -8,7 +8,7 @@
 # ÇALIŞTIRMA
 #   Komut satırı (depo kök dizininden):
 #     gretlcli -b Codes/gretl/ch11_var.inp
-#   Gretl arayüzü: File → Script files → Open user file… ile bu dosyayı
+#   Gretl arayüzü: File → Script files → User file… ile bu dosyayı
 #   açıp Run (dişli simgesi) düğmesine basın.
 #
 # VERİ YOLU
@@ -29,7 +29,7 @@ setobs 12 2015:01 --time-series
 #    Bu veride AIC 7, BIC 2, HQC 3 gecikme önerir (Python ile aynı).
 var 8 inflation interest exchange --lagselect
 
-# 3) VAR(2) modelinin tahmini
+# 3) VAR(2) modelinin kestirimi
 #    Sözdizimi: var gecikme_sayısı değişken_listesi
 #    IRF ve FEVD ufkunu 12 dönem olarak ayarlıyoruz.
 set horizon 12

@@ -7,7 +7,7 @@
 # ÇALIŞTIRMA
 #   Komut satırı (depo kök dizininden):
 #     gretlcli -b Codes/gretl/ch11_arima_airpassengers.inp
-#   Gretl arayüzü: File → Script files → Open user file… ile bu dosyayı
+#   Gretl arayüzü: File → Script files → User file… ile bu dosyayı
 #   açıp Run (dişli simgesi) düğmesine basın.
 #
 # VERİ YOLU
@@ -134,7 +134,7 @@ freq uhat --normal --plot="@G"
 # 7) EĞİTİM-TEST AYRIMI İLE PERFORMANS (Bölüm 8)
 # -------------------------------------------------------------
 # Son 12 ayı (1960) test için ayırıyoruz: model yalnızca 1949-1959
-# ile tahmin edilir, 1960 için tahmin üretilip gerçek değerlerle
+# ile kestirilir, 1960 için tahmin üretilip gerçek değerlerle
 # karşılaştırılır.
 smpl 1949:01 1959:12
 arima 0 1 1 ; 0 1 1 ; lnpass --nc --quiet
@@ -157,7 +157,7 @@ smpl full
 # -------------------------------------------------------------
 # 8) GELECEĞE YÖNELİK TAHMİN (1961)
 # -------------------------------------------------------------
-# Tüm veriyle modeli yeniden tahmin edip veri setini 12 ay uzatıyoruz.
+# Tüm veriyle modeli yeniden kestirip veri setini 12 ay uzatıyoruz.
 arima 0 1 1 ; 0 1 1 ; lnpass --nc --quiet
 dataset addobs 12
 # Seri adı verilmeyen fcast, her ay için tahmini, standart hatayı ve %95 tahmin

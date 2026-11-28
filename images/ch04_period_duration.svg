@@ -65,11 +65,11 @@
 <line x1="80" y1="305" x2="800" y2="305" stroke="#ea580c" stroke-width="3"/><polygon points="800,305 792.6,308.1 792.6,301.9" fill="#ea580c"/>
 <line x1="800" y1="170" x2="800" y2="305" stroke="#ea580c" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="88.0" y="297.0" font-family="Consolas, Menlo, monospace, Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#ea580c" text-anchor="start" font-weight="bold">x + ddays(1)  →  "2024-03-31 13:00:00 CEST"</text>
-<text x="794.0" y="322.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#ea580c" text-anchor="end" font-weight="normal">tam 86 400 saniye; duvar saati 13:00</text>
+<text x="794.0" y="322.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#ea580c" text-anchor="end" font-weight="normal">tam 86400 saniye; duvar saati 13:00</text>
 <line x1="30" y1="348" x2="870" y2="348" stroke="#e5e7eb"/>
 <text x="40.0" y="372.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold">İşlem</text>
 <text x="300.0" y="372.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#2563eb" text-anchor="start" font-weight="bold">Period: years(1)</text>
-<text x="600.0" y="372.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#ea580c" text-anchor="start" font-weight="bold">Duration: dyears(1) = 365,25 gün</text>
+<text x="600.0" y="372.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#ea580c" text-anchor="start" font-weight="bold">Duration: dyears(1) = 365.25 gün</text>
 <rect x="32" y="383" width="836" height="24" fill="#f3f4f6"/>
 <text x="40.0" y="400.0" font-family="Consolas, Menlo, monospace, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">ymd("2023-01-01") + 1 yıl</text>
 <text x="300.0" y="400.0" font-family="Consolas, Menlo, monospace, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">"2024-01-01"</text>

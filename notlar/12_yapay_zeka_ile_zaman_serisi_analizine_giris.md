@@ -590,7 +590,7 @@ $h_2$ hem $x_2$'yi hem de $h_1$ üzerinden $x_1$'i içerir: Hafıza, geçmişi b
 
 > **Hemen deneyin 12.2.2 · Bir RNN'in hafızasını adım adım izleyin** (Python, ~4 dk)
 >
-> Notteki iki adımlık örneği numpy ile hesaplayıp üç adım daha sürdürelim; bu üç adımda girdi 0'dır, yani ağa yeni bilgi gelmez.
+> Nottaki iki adımlık örneği numpy ile hesaplayıp üç adım daha sürdürelim; bu üç adımda girdi 0'dır, yani ağa yeni bilgi gelmez.
 >
 > ```python
 > import numpy as np
@@ -713,7 +713,7 @@ LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve g
 
 > **Hemen deneyin 12.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
 >
-> Notteki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
+> Nottaki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
 >
 > ```python
 > import numpy as np

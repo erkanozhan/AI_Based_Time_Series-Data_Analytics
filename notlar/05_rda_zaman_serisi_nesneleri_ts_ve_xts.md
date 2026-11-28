@@ -638,7 +638,7 @@ all.equal(ap_ts, AirPassengers)   # baştaki ts ile aynı mı?
 #> [1] TRUE
 ```
 
-`xts` nesnesi `ts`'nin frekans bilgisini taşımaz; bu yüzden geri dönerken `coredata()` ile yalın değerler alınır, `as.numeric()` bu tek sütunlu matrisi vektöre çevirir, `start` ve `frequency` ise 5.1'deki gibi elle verilir. `all.equal()` iki nesnenin değerleri ve zaman bilgisi aynıysa `TRUE` verir. Düzensiz bir seri (ör. iş günü verisi) ancak önce düzenli bir döneme toplandıktan sonra (ör. `apply.monthly()` ile aylığa) `ts`'ye anlamlı biçimde çevrilebilir.
+`xts` nesnesi `ts`'nin başlangıç (`start`) bilgisini taşımaz (frekans indeksten çıkarsanabilir, ama `as.ts()` seriyi 1949'dan değil 1'den başlatır); bu yüzden geri dönerken `coredata()` ile yalın değerler alınır, `as.numeric()` bu tek sütunlu matrisi vektöre çevirir, `start` ve `frequency` ise 5.1'deki gibi elle verilir. `all.equal()` iki nesnenin değerleri ve zaman bilgisi aynıysa `TRUE` verir. Düzensiz bir seri (ör. iş günü verisi) ancak önce düzenli bir döneme toplandıktan sonra (ör. `apply.monthly()` ile aylığa) `ts`'ye anlamlı biçimde çevrilebilir.
 
 <details>
 <summary><b>Kendinizi test edin (cevaplar için tıklayın)</b></summary>

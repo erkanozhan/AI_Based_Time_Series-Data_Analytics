@@ -52,7 +52,7 @@
 <circle cx="791.5" cy="246.5" r="5" fill="#dc2626" fill-opacity="0.9"/>
 <line x1="785.5" y1="237.5" x2="765.6" y2="168.4" stroke="#dc2626" stroke-width="1"/>
 <text x="728.6" y="143.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#dc2626" text-anchor="middle" font-weight="bold">|λ| = 0.996</text>
-<text x="728.6" y="157.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#dc2626" text-anchor="middle" font-weight="normal">(çembere değiyor)</text>
+<text x="728.6" y="157.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#dc2626" text-anchor="middle" font-weight="normal">(çembere çok yakın)</text>
 <text x="693.7" y="265.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle" font-weight="normal">0.26</text>
 <text x="727.5" y="204.4" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle" font-weight="normal">0.56</text>
 <text x="727.5" y="293.6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle" font-weight="normal">0.56</text>

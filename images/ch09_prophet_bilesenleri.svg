@@ -2,7 +2,7 @@
 <title>Prophet bileşen yapısı</title>
 <rect x="0.5" y="0.5" width="899" height="559" rx="10" fill="#ffffff" stroke="#d1d5db"/>
 <text x="450.0" y="30.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#1f2937" text-anchor="middle" font-weight="bold">Prophet Modelinin Bileşen Yapısı</text>
-<text x="450.0" y="50.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b7280" text-anchor="middle" font-weight="normal">Tahmin, birbirinden bağımsız modellenen üç bileşen ile bir hata teriminin toplamıdır</text>
+<text x="450.0" y="50.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#6b7280" text-anchor="middle" font-weight="normal">Tahmin, ayrı fonksiyonlarla ifade edilen üç bileşen ile bir hata teriminin toplamıdır</text>
 <rect x="32" y="73" width="184" height="180" rx="8" fill="#2563eb" opacity="0.07" stroke="#2563eb" stroke-opacity="0.6"/>
 <text x="124.0" y="92.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="bold">g(t) — Trend</text>
 <rect x="40" y="105" width="168" height="110" fill="#f9fafb" stroke="none"/>

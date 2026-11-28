@@ -234,7 +234,7 @@ print(f"Eğitim: {len(X_train)}, Doğrulama: {len(X_val)}, Test: {len(X_test)} �
 # Flatten + Dense: öğrenilen desenleri birleştirip tek bir tahmine dönüştürür
 # Not: BatchNormalization katmanı bilerek kullanılmıyor. Bu kadar küçük veride
 # (60 eğitim örneği, 16'lık yığınlar) model eğitim verisini bile tahmin edemez
-# hâle geliyordu (ayrıntı: ders notu, Bölüm 15.4.2).
+# hâle geliyordu.
 
 def build_cnn_model(look_back, filters=64, kernel_size=3, dropout_rate=0.2):
     """

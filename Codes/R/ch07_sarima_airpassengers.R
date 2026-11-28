@@ -160,7 +160,7 @@ phi <- 0.98
 c(sum(phi^(1:12)), sum(phi^(1:60)), phi / (1 - phi))
 #> [1] 10.54888 34.41990 49.00000
 
-# Theta = SES + sürüklenme: aylık eğim ve SES katsayısı
+# Theta = SES + kayma: aylık eğim ve SES katsayısı
 fc_theta$model$drift
 #> 1.276943
 round(fc_theta$model$alpha, 3)

@@ -138,11 +138,11 @@ Kod ekrana sayı ya da mesaj yazdırmaz (`method` ve `formula` açıkça verildi
 > )
 > ggplot(df_ap, aes(x = tarih, y = yolcu)) +
 >   geom_line(color = "blue") +
->   scale_y_log10() +   # dikey ekseni logaritmik ölçeğe çevirir (100, 200, 300, 500)
+>   scale_y_log10() +   # dikey ekseni logaritmik ölçeğe çevirir (100, 300, 500)
 >   theme_minimal()
 > ```
 >
-> **Ne göreceksiniz:** Katman yokken dalgalar sağa doğru belirgin biçimde büyür (1949'da yıl içi fark 44, 1960'ta 232 bin yolcu). `scale_y_log10()` ile eksen 100, 200, 300, 500 etiketli logaritmik ölçeğe geçer ve dalgaların boyu birbirine çok yaklaşır. Verinin kendisi değişmez, yalnızca eksen değişir: Log ölçekte eşit uzunluk, eşit **oranda** değişim demektir.
+> **Ne göreceksiniz:** Katman yokken dalgalar sağa doğru belirgin biçimde büyür (1949'da yıl içi fark 44, 1960'ta 232 bin yolcu). `scale_y_log10()` ile eksen 100, 300, 500 etiketli logaritmik ölçeğe geçer ve dalgaların boyu birbirine çok yaklaşır. Verinin kendisi değişmez, yalnızca eksen değişir: Log ölçekte eşit uzunluk, eşit **oranda** değişim demektir.
 >
 > **Şimdi siz:** Log ölçekte de dalga boyunu sayıyla ölçün: `diff(range(log10(window(AirPassengers, 1949, c(1949, 12)))))` ve aynısını 1960 için çalıştırın. Ham ölçekte 5 kat olan büyüme kaç kata iner?
 >
@@ -471,7 +471,7 @@ Yazılımların çizdiği ACF grafiği bir dizi dikey çubuktan oluşur. İlk ba
 
 1. **Kaydır:** Serinin bir kopyası $h$ adım sağa kaydırılır (Bölüm 6.2.2'deki `lag()` işlemi). $h = 1$ için her ay, bir önceki ayın değeriyle alt alta gelir.
 2. **Eşle:** Alt alta gelen değerlerden (dün, bugün) çiftler oluşturulur. Serinin ilk $h$ gözleminin geçmişi olmadığı için eşi de yoktur, bu yüzden $T - h$ çift kalır. `USgas` için $238 - 1 = 237$ çift.
-3. **Hesapla:** Bu çiftlerin korelasyonu hesaplanır. Saçılım grafiğinde noktalar sağa yukarı uzanan dar bir bulut oluşturuyor; sonuç $\hat{\rho}_ 1 = 0.78$.
+3. **Hesapla:** Bu çiftlerin korelasyonu hesaplanır. Saçılım grafiğinde noktalar sağa yukarı uzanan dar bir bulut oluşturuyor; sonuç $\hat{\rho}_ 1 = 0.78$. (Bu değer ACF formülüyle bulunur; aynı çiftlerin sıradan korelasyonu 0.79'dur, fark Bölüm 6.3.3'teki notta açıklanır.)
 4. **Çiz:** Bu sayı, yatay eksende $h = 1$ konumunda, yüksekliği 0.78 olan bir çubuk olarak çizilir.
 
 Ardından aynı dört adım $h = 2, 3, \dots$ için tekrarlanır. Her gecikme bir çubuk verir; çubuklar yan yana dizilince ACF grafiği, yani **korelogram** ortaya çıkar. Uygulama dosyasındaki "6.3.2" kısmı bu adımları `USgas` için kodla yapar ve elle bulunan 0.78'in `acf()` sonucuyla aynı olduğunu gösterir.
@@ -609,7 +609,7 @@ Ancak bu sonuç yalnızca 5 gözleme dayanıyor. Bu örnek hesaplamanın mekaniz
 > print(acf(x, nlags=1))
 > ```
 >
-> `x[h:]` h. elemandan sonuna kadar ("bugünler"), `x[:-h]` sondan h eleman hariç ("h adım öncesi") demektir; `**` Python'da üs alma işaretidir.
+> `x[h:]` h numaralı indeksten sonuna kadar ("bugünler"), `x[:-h]` sondan h eleman hariç ("h adım öncesi") demektir; `**` Python'da üs alma işaretidir.
 >
 > **Ne göreceksiniz:** `-0.3235294117647059` ve `[ 1.         -0.32352941]`. Elle tabloda bulduğumuz −11/34 değeri, hem kendi fonksiyonumuzdan hem de `acf()`'ten çıkar.
 >
@@ -754,7 +754,7 @@ Tek tek çubuklardan çok, çubukların oluşturduğu **desen** önemlidir. Prat
 >
 > **Ne göreceksiniz:**
 >
-> - **A (Nile):** 0.50 ile başlar ve yavaş azalır; ilk 8 çubuğun hepsi ±0.196 bandının dışındadır ve korelasyonlar 20. gecikmeye kadar pozitif kalır. Yavaş sönme: seri durağan değil (trend / seviye kayması).
+> - **A (Nile):** 0.50 ile başlar ve yavaş azalır; ilk 8 çubuğun hepsi ±0.196 bandının dışındadır ve korelasyonlar 24 gecikmenin hepsinde pozitif kalır. Yavaş sönme: seri durağan değil (trend / seviye kayması).
 > - **B (lynx):** 0.71 ile başlar, 5. gecikmede −0.50'ye iner, 9–10. gecikmelerde yeniden +0.50'ye çıkar. Düzenli tekrar eden tepeler: periyodik bir döngü.
 > - **C (nottem):** 6. gecikmede −0.88, 12. gecikmede +0.88. Mevsimsellik. (Seri aylık bir `ts` olduğu için eksen yıl cinsindendir: 0.5 = 6 ay, 1.0 = 12 ay.)
 > - **D (gurultu):** Bütün çubuklar ±0.179 bandının içinde (en uzunu yaklaşık −0.16). Beyaz gürültü.
@@ -784,7 +784,7 @@ acf(AirPassengers, lag.max = 36, main = "AirPassengers ACF")
 Bu tek satır, R ile birlikte gelen aylık `AirPassengers` serisinin (Bölüm 5.2.3) korelogramını çizer. Paket yüklemeye gerek yoktur; hem `acf()` hem de veri, R açıldığında hazırdır. Argümanlar:
 
 1. `AirPassengers`: Korelogramı çizilecek seri (konumsal argüman).
-2. `lag.max = 36`: Grafiğin kaç gecikmeye kadar çizileceği. Aylık veride 36 gecikme üç yıl demektir; böylece 12, 24 ve 36. gecikmelerdeki mevsimsel tepeler görünür. Yazılmasaydı $10 \log_{10} 144 \approx 21$ gecikme çizilirdi.
+2. `lag.max = 36`: Grafiğin kaç gecikmeye kadar çizileceği. Aylık veride 36 gecikme üç yıl demektir; böylece 12, 24 ve 36. gecikmelerdeki mevsimsel tepeler görünür. Yazılmasaydı $10 \log_{10} 144 \approx 21.6$, aşağı yuvarlanınca 21 gecikme çizilirdi.
 3. `main = "AirPassengers ACF"`: Grafiğin başlığı.
 4. `plot` (yazılmamış): Varsayılanı `TRUE` olduğu için grafik çizilir. Bu durumda `acf()` hesapladığı değerleri ekrana yazmaz; değerler `a <- acf(...)` ile bir ada kaydedilip sonra `a` yazılarak görülebilir.
 

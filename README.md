@@ -17,7 +17,7 @@ Bölümlerin listesi ve bağlantıları için **[İçindekiler (Course_notes.md)
 | Klasör / dosya | İçerik |
 | --- | --- |
 | [`Course_notes.md`](Course_notes.md) | Ders notlarının içindekiler sayfası |
-| [`notlar/`](notlar) | Bölüm 1–18'nin ders notları |
+| [`notlar/`](notlar) | Bölüm 1–18'in ders notları |
 | [`Codes/`](Codes/README.md) | Çalıştırılabilir R betikleri, Python betikleri, Jupyter/Colab notebook'ları ve Gretl betikleri |
 | [`data/`](data/README.md) | Uygulamalarda kullanılan veri setleri (`AirPassengers.csv`, `macro.csv`) |
 | [`images/`](images) | Ders notlarındaki şekiller |

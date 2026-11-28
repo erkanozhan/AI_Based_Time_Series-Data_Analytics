@@ -4,9 +4,9 @@
 
 Bu bölümde öğrenci eksik ölçümlerle gizli bir durumu günceller, bir periyodu frekans alanında teşhis eder ve dış değişkenlerin erişilebilirliğini dikkate alan bir tahmin deneyi tasarlar.
 
-### 18.1. Durum uzayı ve Kalman filtresi
+### 18.1. Durum Uzayı ve Kalman Filtresi
 
-Bir sensörün gerçek seviyesi $z_t$ doğrudan görülemesin. **Yerel seviye modeli** şu iki denklemden oluşur:
+Bir sensörün gerçek seviyesi $z_t$ doğrudan görülemesin. **Yerel seviye modeli** (local level model) şu iki denklemden oluşur:
 
 ```math
 z_t=z_{t-1}+\eta_t,\qquad y_t=z_t+\epsilon_t,\qquad
@@ -21,20 +21,20 @@ K_t = \frac{P_t^-}{P_t^-+R},\quad
 m_t = m_t^-+K_t(y_t-m_t^-),\quad P_t=(1-K_t)P_t^-.
 ```
 
-Ölçüm eksikse $m_t=m_t^-$ ve $P_t=P_t^-$ bırakılır. Filtreleme $t$ anına kadar gelen veriyi kullanır. Yumuşatma geçmiş bir durum için daha sonra gelen ölçümleri de kullanır. Yumuşatılmış durum gerçek zamanlı test girdisi olarak kullanılırsa ileriye bakma sızıntısı doğabilir.
+Ölçüm eksikse $m_t=m_t^-$ ve $P_t=P_t^-$ bırakılır. Filtreleme (filtering) $t$ anına kadar gelen veriyi kullanır. Yumuşatma (smoothing) geçmiş bir durum için daha sonra gelen ölçümleri de kullanır. Yumuşatılmış durum gerçek zamanlı test girdisi olarak kullanılırsa ileriye bakma sızıntısı doğabilir.
 
 **Alıştırma.** $m_0=20$, $P_0=1$, $Q=0.25$, $R=1$ ve ölçümler 22, eksik, 23 olsun. Üç adımı elle hesaplayın. İkinci adımda belirsizlik nasıl değişir? $R=4$ olduğunda ilk ölçümün ağırlığına ne olur? [Kalman, 1960](https://cs-www.cs.yale.edu/homes/yry/readings/general/Kalman1960.pdf)
 
-### 18.2. ACF'den spektruma
+### 18.2. ACF'den Spektruma
 
-Durağan bir seride, otokovaryans mutlak toplamlanabilir olduğunda spektral yoğunluk onun Fourier dönüşümüdür. Frekansın birimi örnek başına çevrimdir:
+Durağan bir seride, otokovaryans mutlak toplamlanabilir olduğunda spektral yoğunluk (spectral density) onun Fourier dönüşümüdür. Frekansın birimi örnek başına çevrimdir:
 
 ```math
 f(\nu)=\sum_{k=-\infty}^{\infty}\gamma(k)e^{-2\pi i k\nu},
 \qquad -\tfrac12 \le \nu \le \tfrac12.
 ```
 
-ACF tekrarları gecikmeler üzerinden, spektrum frekanslar üzerinden gösterir. Periodogram, sonlu bir serinin Fourier katsayılarının kare büyüklüklerinden hesaplanan spektrum kestirimidir. Sonlu pencere nedeniyle frekans ızgarasına oturmayan bir sinüsün enerjisi komşu frekanslara yayılır. Bu olgu **spektral sızıntıdır**. Örnekleme frekansı yetersiz olduğunda farklı frekansların aynı örnek dizisini üretmesi ise Bölüm 3'teki **aliasing** olgusudur.
+ACF tekrarları gecikmeler üzerinden, spektrum frekanslar üzerinden gösterir. Periodogram, sonlu bir serinin Fourier katsayılarının kare büyüklüklerinden hesaplanan spektrum kestirimidir. Sonlu pencere nedeniyle frekans ızgarasına oturmayan bir sinüsün enerjisi komşu frekanslara yayılır. Bu olgu **spektral sızıntıdır** (spectral leakage). Örnekleme frekansı yetersiz olduğunda farklı frekansların aynı örnek dizisini üretmesi ise Bölüm 3.3'teki **örtüşme (aliasing)** olgusudur.
 
 ```python
 import numpy as np
@@ -50,9 +50,9 @@ for n in (120, 110):
 
 **Alıştırma.** Dört periodogramı aynı frekans aralığında çizin. Hann penceresinin yan lobları ve ana lobu nasıl değiştirdiğini açıklayın. Ardından 10 örnekte bir ölçüm alarak Nyquist frekansına gelindiğinde fazın gözlemlere etkisini inceleyin.
 
-### 18.3. Dinamik regresyon ve veri erişim zamanı
+### 18.3. Dinamik Regresyon ve Veri Erişim Zamanı
 
-Dinamik regresyonda $y_t=\beta^\top x_t+n_t$ ve $n_t$ bir ARIMA sürecidir. Dış değişkenler koşullu ortalamayı, zamana bağlı hatalar kalan doğrusal bağımlılığı açıklar. Katsayı yorumu regresörlerin dışsallığına ve model belirtimine bağlıdır. Tahmin aralığı verilen regresör senaryosuna koşulludur. Regresör tahminindeki belirsizliği taşımak için birden fazla senaryo veya ortak bir olasılık modeli gerekir.
+Dinamik regresyonda (dynamic regression) $y_t=\beta^\top x_t+n_t$ ve $n_t$ bir ARIMA sürecidir. Dış değişkenler koşullu ortalamayı, zamana bağlı hatalar kalan doğrusal bağımlılığı açıklar. Katsayı yorumu regresörlerin dışsallığına ve model belirtimine bağlıdır. Tahmin aralığı verilen regresör senaryosuna koşulludur. Regresör tahminindeki belirsizliği taşımak için birden fazla senaryo veya ortak bir olasılık modeli gerekir.
 
 | Girdi | Tahmin anında nasıl kullanılır? |
 | --- | --- |
@@ -91,9 +91,9 @@ for derece in ((0, 0, 0), (1, 0, 0)):
         print(derece, ad, np.mean(np.abs(talep[kesim:] - tahmin)).round(2))
 ```
 
-Bu sabit başlangıçta senaryo MAE’si beyaz gürültü modeli için 4.24, AR(1) hatalı model için 5.18 çıktı. Gerçekleşen sıcaklık koşulunda değerler sırasıyla 3.95 ve 4.73. Verinin üretiminde AR(1) kullanıldığı hâlde tek bir test bloğunda basit model daha düşük hata verebilir.
+Bu sabit başlangıçta senaryo MAE'si beyaz gürültü modeli için 4.24, AR(1) hatalı model için 5.18 çıktı. Gerçekleşen sıcaklık koşulunda değerler sırasıyla 3.95 ve 4.73. Verinin üretiminde AR(1) kullanıldığı hâlde tek bir test bloğunda basit model daha düşük hata verebilir.
 
-### 18.4. Ortak tahmin deneyi
+### 18.4. Ortak Tahmin Deneyi
 
 [Python betiği](../Codes/python/ch18_ortak_tahmin_deneyi.py) · [Jupyter notebook](../Codes/notebooks/ch18_ortak_tahmin_deneyi.ipynb)
 
@@ -105,9 +105,9 @@ Tablo seri ve ufuk başına MAE, MASE ve mevsimsel naive'e göre MAE kazanımı 
 
 **Alıştırma.** Ridge'den takvim özelliklerini çıkarın. Önceki doğrulamada aynı ceza seçimi yöntemini uygulayın. Yeni test hatalarını başlangıç ve ufuk bazında özgün modelle eşleştirin. Düzey değişiminden sonraki hataları inceleyin. Ardından sensörlere ayrı modeller uydurmakla ortak bir model eğitmenin farkını karşılaştırın.
 
-### 18.5. Dönem projesi
+### 18.5. Dönem Projesi
 
-Bir gerçek zaman serisi veya ilişkili bir seri koleksiyonu seçin. Problem, tahmin başlangıcı, hedef ufuklar, veri ve yayın tarihleri ile kayıp fonksiyonunu deneyden önce kaydedin. En az bir mevsimsel referans, bir istatistiksel model ve bir öğrenen model kullanın. Ayarları geliştirme döneminde seçin ve son test sonuçlarını aynı hedef ve başlangıçlardan karşılaştırın. Bir bileşen çıkarma deneyi ve modelin en zayıf olduğu dönem için hata analizi sunun. Olasılıksal tahminde kapsama ile aralık skorunu birlikte raporlayın. Teslim bir çalıştırılabilir notebook, kısa rapor ve veri sözlüğünden oluşur.
+Bir gerçek zaman serisi veya ilişkili bir seri koleksiyonu seçin. Problem, tahmin başlangıcı, hedef ufuklar, veri ve yayın tarihleri ile kayıp fonksiyonunu deneyden önce kaydedin. En az bir mevsimsel referans, bir istatistiksel model ve bir öğrenen model kullanın. Ayarları geliştirme döneminde seçin ve son test sonuçlarını aynı hedef ve başlangıçlardan karşılaştırın. Bir bileşen çıkarma (ablation) deneyi ve modelin en zayıf olduğu dönem için hata analizi sunun. Olasılıksal tahminde kapsama ile aralık skorunu birlikte raporlayın. Teslim bir çalıştırılabilir notebook, kısa rapor ve veri sözlüğünden oluşur.
 
 | Ölçüt | Puan |
 | --- | ---: |
@@ -116,11 +116,11 @@ Bir gerçek zaman serisi veya ilişkili bir seri koleksiyonu seçin. Problem, ta
 | Eşleşmiş referans kıyası, metrikler ve belirsizlik | 25 |
 | Bileşen çıkarma, başarısızlık analizi ve sonuçların yorumu | 25 |
 
-### 18.6. İsteğe bağlı laboratuvar — Rejim değişimini tespit etmek
+### 18.6. İsteğe Bağlı Laboratuvar — Rejim Değişimini Tespit Etmek
 
-Tek bir aykırı ölçüm ile kalıcı seviye değişimi farklı tepkiler gerektirir. Önce mevsimsel naive tahmin artığı $e_t = y_t-y_{t-12}$ hesaplanır. İlk 84 gözlemden artık ortalaması $\mu$ ve standart sapması $s$ öğrenilir. Sonraki her ölçümde, pozitif sapmaları biriktiren $C_t=\max(0,C_{t-1}+(e_t-\mu)/s-k)$ istatistiği güncellenir. $k$ küçük sapmaları bastırır. $C_t$ alarm eşiğini aşarsa alarm verilir ve sayaç yeniden başlatılır.
+Tek bir aykırı ölçüm ile kalıcı seviye değişimi farklı tepkiler gerektirir. Önce mevsimsel naive tahmin artığı $e_t = y_t-y_{t-12}$ hesaplanır. İlk 84 gözlemden artık ortalaması $\mu$ ve standart sapması $s$ öğrenilir. Sonraki her ölçümde, pozitif sapmaları biriktiren birikimli toplam (CUSUM) istatistiği $C_t=\max(0,C_{t-1}+(e_t-\mu)/s-k)$ güncellenir. $k$ küçük sapmaları bastırır. $C_t$ alarm eşiğini aşarsa alarm verilir ve sayaç yeniden başlatılır.
 
-**Alıştırma.** §18.4'ün sensör serilerinde 85–108. ölçümleri eşik seçimine ayırın. Eşiği sabitleyip 109. ölçümden itibaren alarm verin. 121. ölçümde başlayan değişimden önceki yanlış alarmları sayın. Değişimden sonraki ilk alarmın gecikmesini ölçün ve hiç alarm verilmediyse bunu raporlayın. Sonra tek bir ölçüme büyük sapma ekleyerek üç sigma ve birikimli alarm yöntemlerini karşılaştırın. Zaman boyunca tarama yapan bu düzeni tüm seri kapandıktan sonra bölütleme yapan bir yöntemle karşılaştırın. [Killick, Fearnhead ve Eckley, 2012](https://doi.org/10.1080/01621459.2012.737745)
+**Alıştırma.** 18.4'ün sensör serilerinde 85–108. ölçümleri eşik seçimine ayırın. Eşiği sabitleyip 109. ölçümden itibaren alarm verin. 121. ölçümde başlayan değişimden önceki yanlış alarmları sayın. Değişimden sonraki ilk alarmın gecikmesini ölçün ve hiç alarm verilmediyse bunu raporlayın. Sonra tek bir ölçüme büyük sapma ekleyerek üç sigma ve birikimli alarm yöntemlerini karşılaştırın. Zaman boyunca tarama yapan bu düzeni tüm seri kapandıktan sonra bölütleme yapan bir yöntemle karşılaştırın. [Killick, Fearnhead ve Eckley, 2012](https://doi.org/10.1080/01621459.2012.737745)
 
 ---
 

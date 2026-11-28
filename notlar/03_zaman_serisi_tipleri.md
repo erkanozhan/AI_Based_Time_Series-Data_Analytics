@@ -120,7 +120,7 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 
 > **Uygulama dosyası:** [`Codes/R/ch03_duraganlik.R`](../Codes/R/ch03_duraganlik.R)
 >
-> Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch03_duraganlik.R` komutuyla çalıştırılabilir.
+> Bu kısımdaki `polyroot()` örneğinin ve ADF mini uygulamasının R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch03_duraganlik.R` komutuyla çalıştırılabilir.
 
 
 Bu ayrım, klasik zaman serisi analizinin **en kritik** kavramıdır. Bu bölüm aynı zamanda dersin ilerleyen bölümlerinde sık sık başvuracağımız **birim kök** kavramının ve ADF testinin temelini de anlatır.
@@ -137,7 +137,7 @@ Tanımda üç istatistiksel kavram kullanılır. Üçünü de basit örneklerle 
 - **Varyans** $\mathrm{Var}(x_t)$, değerlerin ortalama etrafındaki yayılımıdır (hesabı Bölüm 2.2'de). Değeri $\sigma^2$ ile gösterilir.
 - **Kovaryans** $\mathrm{Cov}(x_t, x_{t+h})$, iki değerin birlikte hareket etme eğilimidir. Hesabı varyansa benzer: Her çiftte iki değerin kendi ortalamasından farkları **çarpılır** ve bu çarpımların ortalaması alınır. Örneğin bir yukarı bir aşağı giden 4, 6, 4, 6, 4 serisinde ardışık çiftler ($h = 1$) şunlardır: (4, 6), (6, 4), (4, 6), (6, 4). Çiftlerin birinci elemanlarının (4, 6, 4, 6) ve ikinci elemanlarının (6, 4, 6, 4) ortalaması 5'tir. Her çiftte farklar zıt işaretlidir, örneğin $(4-5)(6-5) = (-1)(+1) = -1$. Dört çarpımın hepsi $-1$ olduğu için toplamları $-4$, ortalamaları, yani kovaryans, $-4/4 = -1$ çıkar. Negatif kovaryans, "bugün yüksekse yarın düşük" düzenini yakalamıştır. Değerler birlikte yükselip birlikte düşseydi çarpımlar pozitif, kovaryans pozitif olurdu.
 
-**Tanım 1 (zayıf / kovaryans durağanlığı):** Bir $\lbrace x_t\rbrace$ süreci aşağıdaki üç koşulu sağlıyorsa *zayıf durağandır*:
+**Tanım 1 (zayıf / kovaryans durağanlığı, *weak / covariance stationarity*):** Bir $\lbrace x_t\rbrace$ süreci aşağıdaki üç koşulu sağlıyorsa *zayıf durağandır*:
 
 ```math
 \begin{aligned}
@@ -317,7 +317,7 @@ Kökün tersi ($1/z$), bir şokun her dönem çarpıldığı sayıdır: $z = 2$ 
 
 Adın kaynağı da buradadır: Matematikte 1 sayısına **birim** denir. $\phi = 1$ olduğunda karakteristik denklemin kökü tam 1 çıkar; yani modelin **kökü birimdir**. "Birim kök" (*unit root*) adı buradan gelir. Bir seride birim kök olması, şokların hiç sönmemesi, birikerek kalması ve serinin durağan olmaması demektir.
 
-**Kural: kök 1'den uzaksa durağan.** Kök ile katsayı birbirinin tersidir ($z = 1/\phi$). Bu yüzden katsayı 1'den küçükken kök 1'den büyüktür; katsayı 1'e yaklaştıkça kök de 1'e yaklaşır. Negatif katsayılar da olabileceği için büyüklüğü işaretten bağımsız ölçen **mutlak değer** kullanılır: $\lvert z \rvert$, sayının işaretini atıp sıfıra uzaklığına bakmaktır ($\lvert -2 \rvert = 2$, $\lvert 0.8 \rvert = 0.8$). Kural şöyledir:
+**Kural: kök sıfıra 1'den daha uzaksa durağan.** Kök ile katsayı birbirinin tersidir ($z = 1/\phi$). Bu yüzden katsayı 1'den küçükken kök 1'den büyüktür; katsayı 1'e yaklaştıkça kök de 1'e yaklaşır. Negatif katsayılar da olabileceği için büyüklüğü işaretten bağımsız ölçen **mutlak değer** kullanılır: $\lvert z \rvert$, sayının işaretini atıp sıfıra uzaklığına bakmaktır ($\lvert -2 \rvert = 2$, $\lvert 0.8 \rvert = 0.8$). Kural şöyledir:
 
 - $\lvert z \rvert > 1 \iff \lvert \phi \rvert < 1$: kök sıfıra 1'den daha uzaktır, seri **durağandır**.
 - $\lvert z \rvert = 1 \iff \lvert \phi \rvert = 1$: **birim kök**, seri durağan değildir.
@@ -509,7 +509,7 @@ Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p =
 > adf.test(rw)$p.value
 > ```
 >
-> **Ne göreceksiniz:** p-değerleri `0.01` (yanında `p-value smaller than printed p-value` uyarısı), `0.5870476` ve `0.5223882`. Birinci seri doğru biçimde durağan bulunur. İkinci seri gerçekte durağan olduğu halde ADF $`H_0`$'ı reddedemez; p-değeri rastgele yürüyüşünkünden bile büyüktür. Grafikte de $`\phi = 0.95`$ serisi (yaklaşık −5 ile +12 arasında uzun inişler ve çıkışlar) rastgele yürüyüşe çok benzer. "Reddedilemedi, kanıtlandı demek değildir" uyarısının somut örneği budur: 200 gözlem, 0.95 ile 1'i ayırmaya yetmez.
+> **Ne göreceksiniz:** p-değerleri `0.01` (yanında `p-value smaller than printed p-value` uyarısı), `0.5870476` ve `0.5223882`. Birinci seri doğru biçimde durağan bulunur. İkinci seri gerçekte durağan olduğu hâlde ADF $`H_0`$'ı reddedemez; p-değeri rastgele yürüyüşünkünden bile büyüktür. Grafikte de $`\phi = 0.95`$ serisi (yaklaşık −5 ile +12 arasında uzun inişler ve çıkışlar) rastgele yürüyüşe çok benzer. "Reddedilemedi, kanıtlandı demek değildir" uyarısının somut örneği budur: 200 gözlem, 0.95 ile 1'i ayırmaya yetmez.
 >
 > **Şimdi siz:** Seriyi uzatın: `set.seed(2)` ve `ar095_uzun <- arima.sim(model = list(ar = 0.95), n = 2000)` yazıp `adf.test(ar095_uzun)` çalıştırın. Sonuç değişti mi?
 >
@@ -665,7 +665,7 @@ Büyük harf $X_t$ ile küçük harf $x_t$ arasındaki fark, zar ile zarın gös
 **Önemli kavram — gerçekleşme (realization):** Elimizdeki gözlenmiş seri (ör. 1949–1960 yolcu sayıları), olası sonsuz sayıda yoldan **yalnızca biridir**. Tarihi geri sarıp yeniden oynatabilseydik, biraz farklı bir seri görecektik. Bu bakış açısı iki önemli sonuç doğurur:
 
 1. Tahminler her zaman **belirsizlik** içerir. Bu nedenle `forecast` paketinin `forecast()` fonksiyonunun çıktılarında (Bölüm 7.6.7) %80 ve %95'lik **tahmin aralıkları** görürüz.
-2. Sürecin özelliklerini (ortalama, varyans, ACF) **tek bir gerçekleşmeden** tahmin etmek zorundayız. Bu ancak süreç durağan (ve ergodik) ise mümkündür. **Ergodik** süreçte, tek bir uzun gerçekleşmenin zaman içindeki ortalaması, sürecin kuramsal ortalamasına yaklaşır: Bir zarı 1000 kez atıp ortalamayı almak, 1000 zarı birer kez atmakla aynı bilgiyi verir. İşte durağanlığın bu kadar önemli olmasının asıl nedeni budur. Durağan olmayan bir seride ise ortalama (trendli seride) ya da yayılım (rastgele yürüyüşte) dönemden döneme değiştiği için geçmişten hesaplanan ortalama ve varyans geleceği temsil etmez.
+2. Sürecin özelliklerini (ortalama, varyans, ACF) **tek bir gerçekleşmeden** kestirmek zorundayız. Bu ancak süreç durağan (ve ergodik) ise mümkündür. **Ergodik** süreçte, tek bir uzun gerçekleşmenin zaman içindeki ortalaması, sürecin kuramsal ortalamasına yaklaşır: Bir zarı 1000 kez atıp ortalamayı almak, 1000 zarı birer kez atmakla aynı bilgiyi verir. İşte durağanlığın bu kadar önemli olmasının asıl nedeni budur. Durağan olmayan bir seride ise ortalama (trendli seride) ya da yayılım (rastgele yürüyüşte) dönemden döneme değiştiği için geçmişten hesaplanan ortalama ve varyans geleceği temsil etmez.
 
 > **Gerçek dünyada** serilerin neredeyse tamamı stokastiktir. Deterministik bileşenler (trend, mevsimsellik) genellikle stokastik bir gürültüyle birlikte bulunur. Bölüm 2.2'deki $`x_t = T_t + S_t + C_t + I_t`$ ayrıştırması tam olarak bu fikre dayanır: $`T_t`$ ve $`S_t`$ büyük ölçüde sistematik, $`I_t`$ ise stokastik kısımdır.
 
@@ -773,7 +773,7 @@ Derste kullanacağımız serilerin sınıflandırması:
 1. **Bir şehirdeki günlük sıcaklık, nem ve elektrik tüketimi birlikte kaydediliyor. Bu seri hangi tiptir?**
    → Çok değişkenli ($k=3$), kesikli (günlük), stokastik. Yaz-kış mevsimselliği nedeniyle büyük olasılıkla durağan değildir.
 
-2. **Rastgele yürüyüşün ortalaması sabit (0) olduğu halde neden durağan değildir?**
+2. **Rastgele yürüyüşün ortalaması sabit (0) olduğu hâlde neden durağan değildir?**
    → Çünkü varyansı $\mathrm{Var}(x_t) = t\sigma^2$ zamanla büyür. Durağanlık için ortalamanın yanında varyansın ve otokovaryansın da sabit olması gerekir.
 
 3. **Hisse fiyatı durağan değilken günlük getirisi neden yaklaşık durağandır?**

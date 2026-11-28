@@ -76,7 +76,7 @@ Rscript Codes/R/ch07_sarima_airpassengers.R
 
 ### 4. Gretl
 
-Gretl'de `File → Script files → Open user file…` ile `Codes/gretl/` altındaki `.inp` dosyasını açın ve betik penceresindeki çalıştır düğmesine basın. Betikler veriyi `data/` klasöründen okur. Gretl'in çalışma dizini farklıysa betiğin başındaki açıklamaya bakın.
+Gretl'de `File → Script files → User file…` ile `Codes/gretl/` altındaki `.inp` dosyasını açın ve betik penceresindeki çalıştır düğmesine basın. Betikler veriyi `data/` klasöründen okur. Gretl'in çalışma dizini farklıysa betiğin başındaki açıklamaya bakın.
 
 ## Katkı / güncelleme (ders sorumlusu için)
 

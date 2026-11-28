@@ -336,7 +336,7 @@ Bu nedenle çarpımsal yapıdaki serilerde (örneğin `AirPassengers`) önce `lo
 
 > **Uygulama dosyası:** [`Codes/R/ch02_ayristirma.R`](../Codes/R/ch02_ayristirma.R)
 >
-> Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch02_ayristirma.R` komutuyla çalıştırılabilir.
+> Bu kısımdaki mini uygulamanın R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch02_ayristirma.R` komutuyla çalıştırılabilir.
 
 
 Bu bölümde anlattığımız ayrıştırmayı şimdi gerçek bir seriye uygulayalım.
@@ -437,7 +437,7 @@ Esnek ayrıştırmada Temmuz etkisi 1949'daki 0.190'dan ($e^{0.190} \approx 1.21
 >
 > <details><summary>Cevap</summary>
 >
-> Toplamsal modelde etkiler `[-24.749 -36.188  -2.241  -8.036  -4.506  35.402  63.831  62.823  16.521 -20.642 -53.593 -28.619]` olur (ekranda iki satıra bölünerek yazılır): Temmuz yaklaşık +63.8 bin yolcu. Artık oran değil, sabit bir miktardır; ama bu seride dalgalar büyüdüğü için tek bir sabit miktar ilk yıllara fazla, son yıllara az gelir. Trendde 12 değer boştur (baştaki ve sondaki 6'şar ay), R'daki `NA`'larla aynı.
+> Toplamsal modelde etkiler `[-24.749 -36.188  -2.241  -8.037  -4.506  35.403  63.831  62.823  16.52  -20.643 -53.593 -28.62 ]` olur (ekranda iki satıra bölünerek yazılır): Temmuz yaklaşık +63.8 bin yolcu. Artık oran değil, sabit bir miktardır; ama bu seride dalgalar büyüdüğü için tek bir sabit miktar ilk yıllara fazla, son yıllara az gelir. Trendde 12 değer boştur (baştaki ve sondaki 6'şar ay), R'daki `NA`'larla aynı.
 >
 > </details>
 

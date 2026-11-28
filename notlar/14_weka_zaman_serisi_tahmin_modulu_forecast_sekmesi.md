@@ -14,7 +14,7 @@ Veriyi hazırlamanın iki yolu vardır; ikisini de bilmenizde fayda var.
 
 #### 14.1.1. Yöntem A: Dosya Yüklerken Ayarlama (Invoke Options)
 
-CSV yükleme ve tarih türünü belirleme adımları §13.5.2’de verilir. Forecast sekmesine geçmeden önce tarih sütununun adını `Tarih` olarak doğrulayın. Forecast aylık veride `Month` adında bir takvim özelliği ürettiği için bu ad korunursa sütunlar çakışır.
+CSV yükleme ve tarih türünü belirleme adımları §13.5.2’de verilir. Forecast sekmesine geçmeden önce tarih sütununun adını `Tarih` olarak doğrulayın. Forecast aylık veride `Month` adında bir takvim özelliği ürettiği için sütunun özgün adı `Month` korunursa sütunlar çakışır.
 
 > **Hemen deneyin 14.1.1 · Yükledikten sonra Preprocess panelini okuyun** (Weka Explorer, ~3 dk)
 >

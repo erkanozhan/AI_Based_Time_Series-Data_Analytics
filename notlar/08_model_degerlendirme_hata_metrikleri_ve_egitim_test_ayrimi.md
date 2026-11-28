@@ -11,7 +11,7 @@ Bu bölümde iki soruya yanıt arayacağız:
 1. Modeli hangi veriyle eğitip hangi veriyle sınamalıyız? (8.1)
 2. Tahminle gerçek arasındaki farkı hangi sayılarla özetlemeliyiz? (8.2)
 
-Ardından bu araçları R (8.3) ve Python (8.4) ile `AirPassengers` üzerinde uygulayacağız. Burada tanımlayacağımız metrikleri ders notunun geri kalanında Prophet, XGBoost ve LSTM gibi modelleri karşılaştırmak için tekrar tekrar kullanacağız; bu hesapları isterseniz `evaluate_model()` fonksiyonuyla da yapabilirsiniz.
+Ardından bu araçları R (8.3) ve Python (8.4) ile `AirPassengers` üzerinde uygulayacağız. Burada tanımlayacağımız metrikleri ders notunun geri kalanında Prophet, XGBoost ve LSTM gibi modelleri karşılaştırmak için tekrar tekrar kullanacağız; bu hesapları isterseniz `evaluate_model()` fonksiyonuyla da yapabilirsiniz. Bölümü, sonraki bölümlerdeki karşılaştırmalarda izlenecek ortak tahmin protokolüyle (8.5) kapatacağız.
 
 ---
 
@@ -87,7 +87,7 @@ Gelecekten geçmişe bilgi taşınmasına **veri sızıntısı** (data leakage) 
 
 #### 8.1.2. Referans Model: Naive (Saf) Tahmin
 
-Bir modelin hatasının "iyi" olup olmadığına karar vermek için bir **kıyas noktasına** ihtiyacımız vardır. Ortalama 18 bin yolcuyu bulan bir hata (8.3'teki SARIMA'nın RMSE'si yaklaşık budur) iyi mi, kötü mü? Bu soru ancak "neye göre?" sorusuyla birlikte anlamlıdır.
+Bir modelin hatasının "iyi" olup olmadığına karar vermek için bir **kıyas noktasına** ihtiyacımız vardır. Ortalama yaklaşık 19 bin yolcuyu bulan bir hata (8.3'teki SARIMA'nın RMSE'si yaklaşık budur) iyi mi, kötü mü? Bu soru ancak "neye göre?" sorusuyla birlikte anlamlıdır.
 
 **Açıklama:** En basit kıyas noktası, hiçbir şey öğrenmeyen "tembel" tahmin yöntemleridir. Karmaşık bir model bu basit yöntemleri yenemiyorsa, o modelin kurulmasına değmez.
 
@@ -373,7 +373,7 @@ MASE birimsizdir (pay da payda da yolcu cinsinden olduğundan birimler sadeleşi
 >  2.33  0.64 
 > ```
 >
-> sMAPE tam olarak %9.00, payda $7/3 \approx 2.33$ ve MASE ≈ 0.64'tür; elle hesapla aynıdır.
+> sMAPE iki ondalıkla %9.00, payda $7/3 \approx 2.33$ ve MASE ≈ 0.64'tür; elle hesapla aynıdır.
 >
 > **Şimdi siz:** 8.2.5'teki "adına rağmen tam simetrik değil" iddiasını sınayın. Gerçek değer 100 iken tahmin 110 ve 90 olduğunda MAPE ve sMAPE'yi hesaplayın: `f <- function(y, p) c(MAPE = abs(y - p) / y * 100, sMAPE = 2 * abs(y - p) / (abs(y) + abs(p)) * 100)` ve ardından `round(rbind(f(100, 110), f(100, 90)), 2)`.
 >
@@ -581,7 +581,7 @@ Bu blok, SARIMA'nın sonuçlarını 8.1.2'deki iki tembel yöntemle aynı test y
 
 SARIMA'nın hatası, mevsimsel naive yönteminkinin yaklaşık dörtte biri ile %40'ı arasındadır (MAE'de $13.26/47.83 \approx 0.28$, RMSE'de $18.59/50.71 \approx 0.37$). Mevsimsel naive yıllık deseni yakalar ama büyümeyi (trendi) yakalayamaz; SARIMA ikisini de modellediği için açık farkla kazanır. Düz naive yöntem ise mevsimselliği de göremediği için en kötü sonucu verir. MASE sütunu aynı hikâyeyi tek sayıyla anlatır: SARIMA 0.44 ile 1'in çok altındadır. Mevsimsel naive'in MASE'sinin 1.57 çıkması ilk bakışta şaşırtıcı gelebilir, çünkü aynı yöntemi kendisiyle kıyaslıyoruz. Fark dönemden gelir: Payda eğitim dönemindeki tipik hatadır, pay ise 1960'taki hata. Seri büyüdükçe yıllık artış da mutlak olarak büyüdüğü için, geçen yılı kopyalamanın 1960'taki hatası, 1950'lerdeki ortalama hatasından daha büyüktür.
 
-**Not —** `forecast` paketindeki `accuracy(fc_test, test)` fonksiyonu tüm bu metrikleri (ME, RMSE, MAE, MPE, MAPE, MASE, ACF1; test satırında ayrıca Theil's U) hem eğitim hem test seti için tek seferde verir. Ancak burada modeli log ölçekte kurduğumuz için `accuracy()` sonuçları da **log ölçekte** olur (örneğin test seti MASE'si 0.23 çıkar, yukarıdaki 0.44 değil); orijinal yolcu birimindeki hatayı görmek için yukarıdaki gibi `exp()` ile geri dönüp elle hesaplamak daha anlaşılırdır.
+**Not —** `forecast` paketindeki `accuracy(fc_test, test)` fonksiyonu tüm bu metrikleri (ME, RMSE, MAE, MPE, MAPE, MASE, ACF1; test satırında ayrıca Theil's U) hem eğitim hem test seti için tek seferde verir. Bu bölümde tanımlamadıklarımızdan MPE (*mean percentage error*) yüzde hataların işaretli ortalaması, ACF1 hataların 1. gecikmedeki otokorelasyonu, Theil's U ise modelin hatasını tek adımlı naive tahminin hatasına oranlayan bir ölçüdür (1'den küçükse model naive'den iyidir). Ancak burada modeli log ölçekte kurduğumuz için `accuracy()` sonuçları da **log ölçekte** olur (örneğin test seti MASE'si 0.23 çıkar, yukarıdaki 0.44 değil); orijinal yolcu birimindeki hatayı görmek için yukarıdaki gibi `exp()` ile geri dönüp elle hesaplamak daha anlaşılırdır.
 
 **Not —** Bu metriklerin hepsi nokta tahminini ölçer. Tahmin aralıklarının güvenilirliği, gerçek değerlerin aralığa düşme oranıyla ayrıca kontrol edilir (Bölüm 17.8). Bu örnekte kontrol tek satırdır: `sum(actual >= exp(fc_test$lower[, 2]) & actual <= exp(fc_test$upper[, 2]))` sonucu 11'dir, yani 1960'ın 12 ayından 11'i %95 aralığının içindedir; `[, 1]` ile %80 aralığı için de sonuç 11'dir. Aralığın dışında kalan tek ay, en büyük hatanın görüldüğü Mart'tır: Gerçek değer 419, %95 aralığı ise yaklaşık 423.2–514.3'tür. %95'lik bir aralıkta 12 aydan birinin dışarıda kalması olağandır; %80 aralığında ise ortalamada $12 \times 0.2 = 2.4$ ayın dışarıda kalması beklenir; burada yalnızca 1 ay dışarıda kaldığı için bu yılki aralık biraz temkinli (geniş) çıkmıştır. 12 ay küçük bir örneklemdir; bu farkı tek başına bir kusur saymamak gerekir.
 
@@ -804,7 +804,7 @@ SARIMA            35.55   47.87   7.95
 Mevsimsel Naive  112.43  126.01  27.05
 ```
 
-**Çıktının yorumu:** SARIMA, 60 aylık uzun ufukta bile mevsimsel naive yöntemin MAE ve MAPE'sini üçte birin altına ($35.55 / 112.43 \approx 0.32$), RMSE'sini ise yaklaşık %38'ine indirmiştir. Mevsimsel naive yöntem her yıl 1955'in desenini kopyaladığı için büyümeyi hiç yakalayamaz ve hatası yıldan yıla artar: Yıllık MAE'si 1956'da yaklaşık 44, 1960'ta ise yaklaşık 192 bin yolcudur. Yine de SARIMA'nın buradaki MAPE'si (yaklaşık %8), R uygulamasındaki %2.9'dan çok yüksektir. Bunun iki nedeni vardır. Birincisi, test ufku 12 yerine 60 aydır; geleceğe ne kadar uzak bakılırsa hata o kadar birikir. İkincisi, 7.7.5'te gördüğümüz gibi Python'un seçtiği model eğitimdeki yıllık artışı (≈26 bin) doğru öğrenmiştir; sorun, test döneminde artışın ortalama 38.4 bine çıkmasıdır. Model sabit bir yıllık artış varsaydığı için hatalar hep aynı yöndedir ve yıldan yıla büyür (log seride kurulan model de bu bölmede RMSE ≈ 49.0 verir).
+**Çıktının yorumu:** SARIMA, 60 aylık uzun ufukta bile mevsimsel naive yöntemin MAE ve MAPE'sini üçte birin altına ($35.55 / 112.43 \approx 0.32$), RMSE'sini ise yaklaşık %38'ine indirmiştir. Mevsimsel naive yöntem her yıl 1955'in desenini kopyaladığı için büyümeyi hiç yakalayamaz ve hatası yıldan yıla artar: Yıllık MAE'si 1956'da yaklaşık 44, 1960'ta ise yaklaşık 192 bin yolcudur. Yine de SARIMA'nın buradaki MAPE'si (yaklaşık %8), R uygulamasındaki %2.9'dan çok yüksektir. Bunun iki nedeni vardır. Birincisi, test ufku 12 yerine 60 aydır; geleceğe ne kadar uzak bakılırsa hata o kadar birikir. İkincisi, 7.7.5'te gördüğümüz gibi Python'un seçtiği model eğitimdeki yıllık artışı (≈26 bin) doğru öğrenmiştir; sorun, test döneminde artışın ortalama 38.4 bine çıkmasıdır. Model sabit bir yıllık artış varsaydığı için hatalar neredeyse hep aynı yöndedir ve yıldan yıla büyür (log seride kurulan model de bu bölmede RMSE ≈ 49.0 verir).
 
 **Not —** Bölüm 9, 13 ve 15'teki modeller karşılaştırılırken **aynı test döneminin** kullanıldığından emin olunmalıdır; farklı uzunlukta test setleri üzerinde hesaplanmış metrikler karşılaştırılamaz (hangi modelin hangi tabloyla kıyaslanacağı koddaki 3. adımın yorumlarında yazılıdır).
 
@@ -908,9 +908,9 @@ Hangi metriğe öncelik verileceği probleme bağlıdır (8.2.6'daki tablo). Met
 >
 > </details>
 
-Bu bölümde öğrendiğimiz araçlarla artık farklı modelleri adil biçimde karşılaştırabiliriz. Bir sonraki bölümde, trend ve mevsimselliği farklı bir yaklaşımla modelleyen **Facebook Prophet**'ı inceleyecek ve sonuçlarını buradaki SARIMA değerleriyle kıyaslayacağız.
+---
 
-### 8.5. Ortak tahmin protokolü
+### 8.5. Ortak Tahmin Protokolü
 
 Bu bölümden sonra öğrenci bir tahmin deneyinin bilgi sınırını tanımlar, sızıntı örneği bulur ve iki modeli aynı tahmin başlangıçlarında karşılaştırır. Bir tahmin satırı için seri kimliğini, başlangıcı $o$, ufku $h$, hedef tarihi $o+h$, gerçekleşmeyi ve $\hat y_{o+h\mid o}$ değerini kaydedin. Bilgi kümesi $\mathcal F_o$, başlangıç anında erişilebilir gözlemleri ve bilinen gelecek girdileri içerir. Gecikmeli yayımlanan bir gözlem, ölçüm tarihi $o$'dan önce olsa bile bu kümeye sonradan girebilir.
 
@@ -920,11 +920,13 @@ Bu bölümden sonra öğrenci bir tahmin deneyinin bilgi sınırını tanımlar,
 | Sabit başlangıçlı, çok adımlı | Başlangıçta kestirilir | Yalnız başlangıçta erişilenler ve bilinen gelecek girdiler kullanılır | Aynı başlangıç için $h=1,\dots,H$ |
 | İlerleyen, çok adımlı | Her başlangıçta önceden belirlenmiş yeniden eğitim kuralı uygulanır | Her tahmin dizisi kendi başlangıcındaki bilgiyle üretilir | Birden çok başlangıçta, ufuk başına sonuç |
 
-**Model seçimi.** Kronolojik bir geliştirme döneminde iç doğrulamayla model, hiperparametre ve epoch seçilir. Her iç ayrımda ölçekleme, doldurma ve özellik seçimi iç eğitim verisiyle öğrenilir. Son test dönemi ve deney protokolü seçimler bitinceye kadar ayrılır. Model daha sonra dış eğitim verisinin tamamıyla yeniden kurulacaksa ön işlemler de o dış eğitim diliminde yeniden uydurulur.
+**Model seçimi.** Kronolojik bir geliştirme döneminde iç doğrulamayla model, hiperparametre (*hyperparameter*: eğitimden önce elle belirlenen ayar) ve epoch (eğitim verisinin modelden kaç kez geçirileceği; Bölüm 15) seçilir. Her iç ayrımda ölçekleme, doldurma ve özellik seçimi iç eğitim verisiyle öğrenilir. Son test dönemi ve deney protokolü seçimler bitinceye kadar ayrılır. Model daha sonra dış eğitim verisinin tamamıyla yeniden kurulacaksa ön işlemler de o dış eğitim diliminde yeniden uydurulur.
 
-**Karşılaştırma.** Modelleri aynı seri, başlangıç ve ufuk üçlülerinde eşleştirin. Aynı bilgiyle çalışan mevsimsel naive kullanın. MAE kazanımı $1-\mathrm{MAE}_{\mathrm{model}}/\mathrm{MAE}_{\mathrm{referans}}$ ile, MASE ise eğitim dönemindeki ölçekle ölçülür. Birden çok başlangıcı değerlendirirken ufukları ayrı raporlayın. Örtüşen ufuklardan çıkan hatalar bağımlı olabileceğinden sıradan bağımsız örneklem güven aralığı yanıltıcı olabilir. İlk adım eşleşmiş kayıp farklarını başlangıç bazında incelemektir. Yeterli sayıda başlangıç varsa farkların seri bağımlılığını gözeten blok bootstrap veya Diebold–Mariano testi uygulanabilir.
+**Karşılaştırma.** Modelleri aynı seri, başlangıç ve ufuk üçlülerinde eşleştirin. Aynı bilgiyle çalışan mevsimsel naive kullanın. MAE kazanımı $`1-\mathrm{MAE}_{\mathrm{model}}/\mathrm{MAE}_{\mathrm{referans}}`$ ile, MASE ise eğitim dönemindeki ölçekle ölçülür. Birden çok başlangıcı değerlendirirken ufukları ayrı raporlayın. Örtüşen ufuklardan çıkan hatalar bağımlı olabileceğinden sıradan bağımsız örneklem güven aralığı yanıltıcı olabilir. İlk adım eşleşmiş kayıp farklarını başlangıç bazında incelemektir. Yeterli sayıda başlangıç varsa farkların seri bağımlılığını gözeten blok bootstrap (*block bootstrap*: tek tek gözlemleri değil, ardışık gözlem bloklarını yeniden örnekleyen yöntem) veya Diebold–Mariano testi (iki modelin kayıp farklarının ortalamasının sıfırdan farklı olup olmadığını sınar) uygulanabilir.
 
 **Kayıp ve hedef.** Beklenen mutlak kaybı koşullu medyan, beklenen karesel kaybı koşullu ortalama en aza indirir. Nokta tahmini raporunda dönüşüm sonrası hangi büyüklüğün hedeflendiğini yazın (7.6.7). Aralık tahmini için Bölüm 16.7, ortak uygulama için Bölüm 18.4'e bakın.
+
+Bu bölümde öğrendiğimiz araçlarla artık farklı modelleri adil biçimde karşılaştırabiliriz. Bir sonraki bölümde, trend ve mevsimselliği farklı bir yaklaşımla modelleyen **Facebook Prophet**'ı inceleyecek ve sonuçlarını buradaki SARIMA değerleriyle kıyaslayacağız.
 
 **Kaynaklar.** [Tashman, 2000](https://doi.org/10.1016/S0169-2070(00)00065-0) · [Hyndman ve Koehler, 2006](https://doi.org/10.1016/j.ijforecast.2006.03.001) · [Diebold ve Mariano, 1995](https://doi.org/10.1080/07350015.1995.10524599)
 

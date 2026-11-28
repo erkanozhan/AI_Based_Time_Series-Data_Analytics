@@ -167,7 +167,7 @@ ets_model = ETSModel(train_data, error="mul", trend="add", damped_trend=True,
                      seasonal="mul", seasonal_periods=12).fit(disp=False)
 pred_ets = ets_model.forecast(h)
 
-# Theta: mevsimsellikten arındır, SES + sürüklenme uygula, mevsimselliği geri ekle
+# Theta: mevsimsellikten arındır, SES + kayma uygula, mevsimselliği geri ekle
 theta_model = ThetaModel(train_data, period=12).fit()
 pred_theta = theta_model.forecast(h)
 print(theta_model.params.round(3))  # b0: doğrunun eğimi, alpha: SES katsayısı

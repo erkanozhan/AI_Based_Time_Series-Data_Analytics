@@ -403,7 +403,7 @@ Bu dengeyi kurmak için **bilgi kriterleri** kullanılır. Hepsi aynı felsefeye
 **Açıklama:** Mantık, Bölüm 7.4'teki AIC ve BIC ile aynıdır: İlk terim **uyumu** ölçer (hatalar küçüldükçe küçülür), ikinci terim parametre sayısı $pk^2$ ile büyüyen **karmaşıklık cezasıdır**. (Bölüm 7.4'te $k$ parametre sayısını gösteriyordu; burada $k$ değişken sayısıdır ve gecikme katsayılarının sayısını $pk^2$ verir.) Kriterler yalnızca ceza katsayısında ayrılır. $p = 1, 2, \dots, p_{max}$ için hesaplanır ve **en küçük değeri veren $`p`$ seçilir** (değerler negatif de olabilir; önemli olan hangisinin en küçük olduğudur).
 
 *   **AIC (Akaike):** Ceza katsayısı ($2/T$) görece hafiftir. Gerçek dinamiği kaçırmamak için biraz daha büyük modellere izin verir; öngörü odaklı çalışmalarda sık tercih edilir.
-*   **BIC (Bayesci, Schwarz):** Ceza katsayısı ($\ln T / T$), $T \geq 8$ için AIC'ninkinden büyüktür ($\ln 8 \approx 2.08 > 2$) ve gözlem sayısıyla artar. Bu yüzden daha az gecikmeli, **tutumlu** (*parsimonious*) modelleri seçer; temel yapıyı anlamaya çalışırken güvenilir bir rehberdir.
+*   **BIC (Bayesci, Schwarz):** Ceza katsayısı ($\ln T / T$), $T \geq 8$ için AIC'ninkinden büyüktür ($\ln 8 \approx 2.08 > 2$) ve AIC'ninkine oranı ($\ln T / 2$) gözlem sayısıyla artar. Bu yüzden daha az gecikmeli, **tutumlu** (*parsimonious*) modelleri seçer; temel yapıyı anlamaya çalışırken güvenilir bir rehberdir.
 *   **HQ (Hannan-Quinn):** Cezası AIC ile BIC arasındadır; ikisi arasında bir uzlaşma sunar.
 
 > **Simge notu:** $`\geq`$ *(büyük eşit)* · $`p_{max}`$: denenecek en büyük gecikme
@@ -509,7 +509,7 @@ print(1 / ozdeger)                # karakteristik denklemin kökleri z = 1/λ
 #> [1.66666667 3.33333333]
 ```
 
-`np.linalg.eigvals()` fonksiyonu (NumPy'ın doğrusal cebir modülündeki "eigenvalues", öz değerler) yukarıdaki adımların tamamını yapar ve öz değerleri bir dizi olarak döndürür. Bölüm 10.9'daki gibi büyük modellerde elle hesap yapılmaz; ama yazılımın ne hesapladığını bilmek, çıktıyı doğru okumak için gereklidir. `1 / ozdeger` dizinin her elemanının tersini alır; bu değerlerin ne anlama geldiğini hemen aşağıda göreceğiz. Öz değerlerin hepsi gerçel sayı olduğunda NumPy sonucu sıradan sayılar olarak yazar (`[0.6 0.3]`). Öz değerler karmaşık sayı çıkarsa çıktı `0.5+0.6j` biçiminde olur: `j`, sanal kısmı gösterir (karmaşık sayılar hemen aşağıda; örneği Hemen deneyin 10.5'te).
+`np.linalg.eigvals()` fonksiyonu (NumPy'ın doğrusal cebir modülündeki "eigenvalues", öz değerler) yukarıdaki adımların tamamını yapar ve öz değerleri bir dizi olarak döndürür. Bölüm 10.9'daki gibi büyük modellerde elle hesap yapılmaz; ama yazılımın ne hesapladığını bilmek, çıktıyı doğru okumak için gereklidir. `1 / ozdeger` dizinin her elemanının tersini alır; bu değerlerin ne anlama geldiğini hemen aşağıda göreceğiz. Öz değerlerin hepsi gerçel sayı olduğunda NumPy sonucu sıradan sayılar olarak yazar (`[0.6 0.3]`). Daha yeni NumPy sürümlerinde (ör. 2.5) gerçel öz değerler de `[0.6+0.j 0.3+0.j]` biçiminde görünebilir; sanal kısım 0 olduğu için bunlar aynı sayılardır. Öz değerler karmaşık sayı çıkarsa çıktı `0.5+0.6j` biçiminde olur: `j`, sanal kısmı gösterir (karmaşık sayılar hemen aşağıda; örneği Hemen deneyin 10.5'te).
 
 **Birim çember ve karmaşık sayılar:** Dördüncü adımdaki karekökün içi ($b^2 - 4ac$) negatif çıkarsa öz değerler **karmaşık sayı** olur ($a + bi$ biçiminde, $i^2 = -1$). Bölüm 3.2'deki yan notta (Şekil 3.6) gördüğümüz gibi karmaşık sayılar bir düzlemde nokta olarak gösterilir ve **birim çember** bu düzlemde merkezi sıfır, yarıçapı 1 olan çemberdir. Karmaşık bir öz değerin büyüklüğü (**modülü**), noktanın merkeze uzaklığıdır: $\sqrt{a^2 + b^2}$. "Öz değer birim çemberin içinde" demek "modülü 1'den küçük" demektir (gerçel bir öz değer için $-1$ ile $1$ arası). Karmaşık öz değerler, şokun etkisinin sönerken bir aşağı bir yukarı **salınmasına** yol açar.
 
@@ -989,7 +989,7 @@ Dosya bu satırlara ek olarak serilerin grafiklerini, her denklemin Durbin-Watso
 
 [Veri sözlüğü](../data/README.md) seri adlarını, birimleri ve veri kökeniyle ilgili açık noktaları listeler.
 
-**Ana uygulama: VECM ile uzun dönem dengesini modellemek.** Seriler I(1) ve eşbütünleşik olduğunda (10.3.3'teki Not; bu veride Johansen testi bir ilişki bulur, Bölüm 11.6.2) ne düzey VAR'ı ne de farklarla kurulan VAR tam doğrudur: ilkinde testlerin dağılımı standart değildir (10.6'daki uyarı), ikincisi uzun dönem dengesini ("tasmayı") atar. VECM, farklar için kurulan VAR'a geçen dönemin dengeden sapmasını ekler:
+**Kısa uygulama: VECM ile uzun dönem dengesini modellemek.** Seriler I(1) ve eşbütünleşik olduğunda (10.3.3'teki Not; bu veride Johansen testi bir ilişki bulur, Bölüm 11.6.2) ne düzey VAR'ı ne de farklarla kurulan VAR tam doğrudur: ilkinde testlerin dağılımı standart değildir (10.6'daki uyarı), ikincisi uzun dönem dengesini ("tasmayı") atar. VECM, farklar için kurulan VAR'a geçen dönemin dengeden sapmasını ekler:
 
 ```math
 \underbrace{\nabla \mathbf{y}_t}_{\substack{\text{bu ayki}\\\text{değişimler}}} = \mathbf{c} + \underbrace{\alpha}_{\substack{\text{ayarlanma}\\\text{hızları}}} \, \overbrace{\beta^\top \mathbf{y}_{t-1}}^{\substack{\text{geçen ay dengeden sapma}\\\text{(tasmanın gerginliği)}}} + \underbrace{\Gamma_1 \nabla \mathbf{y}_{t-1}}_{\substack{\text{kısa dönem}\\\text{dinamik}}} + \mathbf{u}_t

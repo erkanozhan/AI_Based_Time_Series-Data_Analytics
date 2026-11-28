@@ -6,15 +6,15 @@ Bu kontrol listesini deneyi tasarlarken ve sonuçları raporlamadan önce kullan
 
 ### 17.1. Görsel İnceleme Vazgeçilmezdir (Visual Inspection is Non-Negotiable)
 
-Önce seriyi çizip düzey, trend, mevsimsellik, kırılma ve eksik dönemleri işaretleyin. Ölçüm tarihinin yanında yayın tarihini ve birimi doğrulayın (Bölüm 2, 4 ve 5).
+Önce seriyi çizip düzey, trend, mevsimsellik, kırılma ve eksik dönemleri işaretleyin. Ölçüm tarihinin yanında yayın tarihini ve birimi doğrulayın (Bölüm 2, 4 ve 5; yayın tarihi için 18.3).
 
-### 17.2. Zamansal Ayrımı Koruyun
+### 17.2. Zamansal Ayrımı Koruyun (Respect the Temporal Order)
 
 İleriye dönük performansı, tahmin başlangıcı ilerledikçe erişilebilir verilerle ölçün. Bölüm 16.1 klasik K-fold yönteminin hangi bilgi düzenini ölçtüğünü tartışır.
 
 ### 17.3. Bir Referans Noktası Belirleyin (Establish a Baseline: The Naive Model)
 
-Naive ve mevsimsel naive için adaylarla aynı başlangıç ve ufukları kullanın. Hedef döneminde referans MAE ile modele ait MAE’yi doğrudan kıyaslayın (8.1.2 ve 8.5).
+Naive ve mevsimsel naive için adaylarla aynı başlangıç ve ufukları kullanın. Hedef döneminde referans MAE ile modele ait MAE'yi doğrudan kıyaslayın (8.1.2 ve 8.5).
 
 ### 17.4. Durağanlığa Saygı Gösterin (Respect Stationarity)
 
@@ -28,7 +28,7 @@ Bilinen takvim ile gelecekte ancak tahmin edilebilen dış değişkenleri ayır�
 
 Ölçekleyici ve diğer ön işlemleri her ayrımın eğitim diliminde uydurun. Erken durdurmayı ve hiperparametre seçimini iç doğrulamada yapın. Hazır özelliklerin hedef anından sonraki veriyi içermediğini kontrol edin (8.5 ve 16.4).
 
-### 17.7. Diyagnostikler Önemlidir: Hataları Kontrol Edin (Diagnostics Matter)
+### 17.7. Teşhis Önemlidir: Hataları Kontrol Edin (Diagnostics Matter)
 
 Artık ortalamasını, otokorelasyonu ve değişen varyansı inceleyin. Test hatalarında özellikle başarısız dönemleri ve ufukları araştırın (7.6.6 ve 16.5).
 
@@ -52,4 +52,4 @@ Dönem projesinden önce her madde için deney defterinize kanıt ekleyin. [Proj
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 16. TimeSeriesSplit](16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [18. İleri Konular ve Dönem Projesi →](18_ileri_konular_ve_donem_projesi.md)
+[İçindekiler](../Course_notes.md) · [← 16. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [18. İleri Konular ve Dönem Projesi →](18_ileri_konular_ve_donem_projesi.md)

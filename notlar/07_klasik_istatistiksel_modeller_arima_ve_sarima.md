@@ -349,7 +349,7 @@ Koşul neden gerekli? $\theta = 0.5$ ve $\theta = 2$ olan iki MA(1)'in ACF'si ay
 > polyroot(c(1, -coef(fit)["ar1"]))                           # 1 - phi z = 0 denkleminin kökü
 > ```
 >
-> `Arima()` (`forecast` paketi) derecelerini bizim verdiğimiz bir ARIMA modelini kurar; `order = c(p, d, q)`. `include.mean = FALSE` sabit terim eklememesini söyler (seri sıfır çevresinde üretildi). `coef(fit)["ar1"]` modelden `ar1` adlı katsayıyı çeker.
+> `Arima()` (`forecast` paketi) derecelerini bizim verdiğimiz bir ARIMA modelini kurar; `order = c(p, d, q)`. `include.mean = FALSE` sabit terim eklememesini söyler (seri sıfır çevresinde üretildi). R'da bu terim 7.1.1'deki sabit $`c`$ değil, serinin ortalaması $`\mu`$'dür (çıktıda `mean`, temel R'daki `arima()`'da `intercept` adıyla görünür); `pmdarima`'nın `intercept`'i ise $`c`$'nin kendisidir (7.7.4). `coef(fit)["ar1"]` modelden `ar1` adlı katsayıyı çeker.
 >
 > **Ne göreceksiniz:** Çıktıda `ARIMA(1,0,0) with zero mean`, `ar1 = 0.6907`, `s.e. 0.0419` (`s.e.`, *standard error*: standart hata, yani katsayı kestiriminin belirsizliği; tanımı 7.5'te). Ardından `[1] 1.447763+0i`: Kestirilen modelin karakteristik kökü $1/0.6907 \approx 1.45$'tir; 1'den büyük olduğu için model durağandır (gerçek kök $1/0.7 \approx 1.43$).
 >
@@ -486,7 +486,7 @@ George Box ve Gwilym Jenkins, 1970'te ARIMA modellerinin nasıl kurulacağını 
 
 **2. Kestirim (estimation).** Aday modellerin katsayıları ($\phi$, $\theta$, $\Phi$, $\Theta$) veriden kestirilir. (Bu derste *kestirim*, katsayıların veriden bulunmasını; *tahmin* ya da *öngörü* (*forecasting*) ise geleceğe ait değerlerin üretilmesini anlatır.) Yazılımlar bunu **en çok olabilirlik** (*maximum likelihood*) yöntemiyle yapar. **Olabilirlik** şu sorunun cevabıdır: "Model ve katsayıları doğru olsaydı, elimizdeki veriyi tam olarak bu hâliyle gözlemleme olasılığı ne kadar olurdu?" Yazılım katsayıları bu olasılığı en büyük yapacak şekilde ayarlar; bir dürbünün odak ayarını görüntü en net olana kadar çevirmek gibi. Bu olasılıklar çok küçük sayılar olduğu için pratikte logaritmaları ($\log L$, *log likelihood*) kullanılır. **Daha büyük $\log L$, veriye daha iyi uyum** demektir.
 
-Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaike Bilgi Kriteri'dir:
+Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaike Bilgi Kriteri'dir (*Akaike Information Criterion*, AIC):
 
 ```math
 \mathrm{AIC} = \underbrace{-2 \log L}_{\substack{\text{uyum terimi: uyum}\\\text{iyileştikçe küçülür}}} + \underbrace{2k}_{\substack{\text{ceza: parametre}\\\text{başına 2 puan}}}
@@ -498,7 +498,7 @@ Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaik
 
 İlk terim ($-2 \log L$) uyum iyileştikçe küçülür; ikinci terim ($2k$) her ek parametre için 2 puan ceza ekler. **Daha küçük AIC daha iyidir.** Ceza neden gereklidir? Modele parametre eklemek $\log L$'yi hemen her zaman biraz artırır, ama bu artış gerçek bir yapıyı değil, verideki tesadüfi gürültünün ezberlenmesini yansıtabilir. AIC, eklenen parametrenin "kendi maliyetini çıkarıp çıkarmadığını" sorar.
 
-**Günlük hayattan bir örnek:** Bir öğrenci sınav öncesi bütün eski soruların cevaplarını ezberlerse (çok parametre) eski sınavlarda tam puan alır, ama yeni sorularda zorlanır (Bölüm 8.1'de bu duruma aşırı öğrenme diyeceğiz). AIC, her ek parametreye 2 puanlık bir "ezber cezası" keser; aşağıda göreceğimiz BIC bu cezayı daha yüksek tutar (parametre başına $\log n$ puan), bu yüzden daha sade modelleri seçer.
+**Günlük hayattan bir örnek:** Bir öğrenci sınav öncesi bütün eski soruların cevaplarını ezberlerse (çok parametre) eski sınavlarda tam puan alır, ama yeni sorularda zorlanır (Bölüm 8.1'de bu duruma aşırı öğrenme diyeceğiz). AIC, her ek parametreye 2 puanlık bir "ezber cezası" keser; aşağıda göreceğimiz BIC (*Bayesian Information Criterion*, Bayesçi Bilgi Kriteri) bu cezayı daha yüksek tutar (parametre başına $\log n$ puan), bu yüzden daha sade modelleri seçer.
 
 **Sayısal karşılaştırma.** 7.6'daki `log(AirPassengers)` serisi için iki aday modelin R'daki sonuçları şöyledir:
 
@@ -536,7 +536,7 @@ Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaik
 >
 > </details>
 
-BIC benzer bir kriterdir ama parametre cezası daha ağırdır: $2k$ yerine $k \log n$ ($n$: gözlem sayısı). Farkı alınmış `AirPassengers` serisinde $n = 131$ olduğundan $\log 131 \approx 4.88$'dir ve her parametre 2 yerine yaklaşık 4.9 puan ceza alır; bu yüzden BIC daha sade modelleri tercih eder. AICc ise küçük örneklemler için düzeltilmiş AIC'dir; `auto.arima()` varsayılan olarak AICc'ye bakar.
+BIC benzer bir kriterdir ama parametre cezası daha ağırdır: $2k$ yerine $k \log n$ ($n$: gözlem sayısı). Farkı alınmış `AirPassengers` serisinde $n = 131$ olduğundan $\log 131 \approx 4.88$'dir ve her parametre 2 yerine yaklaşık 4.9 puan ceza alır; bu yüzden BIC daha sade modelleri tercih eder. AICc (*corrected AIC*) ise küçük örneklemler için düzeltilmiş AIC'dir; `auto.arima()` varsayılan olarak AICc'ye bakar.
 
 ```math
 \mathrm{BIC} = \underbrace{-2 \log L}_{\text{AIC ile aynı uyum terimi}} + \underbrace{k \log n}_{\substack{\text{ceza: parametre}\\\text{başına }\log n\text{ puan}}}
@@ -569,10 +569,10 @@ Q^{\ast} = \underbrace{n(n+2)}_{\substack{\text{kısa seri}\\\text{düzeltmesi}}
 $n(n+2)$ ve $n - j$ çarpanları, kısa serilerde otokorelasyon ölçümündeki küçük sapmaları düzelten ağırlıklardır. Küçük bir örnek: 100 gözlemlik bir seri (bir modelin artıkları değil, ham bir seri; $n = 100$), $h = 2$ gecikme, $r_1 = 0.1$ ve $r_2 = -0.05$ olsun:
 
 ```math
-Q^{\ast} = 100 \cdot 102 \cdot \left( \frac{0.1^2}{99} + \frac{(-0.05)^2}{98} \right) = 10200 \cdot (0.000101 + 0.0000255) \approx 1.29
+Q^{\ast} = 100 \cdot 102 \cdot \left( \frac{0.1^2}{99} + \frac{(-0.05)^2}{98} \right) = 10\,200 \cdot (0.000101 + 0.0000255) \approx 1.29
 ```
 
-Artıklar gerçekten beyaz gürültüyse $Q^{\ast}$'ın ortalama değeri, testin **serbestlik derecesi** (`df`) denen sayı kadardır; bu örnekte gecikme sayısına eşit, yani 2'dir (bir modelin artıklarında ise kestirilen katsayı sayısı kadar düşülür; 7.6.6). 1.29 bu yüzden şüphe uyandırmaz. Yazılım p-değerini, $Q^{\ast}$'ı "artıklar saf gürültü olsaydı $Q^{\ast}$ hangi değerleri alırdı?" sorusunun dağılımıyla (**ki-kare dağılımı**) karşılaştırarak hesaplar.
+Artıklar gerçekten beyaz gürültüyse $Q^{\ast}$'ın ortalama değeri, testin **serbestlik derecesi** (*degrees of freedom*, `df`) denen sayı kadardır; bu örnekte gecikme sayısına eşit, yani 2'dir (bir modelin artıklarında ise kestirilen katsayı sayısı kadar düşülür; 7.6.6). 1.29 bu yüzden şüphe uyandırmaz. Yazılım p-değerini, $Q^{\ast}$'ı "artıklar saf gürültü olsaydı $Q^{\ast}$ hangi değerleri alırdı?" sorusunun dağılımıyla (**ki-kare dağılımı**, *chi-squared distribution*) karşılaştırarak hesaplar.
 
 Kısacası ilk $h$ gecikmedeki otokorelasyonlar toplu olarak sıfıra yakınsa $Q^{\ast}$ küçük çıkar. Sıfır hipotezi $H_0$: "artıklar arasında otokorelasyon yoktur" şeklindedir. Bu yüzden burada **yüksek p-değeri (> 0.05) iyi haberdir.** Bu, ADF'deki alışkanlığın tersidir: ADF'de küçük p-değeri aranır, burada ise $H_0$ "her şey yolunda" iddiası olduğu için büyük p-değeri istenir. Artıklarda yapı kalmışsa 1. adıma dönülür.
 
@@ -905,9 +905,9 @@ Bu blok, 7.1.4'te anlatılan log dönüşümünü ve iki fark alma işlemini tek
 
 Serinin ilk değerini (Şubat 1950) elle hesaplayalım: Ocak ve Şubat 1949'da 112 ve 118, Ocak ve Şubat 1950'de 115 ve 126 bin yolcu vardır.
 
-$$
+```math
 w = [\log(126) - \log(118)] - [\log(115) - \log(112)] = 0.0656 - 0.0264 = 0.0392
-$$
+```
 
 Yani Şubat'ın yıllık büyümesi (yaklaşık %6.6), Ocak'ın yıllık büyümesinden (yaklaşık %2.6) yaklaşık 4 puan fazladır. R'da `AP_stationary[1]` de aynı 0.0392 değerini verir.
 
@@ -1116,15 +1116,13 @@ Bu blok, Box-Jenkins'in 4. adımını (öngörü) yapar: Teşhisten geçen model
 
 Ekrana yazılan `[1] 450.4 477.2 525.5`, üç elemanlı bir vektördür: Orijinal ölçekte nokta tahminleri Ocak 1961 için yaklaşık 450, Aralık 1961 için 477, Aralık 1962 için yaklaşık 526 bin yolcudur.
 
-**Hedef ölçeğinde ortalama veya medyan.** $Z=\log Y$ için tahmin dağılımı normal, koşullu ortalama $\mu_h$ ve varyans $\sigma_h^2$ ise $\exp(\mu_h)$ orijinal ölçekte medyanı verir. Koşullu ortalama $\exp(\mu_h+\sigma_h^2/2)$ olur. Mutlak kayıp için medyan, karesel kayıp için ortalama tercih edilir. Örneğin $\mu_h=6$, $\sigma_h^2=0.04$ ise nokta tahminleri sırasıyla yaklaşık 403.43 ve 411.64'tür. Monoton dönüşüm aralık uçlarına da uygulanır. [forecast dönüşüm belgesi](https://pkg.robjhyndman.com/forecast/reference/BoxCox.html)
-
 **Çıktının yorumu:** Grafikte mavi çizgi **nokta tahminlerini**, koyu ve açık gri alanlar sırasıyla **%80 ve %95 tahmin aralıklarını** gösterir. Model, öğrendiği trendi ve yıllık deseni geleceğe taşır; yaz tepeleri tahminlerde de görülür.
 
 Gri alanların zamanla genişlemesi dikkat çekicidir: Ne kadar uzağı tahmin edersek belirsizlik o kadar artar. Bu, modelin uzun vadeli tahminlerde daha az kesin olduğunu dürüstçe ifade etmesidir. %95 aralığı Ocak 1961 için yaklaşık 419–484 iken Aralık 1962 için 400–691'e genişler (`exp(fc$lower)` ve `exp(fc$upper)` ile hesaplanır).
 
 **Aralık nasıl hesaplanır?** Bir adım ilerisi için %95 aralığı, nokta tahmininin iki yanına 1.96 standart hata eklenerek bulunur (1.96 sayısının kaynağı Bölüm 6.3.5'tedir). Model log ölçekte kurulduğu için hesap log ölçekte yapılır. Ocak 1961 için nokta tahmini 6.1102, şokların standart sapması $\sqrt{0.001371} \approx 0.0370$'tir (7.6.5). Aralık $6.1102 \pm 1.96 \times 0.0370$, yani 6.0376 ile 6.1828 arasıdır. `exp()` ile geri çevrilince yaklaşık 418.9 ile 484.3 bin yolcu bulunur; Bölüm 1.3'teki "tahmin 450; gerçek değer %95 olasılıkla 420 ile 480 arasında" örneği bu sonuca yakındır. Ufuk uzadıkça her adımın belirsizliği bir sonrakine eklendiği için standart hata büyür: Aralık 1962 ($h = 24$) için log ölçekteki standart hata yaklaşık 0.1396'dır, yani bir adım ilerisinin yaklaşık 3.8 katıdır.
 
-**Not —** Log ölçekteki tahminin `exp()` ile geri çevrilmesi, orijinal ölçekte ortalamayı değil **ortancayı** (medyanı) verir; ortalama tahmin bundan çok az daha yüksektir. Aralık 1962 ($h = 24$) için oran $e^{0.1396^2/2} \approx 1.01$'dir; yani ortalama 525.5 yerine yaklaşık 530.6 bin yolcudur. Bu ders kapsamında fark ihmal edilebilir düzeydedir.
+**Not —** Log ölçekteki tahminin `exp()` ile geri çevrilmesi, orijinal ölçekte ortalamayı değil **ortancayı** (medyanı) verir; ortalama tahmin bundan çok az daha yüksektir. $\log x_{n+h}$ için tahmin dağılımı normal, ortalaması $\mu_h$ ve varyansı $\sigma_h^2$ ise orijinal ölçekte ortanca $\exp(\mu_h)$, ortalama $\exp(\mu_h + \sigma_h^2/2)$'dir; örneğin $\mu_h = 6$ ve $\sigma_h^2 = 0.04$ için sırasıyla yaklaşık 403.43 ve 411.58. Mutlak kayıp için ortanca, karesel kayıp için ortalama tercih edilir. Aralık 1962 ($h = 24$) için oran $e^{0.1396^2/2} \approx 1.01$'dir; yani ortalama 525.5 yerine yaklaşık 530.6 bin yolcudur. Bu ders kapsamında fark ihmal edilebilir düzeydedir. `exp()` monoton bir dönüşüm olduğu için aralık uçlarına doğrudan uygulanır. Ayrıntı için bkz. [`forecast` dönüşüm belgesi](https://pkg.robjhyndman.com/forecast/reference/BoxCox.html).
 
 **Not —** Bu tahminleri gerçek değerlerle karşılaştırıp modelin **başarısını sayısal olarak ölçmek** için veriyi eğitim ve test kısımlarına ayırmamız gerekir. Bunu, hata metrikleriyle birlikte Bölüm 8.3'te yapacağız.
 
@@ -1412,7 +1410,7 @@ ARIMA Modeli RMSE Değeri: 47.87
 
 > **Hemen deneyin 7.7.5 · ARIMA'yı basit bir rakiple karşılaştırın** (Python, ~5 dk)
 >
-> Bir modelin RMSE'si tek başına anlamsızdır; onu en basit tahmin yöntemiyle karşılaştırmak gerekir. **Mevsimsel naif** tahmin şunu der: "Gelecek her yıl, eğitimin son yılının aynısı olacak."
+> Bir modelin RMSE'si tek başına anlamsızdır; onu en basit tahmin yöntemiyle karşılaştırmak gerekir. **Mevsimsel naive** tahmin şunu der: "Gelecek her yıl, eğitimin son yılının aynısı olacak."
 >
 > ```python
 > import numpy as np
@@ -1427,9 +1425,9 @@ ARIMA Modeli RMSE Değeri: 47.87
 >
 > `np.tile(dizi, 5)` diziyi 5 kez arka arkaya ekler. RMSE'yi `sklearn` yerine doğrudan formülle hesapladık: hataların karelerinin ortalamasının karekökü.
 >
-> **Ne göreceksiniz:** `126.01`. ARIMA'nın 47.87'lik RMSE'si bundan çok daha iyidir: Naif yöntem büyümeyi hiç hesaba katmaz.
+> **Ne göreceksiniz:** `126.01`. ARIMA'nın 47.87'lik RMSE'si bundan çok daha iyidir: Naive yöntem büyümeyi hiç hesaba katmaz.
 >
-> **Şimdi siz:** Naif tahmine büyümeyi ekleyin: Eğitimin son yılındaki ortalama yıllık artışı hesaplayıp her yıl üst üste ekleyin.
+> **Şimdi siz:** Naive tahmine büyümeyi ekleyin: Eğitimin son yılındaki ortalama yıllık artışı hesaplayıp her yıl üst üste ekleyin.
 >
 > ```python
 > artis = (train[-12:].values - train[-24:-12].values).mean()   # 1955'in 1954'e göre aylık ortalama artışı
@@ -1451,13 +1449,13 @@ ARIMA Modeli RMSE Değeri: 47.87
 
 ### 7.8. Üstel Düzeltme (ETS) ve Theta
 
-ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasyon yapısıyla anlatır. Bu bölümde aynı probleme başka bir kapıdan gireceğiz: Seriyi Bölüm 2.2'deki bileşenlerine (düzey, trend, mevsimsellik) ayırıp her yeni gözlem geldiğinde bu bileşenleri **biraz** güncellemek. Bu fikre **üstel düzeltme** (*exponential smoothing*) denir. 1950'lerin sonunda Brown, Holt ve Winters'ın çalışmalarıyla doğan bu yöntemlerin hesabı çok basittir, ama tahmin yarışmalarında ARIMA ile omuz omuza yarışırlar (Bölüm 17.10). Bölüm 5.3'teki tabloda adı geçen `HoltWinters` da bu ailedendir. 7.8.1–7.8.3'te yöntemi parça parça kuracağız (yalnızca düzey; düzey ve trend; düzey, trend ve mevsim), 7.8.4'te hepsini tek bir istatistiksel çerçevede (ETS) toplayacağız, 7.8.5'te yakın akrabası Theta yöntemini tanıyacağız ve 7.8.6'da hepsini `AirPassengers` üzerinde SARIMA ile karşılaştıracağız.
+ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasyon yapısıyla anlatır. Bu bölümde aynı probleme başka bir kapıdan gireceğiz: Seriyi Bölüm 2.2'deki bileşenlerine (düzey, trend, mevsimsellik) ayırıp her yeni gözlem geldiğinde bu bileşenleri **biraz** güncellemek. Bu fikre **üstel düzeltme** (*exponential smoothing*) denir. 1950'lerin sonunda Brown, Holt ve Winters'ın çalışmalarıyla doğan bu yöntemlerin hesabı çok basittir, ama tahmin yarışmalarında ARIMA ile omuz omuza yarışırlar (M4 yarışması için bkz. Bölüm 16.6'daki kaynaklar). Bölüm 5.3'teki tabloda adı geçen `HoltWinters` da bu ailedendir. 7.8.1–7.8.3'te yöntemi parça parça kuracağız (yalnızca düzey; düzey ve trend; düzey, trend ve mevsim), 7.8.4'te hepsini tek bir istatistiksel çerçevede (ETS) toplayacağız, 7.8.5'te yakın akrabası Theta yöntemini tanıyacağız ve 7.8.6'da hepsini `AirPassengers` üzerinde SARIMA ile karşılaştıracağız.
 
 #### 7.8.1. Basit Üstel Düzeltme (SES)
 
 **Açıklama:** Yarının değerini tahmin etmenin iki uç yolu vardır. **Naive** yöntem yalnızca son gözleme bakar: "Yarın bugün gibi olacak." **Ortalama** yöntemi ise bütün geçmişe eşit ağırlık verir: Elli gün önceki gözlem de dünkü kadar önemlidir. Birincisi gürültüye fazla duyarlıdır, ikincisi değişime fazla kördür. Basit üstel düzeltme ikisinin arasında durur: Bütün geçmişi kullanır, ama yakın geçmişe daha çok, uzak geçmişe giderek daha az ağırlık verir.
 
-**Tanım:** Basit üstel düzeltme (*simple exponential smoothing*, SES), serinin o anki **düzeyini** (*level*) $\ell_t$ her yeni gözlemde şöyle günceller ve tahmini bu düzeye eşitler:
+**Tanım:** Basit üstel düzeltme (*simple exponential smoothing*, SES), serinin o anki **düzeyini** (*level*; 7.2'deki "seviye") $\ell_t$ her yeni gözlemde şöyle günceller ve tahmini bu düzeye eşitler:
 
 ```math
 \underbrace{\ell_t}_{\text{yeni düzey}} = \underbrace{\alpha\, x_t}_{\substack{\text{yeni gözlemin}\\\text{payı}}} + \underbrace{(1 - \alpha)\, \ell_{t-1}}_{\substack{\text{eski düzeyin}\\\text{payı}}}, \qquad \underbrace{\hat{x}_{t+h|t} = \ell_t}_{\substack{\text{her ufuk için}\\\text{aynı tahmin}}}
@@ -1624,11 +1622,11 @@ Klasik Theta yöntemi bu iki çizgiyi kullanır:
 \hat{x}_{n+h|n} = \frac{1}{2}\, \underbrace{\big(a + b\, (n + h)\big)}_{\substack{\theta = 0\text{: doğru}\\\text{geleceğe uzatılır}}} + \frac{1}{2}\, \underbrace{\tilde{\ell}_n}_{\substack{\theta = 2\text{ çizgisine}\\\text{SES uygulanır}}}
 ```
 
-**Ne anlatıyor?** Uzun dönem çizgisi düz bir doğru olarak geleceğe uzatılır, kısa dönem çizgisi 7.8.1'deki SES ile tahmin edilir ve iki tahminin ortalaması alınır. Mevsimsel serilerde önce seri mevsimden arındırılır (Bölüm 2.5'teki klasik çarpımsal ayrıştırmayla), yöntem arındırılmış seriye uygulanır, sonra mevsim çarpanları geri eklenir.
+**Ne anlatıyor?** Uzun dönem çizgisi düz bir doğru olarak geleceğe uzatılır, kısa dönem çizgisi 7.8.1'deki SES ile tahmin edilir ve iki tahminin ortalaması alınır. Mevsimsel serilerde önce seri mevsimden arındırılır (Bölüm 2.5'teki klasik çarpımsal ayrıştırmayla), yöntem arındırılmış seriye uygulanır, sonra mevsim çarpanlarıyla geri çarpılır.
 
 > **Simge notu:** $`\tilde{\ell}_n`$ *(el tilda)*: $`\theta = 2`$ çizgisine uygulanan SES'in son düzeyi
 
-Bu kadar basit bir yöntem, 3003 serilik **M3 tahmin yarışmasında** (Makridakis ve Hibon, 2000) en başarılı yöntem olarak öne çıktı ve uzmanları şaşırttı. Hyndman ve Billah (2003) nedenini gösterdi: Klasik Theta tahmini, **sürüklenmeli** (*with drift*) bir SES'e eşittir ve sürüklenme, regresyon doğrusunun eğiminin yarısıdır ($b/2$). Yani Theta, trendi yarıya indirilmiş bir SES'tir: Gürültüye karşı SES kadar sakin, trende karşı temkinlidir. R'da `forecast::thetaf()`, Python'da `statsmodels.tsa.forecasting.theta.ThetaModel` bu yöntemi uygular; ikisi de $m$'inci gecikmedeki otokorelasyonu sınar ve mevsimsellik varsa seriyi kendiliğinden arındırır.
+Bu kadar basit bir yöntem, 3003 serilik **M3 tahmin yarışmasında** (Makridakis ve Hibon, 2000) en başarılı yöntem olarak öne çıktı ve uzmanları şaşırttı. Hyndman ve Billah (2003) nedenini gösterdi: Klasik Theta tahmini, **kaymalı** (*with drift*; 7.2'deki kayma) bir SES'e eşittir ve kayma, regresyon doğrusunun eğiminin yarısıdır ($b/2$). Yani Theta, trendi yarıya indirilmiş bir SES'tir: Gürültüye karşı SES kadar sakin, trende karşı temkinlidir. R'da `forecast::thetaf()`, Python'da `statsmodels.tsa.forecasting.theta.ThetaModel` bu yöntemi uygular; ikisi de $m$'inci gecikmedeki otokorelasyonu sınar ve mevsimsellik varsa seriyi kendiliğinden arındırır.
 
 #### 7.8.6. Uygulama: `AirPassengers` ile ETS, Holt-Winters ve Theta
 
@@ -1691,7 +1689,7 @@ Kodu kısaca okuyalım:
 4. `auto.arima(log(egitim))` Bölüm 8.3'teki havayolu modelini yeniden kurar; tahminleri `exp()` ile yolcu sayısına çevrilir. `snaive()` her ayı 1959'un aynı ayıyla tahmin eder (8.1.2).
 5. `metrikler()` ve `rbind()` Bölüm 8.3'teki tabloyu kurar (ayrıntılı açıklaması oradadır); ters tırnak, boşluk içeren satır adları içindir.
 
-`ets()` **ETS(M,Ad,M)** modelini seçmiştir: çarpımsal hata, sönümlü trend, çarpımsal mevsim. `alpha = 0.758` düzeyin son gözlemleri yakından izlediğini, çok küçük `gamma` (0.0001) mevsim çarpanlarının neredeyse hiç güncellenmediğini, yani eğitimin başındaki mevsim deseninin sabit tutulduğunu, `phi = 0.98` ise trendin sönümlendiğini söyler (`beta` için 7.8.2'deki nota bakın).
+`ets()` **ETS(M,Ad,M)** modelini seçmiştir: çarpımsal hata, sönümlü trend, çarpımsal mevsim. `alpha = 0.758` düzeyin son gözlemleri yakından izlediğini, çok küçük `gamma` (0.0001) mevsim çarpanlarının neredeyse hiç güncellenmediğini, yani bütün eğitim dönemi boyunca tek, sabit bir mevsim deseninin kullanıldığını, `phi = 0.98` ise trendin sönümlendiğini söyler (`beta` için 7.8.2'deki nota bakın).
 
 Python tarafında aynı üç yöntemi `statsmodels` ile kuruyoruz (`train_data`, `test_data` ve `predictions_arima` 7.7'de tanımlandı):
 
@@ -1712,7 +1710,7 @@ ets_model = ETSModel(train_data, error="mul", trend="add", damped_trend=True,
                      seasonal="mul", seasonal_periods=12).fit(disp=False)
 pred_ets = ets_model.forecast(h)
 
-# Theta: mevsimsellikten arındır, SES + sürüklenme uygula, mevsimselliği geri ekle
+# Theta: mevsimsellikten arındır, SES + kayma uygula, mevsimselliği geri ekle
 theta_model = ThetaModel(train_data, period=12).fit()
 pred_theta = theta_model.forecast(h)
 ```
@@ -1743,8 +1741,8 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 **Çıktının yorumu:**
 
 - **Çarpımsal Holt-Winters iki testte de en iyisidir.** 1960'ta fark küçüktür (RMSE 16.58'e karşı SARIMA 18.59) ve en büyük hatası yine Mart'tadır (−43.3; SARIMA'da −47.6, Bölüm 8.3'teki Paskalya açıklaması). 60 aylık testte fark belirgindir (37.12'ye karşı 47.87).
-- **AICc'nin seçtiği model testte geride kalmıştır.** ETS(M,Ad,M) eğitim verisinde AICc'ye göre en iyi ETS modeliydi, ama iki testte de SARIMA'nın ve Holt-Winters'ın gerisindedir. 1960'taki hataları çoğunlukla artıdır ve en büyükleri yaz aylarındadır (Temmuz +52.1, Ağustos +38.4): Model özellikle yaz tepesini düşük tahmin etmiştir. İki neden vardır: $\gamma \approx 0$ mevsim desenini eğitimin başındaki hâliyle dondurmuştur; $\phi = 0.98$ ise trendi kısmıştır (7.8.2'deki hesapla 60 ayda trendin yaklaşık %43'ü kaybolur: $1 - 34.42/60 \approx 0.43$). Yıllık hata tablosunda bu açıkça görülür: ETS'nin ortalama hatası 1956'da 8.2 iken 1960'ta 89.4'e çıkar; Holt-Winters'ta 8.8'den 53.4'e. Ders, 7.7.5'teki alıştırmanınkiyle aynıdır: Bilgi kriteri eğitim verisine uyumu ölçer, test başarısını garanti etmez.
-- **Theta bu seride en zayıf modeldir** (yine de mevsimsel naive'in çok önündedir). R'da sürüklenme ayda yaklaşık 1.28 bin yolcudur (`fc_theta$model$drift`); oysa 1958 ve 1959 yıllık ortalamaları (381.0 ve 428.3) arasındaki fark ayda yaklaşık 3.94 bin yolcuya karşılık gelir. "Eğimin yarısı" kuralı ve doğrusal büyüme varsayımı, yüzde olarak büyüyen bu seride Theta'yı geride bırakır. Theta'yı log seride kurmak (7.6'daki dönüşüm) sorunu büyük ölçüde giderir: 1960 testinde RMSE 30.72'den 21.48'e iner (R dosyasında bu satır da vardır).
+- **AICc'nin seçtiği model testte geride kalmıştır.** ETS(M,Ad,M) eğitim verisinde AICc'ye göre en iyi ETS modeliydi, ama iki testte de SARIMA'nın ve Holt-Winters'ın gerisindedir. 1960'taki hataları çoğunlukla artıdır; en büyük artı hatalar yaz aylarındadır (Temmuz +52.1, Ağustos +38.4), tek büyük eksi hata ise diğer modellerdeki gibi Mart'tadır (−48.3): Model özellikle yaz tepesini düşük tahmin etmiştir. İki neden vardır: $\gamma \approx 0$ mevsim desenini bütün eğitim dönemi boyunca tek, sabit bir desen olarak dondurmuştur; $\phi = 0.98$ ise trendi kısmıştır (7.8.2'deki hesapla 60 ayda trendin yaklaşık %43'ü kaybolur: $1 - 34.42/60 \approx 0.43$). Yıllık hata tablosunda bu açıkça görülür: ETS'nin ortalama hatası 1956'da 8.2 iken 1960'ta 89.4'e çıkar; Holt-Winters'ta 8.8'den 53.4'e. Ders, 7.7.5'teki alıştırmanınkiyle aynıdır: Bilgi kriteri eğitim verisine uyumu ölçer, test başarısını garanti etmez.
+- **Theta bu seride en zayıf modeldir** (yine de mevsimsel naive'in çok önündedir). R'da kayma ayda yaklaşık 1.28 bin yolcudur (`fc_theta$model$drift`); oysa 1958 ve 1959 yıllık ortalamaları (381.0 ve 428.3) arasındaki fark ayda yaklaşık 3.94 bin yolcuya karşılık gelir. "Eğimin yarısı" kuralı ve doğrusal büyüme varsayımı, yüzde olarak büyüyen bu seride Theta'yı geride bırakır. Theta'yı log seride kurmak (7.6'daki dönüşüm) sorunu büyük ölçüde giderir: 1960 testinde RMSE 30.72'den 21.48'e iner (R dosyasında bu satır da vardır).
 - **60 ayda bütün modeller geride kalır.** Yıllık hata tablosunda dört modelin bütün yıllardaki ortalama hatası artıdır. 7.7.5'teki yorumda gördüğümüz gibi yıllık artış, yolcu cinsinden eğitim döneminde ortalama 26 dolayındayken test döneminde 38.4'tür; dört model de artışı yolcu cinsinden sabit (ya da sönümlü) bir eğimle sürdürdüğü için bu hızlanmayı eğitim verisinden göremez.
 - **Tek bir test dönemi küçük bir örneklemdir.** 12 aylık bir testte iki model arasındaki yaklaşık 2 bin yolculuk RMSE farkı şans eseri olabilir. Güvenilir bir karşılaştırma için modeller birden çok test döneminde denenmelidir (Bölüm 16). Genel ders: Hiçbir aile her seride kazanmaz; ETS'yi ve SARIMA'yı birlikte denemek ucuzdur ve çoğu zaman öğreticidir.
 
@@ -1771,7 +1769,7 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 >
 > </details>
 
-**Kaynak:** Bu bölümdeki yöntemler için ücretsiz ve ayrıntılı bir başvuru kaynağı Hyndman, R. J. ve Athanasopoulos, G., *Forecasting: Principles and Practice*, 3. baskı, OTexts'tir (çevrim içi). Theta yöntemi: Assimakopoulos, V. ve Nikolopoulos, K. (2000), *International Journal of Forecasting*; Theta ile sürüklenmeli SES'in denkliği: Hyndman, R. J. ve Billah, B. (2003), aynı dergi.
+**Kaynak:** Bu bölümdeki yöntemler için ücretsiz ve ayrıntılı bir başvuru kaynağı Hyndman, R. J. ve Athanasopoulos, G., *Forecasting: Principles and Practice*, 3. baskı, OTexts'tir (çevrim içi). Theta yöntemi: Assimakopoulos, V. ve Nikolopoulos, K. (2000), *International Journal of Forecasting*; Theta ile kaymalı SES'in denkliği: Hyndman, R. J. ve Billah, B. (2003), aynı dergi.
 
 ---
 
