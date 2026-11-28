@@ -2,7 +2,7 @@
 
 ## 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı
 
-Bölümün sonunda [ortak tahmin protokolü](#85-ortak-tahmin-protokolü) özetleniyor.
+Bölümün sonunda [ortak tahmin protokolü](#ortak-tahmin-protokolu) özetleniyor.
 
 Bölüm 7'de bir SARIMA modeli kurduk ve geleceğe yönelik tahminler ürettik. Peki bu tahminler ne kadar iyi? Bir grafiğe bakıp "çizgiler birbirine yakın görünüyor" demek bilimsel bir yaklaşım değildir. Başarımızı **sayısal olarak** ifade etmemiz ve bunu modelin **daha önce görmediği** veriler üzerinde yapmamız gerekir.
 
@@ -909,6 +909,8 @@ Hangi metriğe öncelik verileceği probleme bağlıdır (8.2.6'daki tablo). Met
 > </details>
 
 ---
+
+<a id="ortak-tahmin-protokolu"></a>
 
 ### 8.5. Ortak Tahmin Protokolü
 
