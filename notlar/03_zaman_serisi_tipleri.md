@@ -68,7 +68,7 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 
 > **Dikkat, sık yapılan bir karışıklık:** Bir hedef seriyi dış değişkenlerle birlikte tahmin etmek (ör. ARIMAX, Prophet'a regresör eklemek) *her zaman* tam çok değişkenli modelleme değildir. Orada ilişki **tek yönlüdür** (dış değişken → hedef). VAR gibi gerçek çok değişkenli modellerde ise tüm seriler **birbirini karşılıklı olarak** etkiler (ayrıntısı Bölüm 10'da).
 
-> **Hemen deneyin 3.1a · Çok değişkenli bir seri: dört borsa endeksi** (R, ~4 dk)
+> **Uygulama 3.1a · Çok değişkenli bir seri: dört borsa endeksi** (R, ~4 dk)
 >
 > R ile gelen `EuStockMarkets`, 1991–1998 arasında dört Avrupa borsa endeksinin (Almanya DAX, İsviçre SMI, Fransa CAC, İngiltere FTSE) günlük kapanış değerleridir. RStudio'da **Console** paneline yazın:
 >
@@ -90,7 +90,7 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 >
 > </details>
 
-> **Hemen deneyin 3.1b · Çok değişkenli seriyi Python'da okumak** (Python, ~3 dk)
+> **Uygulama 3.1b · Çok değişkenli seriyi Python'da okumak** (Python, ~3 dk)
 >
 > Depodaki `data/macro.csv` dosyası aylık enflasyon, faiz ve döviz kuru serilerini içerir (Bölüm 10 ve 11'de VAR için kullanılır). Depo kök dizininde çalıştırın:
 >
@@ -118,7 +118,7 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 
 ### 3.2. İstatistiksel Özelliklere Göre: Durağan ve Durağan Olmayan
 
-> **Uygulama dosyası:** [`Codes/R/ch03_duraganlik.R`](../Codes/R/ch03_duraganlik.R)
+> **Kod dosyası:** [`Codes/R/ch03_duraganlik.R`](../Codes/R/ch03_duraganlik.R)
 >
 > Bu kısımdaki `polyroot()` örneğinin ve ADF mini uygulamasının R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch03_duraganlik.R` komutuyla çalıştırılabilir.
 
@@ -227,7 +227,7 @@ Rastgele yürüyüşün varyansının neden $t\sigma^2$ olduğu da artık kolayc
 
 **Günlük hayattan bir örnek:** Her gün rastgele birkaç saniye ileri ya da geri kayan bir duvar saati düşünelim. Ortalama kayma sıfırdır, ama hatalar birikir: Bir hafta sonra saat birkaç saniye, bir yıl sonra dakikalarca şaşmış olabilir. Ortalama aynı kalırken olası sapma aralığı zamanla genişler.
 
-> **Hemen deneyin 3.2a · Bir şokun yolculuğunu R'a hesaplatın** (R, ~3 dk)
+> **Uygulama 3.2a · Bir şokun yolculuğunu R'a hesaplatın** (R, ~3 dk)
 >
 > Yukarıdaki tabloyu tek satırlık hesaplarla üretelim. RStudio'da **Console** paneline yazın:
 >
@@ -248,7 +248,7 @@ Rastgele yürüyüşün varyansının neden $t\sigma^2$ olduğu da artık kolayc
 >
 > </details>
 
-> **Hemen deneyin 3.2b · $`\mathrm{Var}(x_t) = t\sigma^2`$'yi simülasyonla görün** (Python, ~4 dk)
+> **Uygulama 3.2b · $`\mathrm{Var}(x_t) = t\sigma^2`$'yi simülasyonla görün** (Python, ~4 dk)
 >
 > Tarihi 5000 kez "yeniden oynatıp" her seferinde 100 günlük bir rastgele yürüyüş üretelim; sonra belirli bir günde bu 5000 değerin ne kadar yayıldığına bakalım.
 >
@@ -355,7 +355,7 @@ Bu kod, yukarıda elle bulduğumuz kökleri R'a hesaplatır ve kural için gerek
 
 Çıktılar elle bulduğumuz köklerle aynıdır: 2 (durağan), 1 (birim kök), 1 ve 2 (bir kök tam 1, dolayısıyla birim köklü).
 
-> **Hemen deneyin 3.2c · Kökleri kendiniz bulun** (R, ~3 dk)
+> **Uygulama 3.2c · Kökleri kendiniz bulun** (R, ~3 dk)
 >
 > Önce kâğıtta $`z = 1/\phi`$ ile kökü hesaplayın, sonra R'a kontrol ettirin:
 >
@@ -493,7 +493,7 @@ Her `adf.test()` çıktısı aynı satırlardan oluşur (notta yer kazanmak içi
 
 Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p = 0.01) $H_0$ reddedilir; rastgele yürüyüşte (−1.92, p = 0.61) reddedilemez. Üç karar da bildiğimiz doğru cevapla örtüşür: Tek bir fark birim kökü ortadan kaldırmıştır, yani $\nabla x_t = \varepsilon_t$ ilişkisi uygulamada da görülür.
 
-> **Hemen deneyin 3.2d · ADF testi $`\phi = 0.95`$'i ayırt edebilir mi?** (R, ~5 dk)
+> **Uygulama 3.2d · ADF testi $`\phi = 0.95`$'i ayırt edebilir mi?** (R, ~5 dk)
 >
 > Yukarıdaki uygulamada ADF doğru karar verdi. Peki seri durağan ama $`\phi`$ 1'e çok yakınsa? Üç AR(1) serisi üretip test edelim:
 >
@@ -519,7 +519,7 @@ Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p =
 >
 > </details>
 
-> **Hemen deneyin 3.2e · Gerçek bir hisse serisinde ADF** (Gretl betiği, ~4 dk)
+> **Uygulama 3.2e · Gerçek bir hisse serisinde ADF** (Gretl betiği, ~4 dk)
 >
 > Gretl'in örnek dosyalarından `djclose`, Dow Jones endeksinin 1980–1989 arasındaki günlük kapanışlarıdır (2528 gözlem). Gretl'de **File → Script files → New script → gretl script** ile açılan pencereye yapıştırıp **Run** (dişli simgesi) düğmesine basın:
 >
@@ -585,7 +585,7 @@ Bu dersteki ve gerçek dünyadaki analizlerin **büyük çoğunluğu kesikli zam
 
 *Şekil 3.8 — Aynı günlük sıcaklık döngüsü (gri eğri) iki farklı sıklıkta ölçülüyor. (a) Günde bir kez, hep 12.00'de ölçülünce bütün ölçümler aynı çıkar ve döngü görünmez olur. (b) Günde dört ölçüm, döngü başına ikiden fazla ölçüm demektir ve 24 saatlik döngü yakalanır.*
 
-> **Hemen deneyin 3.3 · Örtüşmeyi kendiniz üretin** (R, ~5 dk)
+> **Uygulama 3.3 · Örtüşmeyi kendiniz üretin** (R, ~5 dk)
 >
 > Şekil 3.8'i çizelim: 5 günlük bir sıcaklık döngüsünü önce günde 4 kez, sonra her gün öğlen ölçelim.
 >
@@ -669,7 +669,7 @@ Büyük harf $X_t$ ile küçük harf $x_t$ arasındaki fark, zar ile zarın gös
 
 > **Gerçek dünyada** serilerin neredeyse tamamı stokastiktir. Deterministik bileşenler (trend, mevsimsellik) genellikle stokastik bir gürültüyle birlikte bulunur. Bölüm 2.2'deki $`x_t = T_t + S_t + C_t + I_t`$ ayrıştırması tam olarak bu fikre dayanır: $`T_t`$ ve $`S_t`$ büyük ölçüde sistematik, $`I_t`$ ise stokastik kısımdır.
 
-> **Hemen deneyin 3.4a · Aynı formül, farklı gerçekleşmeler** (R, ~4 dk)
+> **Uygulama 3.4a · Aynı formül, farklı gerçekleşmeler** (R, ~4 dk)
 >
 > Metindeki deterministik formülü ($`A = 10`$, $`P = 12`$, $`\beta = 0.5`$) ve ona gürültü eklenmiş iki stokastik gerçekleşmeyi aynı grafikte çizelim:
 >
@@ -693,7 +693,7 @@ Büyük harf $X_t$ ile küçük harf $x_t$ arasındaki fark, zar ile zarın gös
 >
 > </details>
 
-> **Hemen deneyin 3.4b · Ergodiklik: tek zarı çok kez atmak** (R, ~2 dk)
+> **Uygulama 3.4b · Ergodiklik: tek zarı çok kez atmak** (R, ~2 dk)
 >
 > ```r
 > set.seed(1)
@@ -742,7 +742,7 @@ Derste kullanacağımız serilerin sınıflandırması:
 | EKG sinyali | Tek | Yaklaşık durağan (kısa pencerede) | Doğası sürekli, örneklenmiş hâli kesikli | Stokastik |
 | $x_t = \sin(2\pi t / 12)$ | Tek | Durağan değil (ortalama $t$'ye bağlı) | Kesikli | Deterministik |
 
-> **Hemen deneyin 3.5 · İki seriyi dört soruyla sınıflandırın** (R, ~5 dk)
+> **Uygulama 3.5 · İki seriyi dört soruyla sınıflandırın** (R, ~5 dk)
 >
 > `lynx` (yıllık vaşak sayısı, 2.3) ve `co2` (aylık CO2, 1.4) için dört soruyu R'ın yardımıyla yanıtlayalım:
 >

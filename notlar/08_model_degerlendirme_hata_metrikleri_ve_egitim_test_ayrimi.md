@@ -55,7 +55,7 @@ Gelecekten geçmişe bilgi taşınmasına **veri sızıntısı** (data leakage) 
 
 **Günlük hayattan bir örnek:** Bir okçuyu tek bir atış serisine bakarak değerlendirmek yanıltır; o gün rüzgâr tesadüfen arkadan esmiş olabilir. Farklı günlerdeki serilerin ortalaması gerçek ustalığı gösterir. Kesim noktasını kaydırarak birden çok test yapmak da modeli "farklı günlerde" sınamaktır. Benzetmenin sınırı: Kaydırılan pencerelerin test dönemleri ardışıktır ve birbirinden bağımsız değildir.
 
-> **Hemen deneyin 8.1.1 · Rastgele bölme modeli olduğundan iyi gösterir** (R, ~3 dk)
+> **Uygulama 8.1.1 · Rastgele bölme modeli olduğundan iyi gösterir** (R, ~3 dk)
 >
 > RStudio'yu açın ve aşağıdaki satırları konsola yapıştırın. Hiçbir şey öğrenmeyen bir "model" kuruyoruz: Rastgele seçilen bir ayı, **önceki ve sonraki ayın ortalaması** ile tahmin ediyor. Yani 8.1.1'deki hatayı bilerek yapıyor ve "geleceği" (sonraki ayı) görüyor. Başarıyı MAE ile ölçüyoruz (MAE: hataların işaretsiz ortalaması; 8.2.1'de).
 >
@@ -202,7 +202,7 @@ Yani **RMSE, MAE'den belirgin biçimde büyükse, model genel olarak iyi gitse d
 
 **Günlük hayattan bir örnek:** İki kargo firması düşünelim. A firması on gönderinin hepsini 1 gün geç teslim ediyor; B firması dokuzunu zamanında, birini 10 gün geç. MAE ikisinde de 1 gündür. RMSE ise A için 1, B için $\sqrt{10} \approx 3.2$ gün çıkar: RMSE, tek bir büyük gecikmeyi ağır cezalandırır. Bozulabilir ürün gönderiliyorsa B'nin 10 günlük gecikmesi felakettir ve RMSE bu riski görünür kılar.
 
-> **Hemen deneyin 8.2.2 · Tek bir büyük hata RMSE'yi nasıl uçurur?** (Python, ~3 dk)
+> **Uygulama 8.2.2 · Tek bir büyük hata RMSE'yi nasıl uçurur?** (Python, ~3 dk)
 >
 > Sekiz ayın hatalarıyla başlayıp yalnızca birini büyütelim ve iki metriği karşılaştıralım.
 >
@@ -259,7 +259,7 @@ Sonuç yüzde cinsindendir ve **ölçekten bağımsızdır**. MAPE = %5 ise mode
 
 **Günlük hayattan bir örnek:** İlk maddedeki patlama bir kantar örneğiyle açıklanabilir. 1 kg şaşan bir kantar kamyon tartarken önemsizdir, ama 500 gramlık bir paketi tartarken %200 yanılmış olur. Kantarın hatası aynıdır; değişen, tartılan şeyin büyüklüğüdür. Kefe neredeyse boşsa yüzde hata uçar, tamamen boşsa tanımsızdır.
 
-> **Hemen deneyin 8.2.3 · MAPE'nin patladığını görün** (Python, ~3 dk)
+> **Uygulama 8.2.3 · MAPE'nin patladığını görün** (Python, ~3 dk)
 >
 > Bir ürünün dört günlük satışını, model her gün tam **1 adet** fazla tahmin ediyor. Hata hep aynı olduğu hâlde MAPE'ye ne olduğuna bakalım.
 >
@@ -351,7 +351,7 @@ MASE birimsizdir (pay da payda da yolcu cinsinden olduğundan birimler sadeleşi
 
 **Günlük hayattan bir örnek:** Bir öğrencinin 100 üzerinden 70 alması tek başına bir şey söylemez; notu bir referansla kıyaslarız. MASE'nin referansı "tembel yöntemin eğitim dönemindeki tipik hatası"dır, tıpkı geçen dönemin sınıf ortalaması gibi. Bu dönemin sınavı zorlaştıysa (seri büyüdüyse) ortalama bir öğrenci bile geçen dönemin ortalamasına ulaşamayabilir; 8.3'te mevsimsel naive yöntemin kendi ölçütüyle 1.57 alması budur. Benzetmenin sınırı: Notta yüksek değer iyidir, MASE'de düşük değer iyidir.
 
-> **Hemen deneyin 8.2.5 · sMAPE ve MASE'yi R'da doğrulayın** (R, ~3 dk)
+> **Uygulama 8.2.5 · sMAPE ve MASE'yi R'da doğrulayın** (R, ~3 dk)
 >
 > 8.2.5'te elle bulduğumuz iki sayıyı (sMAPE ≈ %9.00 ve MASE ≈ 0.64) R ile kontrol edelim.
 >
@@ -404,7 +404,7 @@ Hangi metriğin ne zaman kullanılacağını bilmek, onu hesaplamak kadar öneml
 
 Genel bir değerlendirmede tek bir metriğe bağlı kalınmamalıdır. MAE, RMSE ve MAPE birlikte raporlanmalı ve mutlaka bir **naive referans** ile karşılaştırılmalıdır.
 
-> **Hemen deneyin 8.2.6 · Üç tembel yöntem, başka bir seride** (R, ~4 dk)
+> **Uygulama 8.2.6 · Üç tembel yöntem, başka bir seride** (R, ~4 dk)
 >
 > R'ın yerleşik `USAccDeaths` verisi ABD'de 1973–1978 arasındaki aylık kaza kaynaklı ölüm sayısıdır; yazın tepe yapan güçlü bir mevsimselliği vardır. Son yılı test seti olarak ayırıp üç referans yöntemi karşılaştıralım.
 >
@@ -445,7 +445,7 @@ Genel bir değerlendirmede tek bir metriğe bağlı kalınmamalıdır. MAE, RMSE
 
 ### 8.3. R ile Eğitim-Test Uygulaması: `AirPassengers`
 
-> **Uygulama dosyası:** [`Codes/R/ch08_egitim_test.R`](../Codes/R/ch08_egitim_test.R)
+> **Kod dosyası:** [`Codes/R/ch08_egitim_test.R`](../Codes/R/ch08_egitim_test.R)
 >
 > Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch08_egitim_test.R` komutuyla çalıştırılabilir.
 
@@ -634,7 +634,7 @@ Bu blok ekrana sayı yazmaz; ekranda Şekil 8.3'teki grafik görünür ve aynı 
 
 Grafikte mavi tahmin çizgisinin kırmızı gerçek çizgiyi yakından izlediği, yaz tepesini neredeyse tam yakaladığı, Mart ayında ise belirgin biçimde yukarıda kaldığı görülür. Bu görsel izlenim, tablodaki sayılarla tutarlıdır.
 
-> **Hemen deneyin 8.3 · `accuracy()` ile orijinal ölçekte tek satırda** (R, ~4 dk)
+> **Uygulama 8.3 · `accuracy()` ile orijinal ölçekte tek satırda** (R, ~4 dk)
 >
 > 8.3'teki Not'ta `accuracy()`'nin log ölçekte sonuç verdiğini söylemiştik. `auto.arima()`'ya `lambda = 0` argümanı verirseniz model log ölçekte kurulur, ama tahminler **kendiliğinden** orijinal ölçeğe geri çevrilir. Böylece `exp()` ile uğraşmadan yolcu biriminde metrik alırsınız.
 >
@@ -669,7 +669,7 @@ Grafikte mavi tahmin çizgisinin kırmızı gerçek çizgiyi yakından izlediği
 
 ### 8.4. Python ile Değerlendirme Fonksiyonu ve Sonuçların Yorumlanması
 
-> **Uygulama dosyası:** [`Codes/python/ch08_model_degerlendirme.py`](../Codes/python/ch08_model_degerlendirme.py) · [Notebook](../Codes/notebooks/ch08_model_degerlendirme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch08_model_degerlendirme.ipynb)
+> **Kod dosyası:** [`Codes/python/ch08_model_degerlendirme.py`](../Codes/python/ch08_model_degerlendirme.py) · [Notebook](../Codes/notebooks/ch08_model_degerlendirme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch08_model_degerlendirme.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Dosya, depo kök dizininde `python Codes/python/ch08_model_degerlendirme.py` komutuyla ya da VS Code'da hücre hücre çalıştırılabilir. Kurulum yapmadan denemek için Colab bağlantısı kullanılabilir.
 
@@ -727,7 +727,7 @@ def evaluate_model(y_true, y_pred, model_name):
 - `print(f"...")` satırları 7.7.2'deki f-dizeleridir. `{'=' * 40}` 40 tane `=` karakteri yazar; `{mae:>10.2f}` ise sayıyı ondalık noktadan sonra iki basamakla (`.2f`) ve 10 karakterlik bir alana sağa yaslanmış olarak (`>10`) yazar, böylece sütunlar alt alta hizalanır.
 - `return {'mae': mae, 'rmse': rmse, 'mape': mape}` sonuçları bir sözlük (`dict`) olarak döndürür: Her değer bir isimle (anahtar) eşleştirilir. Bu sayede birden çok modelin sonucu kolayca tabloya dönüştürülebilir.
 
-> **Hemen deneyin 8.4.1 · `evaluate_model()`'i elle hesapladığınız örnekle sınayın** (Python, ~3 dk)
+> **Uygulama 8.4.1 · `evaluate_model()`'i elle hesapladığınız örnekle sınayın** (Python, ~3 dk)
 >
 > Bir fonksiyon yazdığınızda ilk iş, cevabını bildiğiniz bir örnekle denemektir. Yukarıdaki `evaluate_model()` tanımını çalıştırdıktan sonra (ya da aynı hücrenin altına) şunu yazın:
 >
@@ -760,7 +760,7 @@ def evaluate_model(y_true, y_pred, model_name):
 
 #### 8.4.2. Örnek Kullanım
 
-Şimdilik elimizde Bölüm 7.7'de kurduğumuz Python SARIMA modeli var. Onu, 8.1.2'deki mevsimsel naive referansla karşılaştıralım; bu karşılaştırmanın RMSE kısmını (126.01) 7.7.5'teki kutuda elle yapmıştık, şimdi üç metriği birden `evaluate_model()` ile alıyoruz. Aşağıdaki kod, Bölüm 7.7'deki `train_data` (1949–1955, 84 ay), `test_data` (1956–1960, 60 ay) ve `predictions_arima` değişkenlerinin tanımlı olduğunu varsayar. Uygulama dosyası bu hazırlığı (veriyi yükleme, ayırma ve `auto_arima` ile modeli kurma) kendi başında kısaca yeniden yaptığı için tek başına çalışır.
+Şimdilik elimizde Bölüm 7.7'de kurduğumuz Python SARIMA modeli var. Onu, 8.1.2'deki mevsimsel naive referansla karşılaştıralım; bu karşılaştırmanın RMSE kısmını (126.01) 7.7.5'teki kutuda elle yapmıştık, şimdi üç metriği birden `evaluate_model()` ile alıyoruz. Aşağıdaki kod, Bölüm 7.7'deki `train_data` (1949–1955, 84 ay), `test_data` (1956–1960, 60 ay) ve `predictions_arima` değişkenlerinin tanımlı olduğunu varsayar. Kod dosyası bu hazırlığı (veriyi yükleme, ayırma ve `auto_arima` ile modeli kurma) kendi başında kısaca yeniden yaptığı için tek başına çalışır.
 
 ```python
 # 1) Bölüm 7.7'deki SARIMA (auto_arima) tahminleri
@@ -808,7 +808,7 @@ Mevsimsel Naive  112.43  126.01  27.05
 
 **Not —** Bölüm 9, 13 ve 15'teki modeller karşılaştırılırken **aynı test döneminin** kullanıldığından emin olunmalıdır; farklı uzunlukta test setleri üzerinde hesaplanmış metrikler karşılaştırılamaz (hangi modelin hangi tabloyla kıyaslanacağı koddaki 3. adımın yorumlarında yazılıdır).
 
-> **Hemen deneyin 8.4.2 · Test seti uzadıkça hata büyür** (Python, ~3 dk)
+> **Uygulama 8.4.2 · Test seti uzadıkça hata büyür** (Python, ~3 dk)
 >
 > Yukarıdaki Not'u sayılarla görelim: Aynı yöntem (mevsimsel naive), yalnızca test setinin uzunluğu değiştirilerek değerlendiriliyor. Depo kök dizininden çalıştırın.
 >
@@ -873,7 +873,7 @@ Bu eşikler evrensel değildir. Seyrek ve düzensiz talepli yeni bir ürünün s
 
 Hangi metriğe öncelik verileceği probleme bağlıdır (8.2.6'daki tablo). Metriklerin yanında modelin yorumlanabilirliği, eğitim süresi ve bakım kolaylığı da seçimde rol oynar.
 
-> **Hemen deneyin 8.4.3 · Eğitim hatası düşerken test hatası patlayabilir** (R, ~4 dk)
+> **Uygulama 8.4.3 · Eğitim hatası düşerken test hatası patlayabilir** (R, ~4 dk)
 >
 > 8.4.3'teki 4. soruyu (aşırı öğrenme) görelim. Trendi önce düz bir çizgiyle, sonra giderek daha kıvrak eğrilerle modelleyip eğitim ve test hatalarını yan yana yazdırıyoruz.
 >

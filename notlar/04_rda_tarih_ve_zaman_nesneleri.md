@@ -35,13 +35,13 @@ Yanlış okuma ne zaman fark edilir? Gün kısmı 12'den büyük olan bir tariht
 | `2024-02-01T14:30:00Z` | 1 Şubat 2024, 14:30:00 UTC |
 | `2024-02-01T14:30:00+03:00` | 1 Şubat 2024, 14:30:00, UTC'den 3 saat ileride olan yerel saat (ör. Türkiye); UTC'de saat 14:30 − 3 = 11:30'dur |
 
-ISO 8601 tek anlamlıdır, R/Python/SQL tarafından ek ayarsız tanınır ve metin olarak alfabetik sıralandığında kronolojik sıra da korunur (ay ve gün iki haneli yazıldığı sürece; Hemen deneyin 4.1); bu nedenle veri kaydedilirken ve paylaşılırken her zaman ISO 8601 kullanılmalıdır.
+ISO 8601 tek anlamlıdır, R/Python/SQL tarafından ek ayarsız tanınır ve metin olarak alfabetik sıralandığında kronolojik sıra da korunur (ay ve gün iki haneli yazıldığı sürece; Uygulama 4.1); bu nedenle veri kaydedilirken ve paylaşılırken her zaman ISO 8601 kullanılmalıdır.
 
 ![Aynı tarih metninin farklı ülke okumaları ve R'ın iç temsili](../images/ch04_tarih_formatlari.svg)
 
 *Şekil 4.1 — "01/02/2024" metni ABD biçiminde 2 Ocak, Türkiye/Avrupa biçiminde 1 Şubat olarak okunur; ISO 8601 (2024-02-01) bu belirsizliği ortadan kaldırır. Alt kısım, R'ın aynı tarihi içeride nasıl sakladığını gösterir (4.2): `Date` için 1970-01-01'den bu yana geçen gün, `POSIXct` için saniye sayısı, `POSIXlt` için parçalara ayrılmış bir liste.*
 
-> **Hemen deneyin 4.1 · ISO 8601 neden sıralanır, pandas neden tahmin eder?** (R ve Python, ~5 dk)
+> **Uygulama 4.1 · ISO 8601 neden sıralanır, pandas neden tahmin eder?** (R ve Python, ~5 dk)
 >
 > Önce RStudio konsoluna şu satırları yazın. Aynı üç günü bir kez gün/ay/yıl, bir kez ISO 8601 biçiminde metin olarak sıralayacağız.
 >
@@ -73,11 +73,11 @@ ISO 8601 tek anlamlıdır, R/Python/SQL tarafından ek ayarsız tanınır ve met
 
 ### 4.2. R'da Tarih ve Zaman Sınıfları: `Date`, `POSIXct`, `POSIXlt`
 
-> **Uygulama dosyası:** [`Codes/R/ch04_tarih_zaman.R`](../Codes/R/ch04_tarih_zaman.R)
+> **Kod dosyası:** [`Codes/R/ch04_tarih_zaman.R`](../Codes/R/ch04_tarih_zaman.R)
 >
 > Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch04_tarih_zaman.R` komutuyla çalıştırılabilir.
 
-**Not —** Bu bölümdeki çıktılar saat dilimi `Europe/Istanbul` ve tarih dili Türkçe olan bir bilgisayarda R 4.5 ile üretilmiştir; `tz = ...` açıkça yazılan satırlar her bilgisayarda aynı sonucu verir, gün ve ay adları ise dil ayarına göre Türkçe ya da İngilizce yazılır (dil `Sys.setlocale()` ile değiştirilir, bkz. Hemen deneyin 4.2.1).
+**Not —** Bu bölümdeki çıktılar saat dilimi `Europe/Istanbul` ve tarih dili Türkçe olan bir bilgisayarda R 4.5 ile üretilmiştir; `tz = ...` açıkça yazılan satırlar her bilgisayarda aynı sonucu verir, gün ve ay adları ise dil ayarına göre Türkçe ya da İngilizce yazılır (dil `Sys.setlocale()` ile değiştirilir, bkz. Uygulama 4.2.1).
 
 R, bu format karmaşasını yönetmek için özel veri tipleri sunar. Temel fikir şudur: **tarih, ekranda metin gibi görünse de içeride bir sayıdır.** Sayı olduğu için tarihler sıralanabilir, birbirinden çıkarılabilir ve grafik eksenlerine yerleştirilebilir.
 
@@ -170,7 +170,7 @@ Bu iki satır, bilgisayarın saatini okuyarak bugünün tarihini ve şu anki zam
 
 Çıktıları okurken: yukarıdaki değerler yalnızca örnektir; kod çalıştırıldığında o anın tarihi ve saati, bilgisayarın saat diliminde gösterilir. İkinci çıktı `YYYY-MM-DD HH:MM:SS` düzenindedir; sondaki `+03`, saatin UTC'den 3 saat ileride olduğunu söyler. Türkiye 2016'dan beri yıl boyu UTC+3 kullanır ve R'ın kullandığı saat dilimi veritabanında bu saat için harfli bir kısaltma (`EET` gibi) bulunmadığından R kısaltma yerine `+03` yazar.
 
-> **Hemen deneyin 4.2 · Doğum gününüz R'ın içinde hangi sayı?** (R, ~3 dk)
+> **Uygulama 4.2 · Doğum gününüz R'ın içinde hangi sayı?** (R, ~3 dk)
 >
 > Konsola yazın; tarih yerine kendi doğum tarihinizi ISO biçiminde (`YYYY-MM-DD`) yazabilirsiniz.
 >
@@ -290,7 +290,7 @@ Büyük-küçük harf önemlidir: `%m` ay, `%M` dakikadır; `%Y` dört haneli, `
 
 **Not —** Ay ve gün adı yazan `%B` (ay adı) ve `%A` (gün adı) kodları dil (*locale*) ayarına bağlıdır; "15 Mart 2024" Türkçe sistemde okunur, İngilizce sistemde `NA` olur, bu yüzden taşınabilir kodda ay numaraları tercih edilmelidir.
 
-> **Hemen deneyin 4.2.1 · Doğum tarihinizi format kodlarıyla yazdırın** (R, ~4 dk)
+> **Uygulama 4.2.1 · Doğum tarihinizi format kodlarıyla yazdırın** (R, ~4 dk)
 >
 > ```r
 > Sys.setlocale("LC_TIME", "Turkish_Türkiye.utf8")   # Windows; Linux/macOS: "tr_TR.UTF-8"
@@ -466,7 +466,7 @@ Kodu satır satır okuyalım (`t1`, önceki bloktaki 15 Mart 2024'tür):
 
 Üç çıktı da `Date` nesnesidir. Bir ayın bütün günleri `floor_date(..., "month")` ile aynı tarihe (ayın 1'ine) çevrilirse, aylık toplam ya da ortalama almak için bir gruplama anahtarı elde edilmiş olur: Mart'ın 31 gününün hepsi `2024-03-01` olur.
 
-> **Hemen deneyin 4.3a · Doğum gününüz her yıl haftanın hangi gününe düşüyor?** (R ve Python, ~4 dk)
+> **Uygulama 4.3a · Doğum gününüz her yıl haftanın hangi gününe düşüyor?** (R ve Python, ~4 dk)
 >
 > ```r
 > library(lubridate)
@@ -519,7 +519,7 @@ Bu kod, bir zamanın saat dilimini değiştirmenin iki farklı anlamını karş�
 
 **Günlük hayattan bir örnek:** Bir uçak biletini ele alalım: "İstanbul 10:00 kalkış → Londra 11:00 varış" (Ocak). Biletteki iki saat farklı şehirlerin duvar saatidir; uçak havada 1 değil 4 saat kalır, çünkü İstanbul UTC+3, Londra kışın UTC+0'dır. `with_tz()` aynı bileti başka bir şehrin saatiyle yeniden yazdırmaktır: iniş anı değişmez, Londra'daki 11:00 İstanbul saatiyle 14:00 görünür. `force_tz()` ise "11:00" rakamına dokunmadan yanındaki şehir adını değiştirmektir: "Londra 11:00" yerine "İstanbul 11:00" yazılırsa uçak kâğıt üzerinde 3 saat erken inmiş olur. Şehir adı yanlış basılmışsa bu bir düzeltmedir, doğru basılmışsa veriyi bozar.
 
-> **Hemen deneyin 4.3b · İstanbul–New York toplantısı kaçta?** (R ve Python, ~6 dk)
+> **Uygulama 4.3b · İstanbul–New York toplantısı kaçta?** (R ve Python, ~6 dk)
 >
 > İstanbul'daki bir ekip her salı 17:00'de New York'la çevrim içi toplantı yapıyor. Art arda iki salıya bakalım: 5 Mart ve 12 Mart 2024.
 >
@@ -619,7 +619,7 @@ Kodu satır satır okuyalım; dizi iki yoldan üretilir: başlangıç ve bitiş 
 
 Çıktıları okurken: ilk sonuç 12 tarihlik bir *vektördür*, yani aynı türden değerlerin sıralı bir listesidir (4.2'deki tek değerli sonuçlar da aslında bir elemanlı vektörlerdir). Çıktı ekrana sığmadığı için alt satırlara bölünmüştür; satır başlarındaki `[1]`, `[6]` ve `[11]`, o satırın vektörün 1., 6. ve 11. elemanıyla başladığını gösterir. İkinci çıktı 7'şer gün arayla 4 pazartesidir. Bir veri setindeki tarihler böyle bir tam diziyle karşılaştırılarak (`setdiff(tam_dizi, tarihler)`: ilk vektörde olup ikincide olmayan değerler) eksik dönemler bulunabilir.
 
-> **Hemen deneyin 4.4 · 2026'da kaç tane "13'ü Cuma" var?** (R, ~4 dk)
+> **Uygulama 4.4 · 2026'da kaç tane "13'ü Cuma" var?** (R, ~4 dk)
 >
 > Yılın bütün günlerini `seq()` ile üretip içlerinden koşula uyanları seçeceğiz.
 >
@@ -667,7 +667,7 @@ Kodu satır satır okuyalım; üç farklı sonuç göreceğiz: `NA`, ay sonuna y
 
 Çıktıları okurken: ilk satırdaki `NA`, sonucun okunamadığını değil, böyle bir günün takvimde olmadığını söyler. Üçüncü satır 31 Ocak, 29 Şubat, 31 Mart ve 30 Nisan'ı verir; hepsi ay sonudur. Son satırda ise base R'ın `seq()` fonksiyonu olmayan günü sayıp taşırır: "31 Şubat", 29 Şubat'tan 2 gün sonrası olarak 2 Mart'a; "31 Nisan", 30 Nisan'dan 1 gün sonrası olarak 1 Mayıs'a kayar. Ay sonu verileriyle (ör. aylık finansal kapanışlar) çalışırken `%m+%` kullanılmalıdır; `"2024-03-02"` gibi kaymalar hata mesajı üretmediği için fark edilmesi zor hatalara yol açar.
 
-> **Hemen deneyin 4.4.1 · Ay sonu tuzağı geriye doğru ve pandas'ta** (R ve Python, ~4 dk)
+> **Uygulama 4.4.1 · Ay sonu tuzağı geriye doğru ve pandas'ta** (R ve Python, ~4 dk)
 >
 > Bu kez 31 Mart'tan bir ay **geriye** gidelim.
 >
@@ -753,7 +753,7 @@ as.numeric(bitis - dogum) %/% 365     # 9127 gün / 365: YANLIŞ
 #> [1] 25
 ```
 
-> **Hemen deneyin 4.4.2 · Sonbaharda saatler geri alınınca: 25 saatlik gün** (R ve Python, ~5 dk)
+> **Uygulama 4.4.2 · Sonbaharda saatler geri alınınca: 25 saatlik gün** (R ve Python, ~5 dk)
 >
 > Bölümdeki Berlin örneği ilkbahardaki 23 saatlik günü gösterdi. Şimdi sonbaharda saatlerin geri alındığı geceye bakalım.
 >

@@ -63,7 +63,7 @@ Aylık seride ($`f = 12`$) adım $`1/12`$ yıldır: Ocak 2024 için $`t_1 = 2024
 
 *Şekil 5.1 — Bir `ts` nesnesi yalnızca değer vektörünü ve `tsp = c(başlangıç, bitiş, frekans)` özniteliğini saklar; her gözlemin zamanı `start` ve `frequency` bilgisinden hesaplanır.*
 
-> **Hemen deneyin 5.1 · `time()` formülü sizin hesabınızla aynı mı?** (R, ~3 dk)
+> **Uygulama 5.1 · `time()` formülü sizin hesabınızla aynı mı?** (R, ~3 dk)
 >
 > 2023'ün 3. çeyreğinden başlayan altı gözlemlik bir seri kuralım ve her gözlemin içeride hangi zamanla saklandığına bakalım.
 >
@@ -85,7 +85,7 @@ Aylık seride ($`f = 12`$) adım $`1/12`$ yıldır: Ocak 2024 için $`t_1 = 2024
 
 ### 5.2. `ts` Nesnesi Oluşturma ve İnceleme
 
-> **Uygulama dosyası:** [`Codes/R/ch05_ts_xts.R`](../Codes/R/ch05_ts_xts.R)
+> **Kod dosyası:** [`Codes/R/ch05_ts_xts.R`](../Codes/R/ch05_ts_xts.R)
 >
 > Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch05_ts_xts.R` komutuyla çalıştırılabilir.
 
@@ -158,9 +158,9 @@ Bu örnek, `ts()`'nin değerleri başlangıç noktasından itibaren çeyreklere 
 2. `print(ceyrek_ts)`: Seriyi yıl satırları ve çeyrek sütunları olan bir tablo olarak yazar. `Qtr1`–`Qtr4` başlıkları İngilizce *quarter* (çeyrek) kelimesinin kısaltmasıdır.
 3. `end(ceyrek_ts)`: Bitiş zamanını `c(yıl, çeyrek)` biçiminde verir.
 
-Altı değer, 2023'ün 3. çeyreğinden başlayarak sırayla çeyreklere yerleşir: 2023'ün 3. ve 4. çeyreği, ardından 2024'ün dört çeyreği. Bu yüzden tablodaki 2023 satırının ilk iki hücresi boştur (`Qtr1` ve `Qtr2` için veri yoktur) ve `end()` çıktısı `[1] 2024    4`, yani 2024'ün 4. çeyreğidir. `tsp(ceyrek_ts)` başlangıç ve bitişi, Hemen deneyin 5.1'de `time()` ile bulduğumuz ondalıklı yıllar olarak verir: `2023.50 2024.75 4.00`.
+Altı değer, 2023'ün 3. çeyreğinden başlayarak sırayla çeyreklere yerleşir: 2023'ün 3. ve 4. çeyreği, ardından 2024'ün dört çeyreği. Bu yüzden tablodaki 2023 satırının ilk iki hücresi boştur (`Qtr1` ve `Qtr2` için veri yoktur) ve `end()` çıktısı `[1] 2024    4`, yani 2024'ün 4. çeyreğidir. `tsp(ceyrek_ts)` başlangıç ve bitişi, Uygulama 5.1'de `time()` ile bulduğumuz ondalıklı yıllar olarak verir: `2023.50 2024.75 4.00`.
 
-> **Hemen deneyin 5.2.1 · Son 12 ayın harcaması bir `ts` nesnesi olsun** (R ve Python, ~6 dk)
+> **Uygulama 5.2.1 · Son 12 ayın harcaması bir `ts` nesnesi olsun** (R ve Python, ~6 dk)
 >
 > Aşağıdaki sayılar Kasım 2025'ten başlayan 12 aylık örnek market harcamalarıdır (TL); isterseniz kendi harcamalarınızı yazın.
 >
@@ -223,7 +223,7 @@ Bu kod, hazır bir veri setini bir paketten yükler ve zaman bilgisini kontrol e
 
 **Not —** Paketin eski sürümlerinde `USgas` Kasım 2018'de biten 227 gözlemlik bir seriydi; kitaplarda ve eski kaynaklarda bu değerler görülebilir. Yukarıdaki çıktı güncel `TSstudio` sürümüne aittir.
 
-> **Hemen deneyin 5.2.2 · ABD'de doğal gaz en çok hangi ay tüketiliyor?** (R, ~3 dk)
+> **Uygulama 5.2.2 · ABD'de doğal gaz en çok hangi ay tüketiliyor?** (R, ~3 dk)
 >
 > ```r
 > library(TSstudio)
@@ -282,7 +282,7 @@ Bu kod, ders boyunca kullanacağımız `AirPassengers` serisinin zaten bir `ts` 
 
 İlk çıktı `[1] "ts"`: Değerin tırnak içinde yazılması, sonucun bir sayı değil bir metin olduğunu gösterir. `[1] 1949    1` Ocak 1949, `[1] 1960   12` Aralık 1960, `[1] 12` aylık frekanstır. `[1] 144` gözlem sayısıdır: 1949'dan 1960'a 12 yıl × 12 ay = 144. Grafikte hem artan bir trend (yıllar içinde yolcu sayısının artması) hem de belirgin bir mevsimsellik (her yıl yaz aylarında zirve) görülür; ayrıca mevsimsel dalgalanmaların genliği seviyeyle birlikte büyür, bu da çarpımsal bir yapıya işaret eder (bkz. 2.4).
 
-> **Hemen deneyin 5.2.3 · `AirPassengers`'ın mevsimsel profili: R ve pandas** (R ve Python, ~5 dk)
+> **Uygulama 5.2.3 · `AirPassengers`'ın mevsimsel profili: R ve pandas** (R ve Python, ~5 dk)
 >
 > 5.2.1'deki `tapply()` satırını bu kez 12 yıllık seriye uygulayalım.
 >
@@ -358,7 +358,7 @@ Bu kod `window()` ile üç kesim yapar: `AirPassengers`'tan üç yıllık bir d�
 
 **Not —** Zaman serisinde eğitim ve test kümeleri rastgele değil, **zaman sırasına göre** ayrılır: model geçmişle eğitilir, gelecekle test edilir. `window()` bu ayrımı doğal olarak yapar. Ayrıntısı Bölüm 8'de, zaman serisinde çapraz doğrulama ise Bölüm 16'da ele alınacaktır.
 
-> **Hemen deneyin 5.2.4 · Başka bir seride eğitim/test ayrımı** (R ve Python, ~5 dk)
+> **Uygulama 5.2.4 · Başka bir seride eğitim/test ayrımı** (R ve Python, ~5 dk)
 >
 > `USAccDeaths`, ABD'deki aylık kaza sonucu ölüm sayılarıdır (1973–1978, R ile birlikte gelir). Son yılı test için ayıralım (ayrıntılı gerekçe Bölüm 8.1.1).
 >
@@ -451,7 +451,7 @@ Bu kod, hafta sonu boşluğu olan küçük bir iş günü serisini `xts` nesnesi
 
 `print()` çıktısında sol sütundaki tarihler verinin bir sütunu değil, nesnenin **indeksidir**; `index(veri_xts)` ile indekse, `coredata(veri_xts)` ile yalın veri matrisine erişilir. `[,1]` başlığı, matrisin 1. sütununun bir adı olmadığını gösterir (`colnames(veri_xts) <- "fiyat"` ile ad verilebilir; o zaman başlıkta `fiyat` yazar). `diff()` çıktısının ilk satırı `Time differences in days`, sonucun gün cinsinden süreler olduğunu söyler. `[1] 1 3 1 1 1 1` ise altı farktır, çünkü yedi tarih arasında altı aralık vardır: 26 − 25 = 1 gün, 29 − 26 = 3 gün (hafta sonu), sonrakiler 1'er gün. Aradaki 3, `ts`'nin göremediği hafta sonu boşluğunun `xts`'te açıkça durduğunu gösterir.
 
-> **Hemen deneyin 5.3 · Düzensiz bir seri: yakıt alımlarınız** (R ve Python, ~5 dk)
+> **Uygulama 5.3 · Düzensiz bir seri: yakıt alımlarınız** (R ve Python, ~5 dk)
 >
 > Arabaya yakıt aldığınız günler düzenli değildir; böyle bir seri `ts` ile değil `xts` ile tutulur.
 >
@@ -536,7 +536,7 @@ Bu satırlar bir isme atanmadığı için sonuçlar doğrudan ekrana yazılır. 
 
 `ts` nesnelerinde `window()` (5.2.4) ile yaptığımız kesimi `xts` nesnelerinde bu köşeli parantez sözdizimi yapar; istenirse `window(veri_xts, start = as.Date("2024-01-26"), end = as.Date("2024-01-30"))` ile tarih vererek de yapılabilir.
 
-> **Hemen deneyin 5.3.1 · `AirPassengers`'tan tarihle dilim almak** (R ve Python, ~4 dk)
+> **Uygulama 5.3.1 · `AirPassengers`'tan tarihle dilim almak** (R ve Python, ~4 dk)
 >
 > ```r
 > library(xts)
@@ -597,7 +597,7 @@ Bu kod, günlük `xts` verisini daha kaba dönemlere özetler: önce haftalara, 
 
 **Günlük hayattan bir örnek:** Bir öğrencinin harçlığından her gün biraz ayırıp kumbaraya attığını ve bunu deftere yazdığını düşünelim. Ay sonunda o ayın bütün satırlarını toplayıp tek satıra yazmak `apply.monthly(..., FUN = colSums)`'tır; ortalamayı yazmak `colMeans`'tir. `to.period()` ise her ay için dört değeri not eder: ayın ilk kaydı (Open), ay içindeki en büyük ve en küçük kayıt (High, Low) ve son kayıt (Close). Deftere günlük miktar yerine kumbaradaki toplam para yazılsaydı, bunlar ayın açılış, en yüksek, en düşük ve kapanış bakiyesi olurdu.
 
-> **Hemen deneyin 5.3.2 · Günlükten aylığa: elle hesaplayıp kontrol edin** (R ve Python, ~5 dk)
+> **Uygulama 5.3.2 · Günlükten aylığa: elle hesaplayıp kontrol edin** (R ve Python, ~5 dk)
 >
 > Değerleri 1, 2, 3, ... diye artan 91 günlük (1 Ocak – 31 Mart 2024) bir seri kuralım; böylece aylık toplamları elle de hesaplayabiliriz.
 >

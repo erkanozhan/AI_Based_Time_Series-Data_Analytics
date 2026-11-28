@@ -36,7 +36,7 @@ Bir dondurmacıyı düşünün: Bugünkü satışı tahmin etmek isteyen dükkâ
 
 Bölüm 7'deki AR($p$) modeli de aslında aynı şeyi yapar, ancak $f$'yi **doğrusal** bir fonksiyon olarak varsayar. Doğrusal, girdilerin sabit sayılarla (katsayılarla) çarpılıp toplanması demektir; örneğin $f = 0.8 \cdot y_{t-1} + 0.2 \cdot y_{t-12}$. Makine öğrenmesi ise $f$'yi Gradient Boosting, Random Forest, XGBoost ya da sinir ağları gibi esnek algoritmalarla, "önceki ay yüksekse **ve** yaz ayıysa" gibi doğrusal olmayan etkileşimleri de yakalayacak biçimde öğrenir.
 
-> **Hemen deneyin 12.1 · "Geçen yılın aynı ayı + 10" kuralını bütün 1950 yılına uygulayın** (Python, ~4 dk)
+> **Uygulama 12.1 · "Geçen yılın aynı ayı + 10" kuralını bütün 1950 yılına uygulayın** (Python, ~4 dk)
 >
 > Yukarıda Ocak 1950 için elle yaptığımız hesabı (tahmin 122, hata −7) bütün bir yıla yayalım. Depo kök dizininde bir Python oturumu açın (VS Code, Jupyter ya da Colab) ve şu satırları çalıştırın:
 >
@@ -96,7 +96,7 @@ Dönüşümün en temel yolu **kayan penceredir**: $p$ uzunluğunda bir pencere 
 
 Pencere boyutu $p$ bir hiperparametredir, yani modelin veriden öğrenmediği, bizim önceden seçtiğimiz bir ayardır. Bölüm 6'daki PACF grafiği hangi gecikmelerin anlamlı olduğu konusunda ipucu verir. Aylık mevsimsel verilerde $p = 12$ (bir tam yıl) iyi bir başlangıç noktasıdır.
 
-> **Hemen deneyin 12.1.1 · Şekil 12.1'deki tabloyu `shift` ile kurun** (Python, ~3 dk)
+> **Uygulama 12.1.1 · Şekil 12.1'deki tabloyu `shift` ile kurun** (Python, ~3 dk)
 >
 > Şekil 12.1'deki tabloyu pandas ile tek komutta üretelim:
 >
@@ -138,7 +138,7 @@ Pencere boyutu $p$ bir hiperparametredir, yani modelin veriden öğrenmediği, b
 
 #### 12.1.2. Gecikme ve Takvim Özellikleri
 
-> **Uygulama dosyası:** [`Codes/python/ch12_kayan_pencere.py`](../Codes/python/ch12_kayan_pencere.py) · [Notebook](../Codes/notebooks/ch12_kayan_pencere.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch12_kayan_pencere.ipynb)
+> **Kod dosyası:** [`Codes/python/ch12_kayan_pencere.py`](../Codes/python/ch12_kayan_pencere.py) · [Notebook](../Codes/notebooks/ch12_kayan_pencere.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch12_kayan_pencere.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch12_kayan_pencere.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz. Dosyadaki `veri_yolu()` yardımcı fonksiyonu, `data/` klasörü bulunamazsa (ör. Colab'da) veriyi doğrudan GitHub'dan okur; geri kalan kod aşağıdakiyle aynıdır.
 
@@ -225,7 +225,7 @@ Month
 
 Bu tablo artık herhangi bir regresyon algoritmasına verilebilir. Bölüm 13'te aynı yaklaşımı daha fazla özellikle XGBoost üzerinde uygulayacağız.
 
-> **Hemen deneyin 12.1.2 · Tabloya kendi özelliklerinizi ekleyin** (Python, ~5 dk)
+> **Uygulama 12.1.2 · Tabloya kendi özelliklerinizi ekleyin** (Python, ~5 dk)
 >
 > Yukarıdaki tabloya üç yeni özellik ekleyelim: iki yıl önceki aynı ay (`lag_24`), son üç ayın oynaklığı (`std_3`) ve bir "yaz ayı mı?" göstergesi (`yaz`).
 >
@@ -296,7 +296,7 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 
 **Not —** Bölüm 7'deki ARIMA'nın `forecast(h = 24)` çağrısı da arka planda özyinelemeli çalışır: Her adımın tahmini bir sonrakinde girdi olarak kullanılır. Belirsizlik bu şekilde biriktiği için ARIMA'nın tahmin aralıkları ufuk uzadıkça genişler.
 
-> **Hemen deneyin 12.1.3 · Özyinelemeli tahmini adım adım izleyin** (Python, ~5 dk)
+> **Uygulama 12.1.3 · Özyinelemeli tahmini adım adım izleyin** (Python, ~5 dk)
 >
 > Notun "son üç değerin ortalaması" modelini gerçek verilerle deneyelim: Ekim–Aralık 1959 değerlerinden (407, 362, 405) yola çıkıp Ocak–Mart 1960'ı tahmin edeceğiz. Bu ayların gerçek değerleri 417, 391 ve 419'dur. Her adımda tahmin pencereye eklenir ve bir sonraki adımın girdisi olur:
 >
@@ -325,7 +325,7 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 >
 > </details>
 
-> **Hemen deneyin 12.1.3b · Doğrudan stratejiyi özyinelemeli stratejiyle karşılaştırın** (Python, ~5 dk)
+> **Uygulama 12.1.3b · Doğrudan stratejiyi özyinelemeli stratejiyle karşılaştırın** (Python, ~5 dk)
 >
 > Girdi olarak son üç ayı kullanan basit bir doğrusal regresyonla Ocak–Mart 1960'ı iki yolla tahmin edelim. Doğrudan stratejide her ufuk ($h$ = 1, 2, 3) için ayrı bir model eğitilir; özyinelemeli stratejide tek bir 1 adımlık model kendi tahminleriyle beslenir.
 >
@@ -397,7 +397,7 @@ Model 0–1 ölçeğinde tahmin üretir. Sonucu yolcu sayısı olarak okumak iç
 
 **Not —** Ölçekleyici (`scaler`) **yalnızca eğitim verisiyle** uydurulmalı (`fit`: en küçük ve en büyük değeri hesaplama), test verisine ise aynı parametrelerle yalnızca dönüştürme (`transform`: formülü uygulama) yapılmalıdır. Tüm veriyle uydurmak, test dönemindeki en büyük ve en küçük değerin bilgisini eğitime sızdırır. Örneğin ölçekleyici tüm seriyle uydurulsaydı en büyük değer 622 olurdu ve eğitimdeki tepe 559, 1 yerine $455 / 518 \approx 0.878$'e dönüşürdü; model, eğitim sırasında "ileride daha yüksek bir değer gelecek" bilgisini dolaylı olarak almış olurdu.
 
-> **Hemen deneyin 12.1.4 · MinMax ölçeklemeyi elle hesaplayıp `MinMaxScaler` ile karşılaştırın** (Python, ~5 dk)
+> **Uygulama 12.1.4 · MinMax ölçeklemeyi elle hesaplayıp `MinMaxScaler` ile karşılaştırın** (Python, ~5 dk)
 >
 > ```python
 > import numpy as np, pandas as pd
@@ -445,7 +445,7 @@ Zaman serisinde sızıntının en sık görülen biçimleri:
 
 Pratik bir kontrol sorusu: *"Bu özelliğin değerini, tahmin yapacağım anda gerçekten bilebilir miyim?"* Cevap hayırsa özellik sızıntılıdır.
 
-> **Hemen deneyin 12.1.5 · Sızıntının "mükemmel" sonucunu kendi gözünüzle görün** (Python, ~5 dk)
+> **Uygulama 12.1.5 · Sızıntının "mükemmel" sonucunu kendi gözünüzle görün** (Python, ~5 dk)
 >
 > Aynı doğrusal regresyon modelini iki kez kuracağız: Birinde hareketli ortalama `shift(1)` ile (temiz), diğerinde `shift(1)` olmadan (sızıntılı) hesaplanıyor. Test dönemi son 12 aydır (1960).
 >
@@ -530,7 +530,7 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 
 **Günlük hayattan bir örnek:** Sisli bir dağda vadiye inmeye çalışan bir yürüyüşçü uzağı göremez. Yalnızca ayağının altındaki eğime bakıp en dik inen yöne küçük bir adım atar ve bunu tekrarlar. Gradyan bu eğimdir, öğrenme oranı adımın boyudur: Adım çok büyükse karşı yamaca sıçrar, çok küçükse iniş çok uzun sürer. Benzetmenin sınırı: Yürüyüşçü en derin vadiye değil, yakındaki bir çukura inebilir; gradyan inişi de en iyi ağırlıkları bulmayı garanti etmez.
 
-> **Hemen deneyin 12.2.1 · Tek bir nöronu elle hesaplayın** (Python, ~3 dk)
+> **Uygulama 12.2.1 · Tek bir nöronu elle hesaplayın** (Python, ~3 dk)
 >
 > Yukarıdaki nöron örneğini (girdiler 0.2 ve 0.5, ağırlıklar 0.4 ve −0.1, yanlılık 0.05) NumPy ile hesaplayın ve sonucu üç aktivasyondan geçirin. VS Code, Jupyter ya da Colab'da yeni bir hücreye yazın:
 >
@@ -588,7 +588,7 @@ Gerçek bir ağda $h_t$ onlarca sayıdan oluşan bir vektör, $W_h$ gibi ağırl
 
 $h_2$ hem $x_2$'yi hem de $h_1$ üzerinden $x_1$'i içerir: Hafıza, geçmişi bu zincirleme toplamla taşır.
 
-> **Hemen deneyin 12.2.2 · Bir RNN'in hafızasını adım adım izleyin** (Python, ~4 dk)
+> **Uygulama 12.2.2 · Bir RNN'in hafızasını adım adım izleyin** (Python, ~4 dk)
 >
 > Nottaki iki adımlık örneği numpy ile hesaplayıp üç adım daha sürdürelim; bu üç adımda girdi 0'dır, yani ağa yeni bilgi gelmez.
 >
@@ -711,7 +711,7 @@ Unutma kapısı $f_t = 0$ üretseydi $C_t = 0 + 0.1 = 0.1$ olurdu, yani eski bil
 
 LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve giriş kapılarını tek bir "güncelleme kapısı"nda birleştirir ve ayrı bir hücre durumu tutmaz. GRU, LSTM ve 1D-CNN'in Python uygulamaları Bölüm 15'te ele alınmaktadır.
 
-> **Hemen deneyin 12.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
+> **Uygulama 12.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
 >
 > Nottaki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
 >
@@ -771,7 +771,7 @@ Fikri bir kütüphane benzetmesiyle anlatabiliriz: Aradığınız konuyu bir fi�
 
 En benzer adım (geçen yılın Temmuz'u) sonuca en çok katkıyı yapar, ama diğer adımlar da tamamen yok sayılmaz.
 
-> **Hemen deneyin 12.2.4 · Softmax ve dikkat ağırlıklarını hesaplayın** (Python, ~3 dk)
+> **Uygulama 12.2.4 · Softmax ve dikkat ağırlıklarını hesaplayın** (Python, ~3 dk)
 >
 > ```python
 > import numpy as np
@@ -826,7 +826,7 @@ Bilinmesi gereken birkaç nokta:
 
 **Hangisini seçmeliyim?** Tek bir kısa ve düzenli seride klasik modeller çoğu zaman yeterlidir, hatta daha iyidir. Çok sayıda dışsal değişken, doğrusal olmayan etkiler ya da takvim etkileri söz konusuysa makine öğrenmesi öne çıkar. Çok büyük veri setlerinde ve karmaşık ardışık desenlerde ise derin öğrenme avantaj sağlar. Hangi yaklaşım seçilirse seçilsin, modeller Bölüm 8'deki metriklerle, aynı test dönemi üzerinde ve basit bir referans modelle (naive) karşılaştırılarak değerlendirilmelidir. Bu ilkeler Bölüm 17'deki altın kurallarda da özetlenmektedir.
 
-> **Hemen deneyin 12.3 · Her model için "geçilmesi gereken çıta"** (R, ~3 dk)
+> **Uygulama 12.3 · Her model için "geçilmesi gereken çıta"** (R, ~3 dk)
 >
 > Çıta: Bölüm 8.3'teki tabloya göre mevsimsel naive (her ay = geçen yılın aynı ayı) 1960'ta MAE 47.83 verir. Bir makine öğrenmesi modelinin bu çıtayı geçmesi gerekir; 13.4'teki XGBoost'un test MAE'si 27.49'dur. Mevsimsel naive trendi kaçırır: 1960'ın her ayı 1959'un aynı ayından yüksektir. Trendi kaba bir büyüme oranıyla ekleyen bir kural deneyelim. RStudio'da çalıştırın:
 >

@@ -14,9 +14,9 @@ Elimizde artık bir `ts` nesnesi var (Bölüm 5). Bu bölümde üç soruyu yanı
 
 ### 6.1. Temel Görselleştirme
 
-> **Uygulama dosyası:** [`Codes/R/ch06_manipulasyon_acf.R`](../Codes/R/ch06_manipulasyon_acf.R)
+> **Kod dosyası:** [`Codes/R/ch06_manipulasyon_acf.R`](../Codes/R/ch06_manipulasyon_acf.R)
 >
-> Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch06_manipulasyon_acf.R` komutuyla çalıştırılabilir. Bölüm 6.4.3 ve 6.5.3'teki Python kodları [`Codes/python/ch06_acf_pacf.py`](../Codes/python/ch06_acf_pacf.py) dosyasındadır; *Hemen deneyin* kutularındaki kodlar doğrudan konsolda çalıştırılır.
+> Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch06_manipulasyon_acf.R` komutuyla çalıştırılabilir. Bölüm 6.4.3 ve 6.5.3'teki Python kodları [`Codes/python/ch06_acf_pacf.py`](../Codes/python/ch06_acf_pacf.py) dosyasındadır; *Uygulama* kutularındaki kodlar doğrudan konsolda çalıştırılır.
 
 İlk kural: **Veri her zaman çizilir.** Grafiğe bakmadan analize başlamak, gözü kapalı araba kullanmaya benzer. Bir zaman serisi grafiğinde şu dört soruya cevap ararız:
 
@@ -49,7 +49,7 @@ Bu kod `USgas` serisini tek komutla çizer ve okumayı kolaylaştırmak için gr
 
 Kod ekrana sayı yazdırmaz, yalnızca bir grafik açar (RStudio'da *Plots* panelinde; `Rscript` ile çalıştırıldığında grafik, çalışma klasöründeki `Rplots.pdf` dosyasına yazılır). Yatay eksende yıllar, dikey eksende milyar kübik fit cinsinden aylık tüketim vardır. `USgas` grafiğinde hem yavaş yükselen bir **trend** hem de her kış zirve yapan güçlü bir **mevsimsellik** görülür. Mevsimsel dalgaların genliği seviyeyle birlikte belirgin biçimde büyümediği için toplamsal model makul bir başlangıçtır.
 
-> **Hemen deneyin 6.1.1 · Dört soruyu başka bir seride sorun** (R, ~3 dk)
+> **Uygulama 6.1.1 · Dört soruyu başka bir seride sorun** (R, ~3 dk)
 >
 > R ile birlikte gelen `UKgas` serisi, İngiltere'nin 1960–1986 arasındaki **çeyreklik** gaz tüketimidir. RStudio konsoluna yazın:
 >
@@ -124,9 +124,9 @@ Kod ekrana sayı ya da mesaj yazdırmaz (`method` ve `formula` açıkça verildi
 
 > **Not —** Tarih dizisini `seq()` ile üretiyoruz, çünkü `time()` ondalıklı yıl (ör. 2000.083) döndürdüğü için `as.Date(time(USgas))` doğrudan çalışmaz (`zoo` yüklüyse `as.Date(zoo::as.yearmon(time(USgas)))` de olur). `ggplot2` 3.4 ve sonrasında çizgi kalınlığı `size` yerine `linewidth` ile verilir.
 
-> **Not — `source()` ile çalıştırma.** Bir `ggplot(...)` ifadesi konsolda ya da dosya `Rscript dosya.R` ile çalıştırıldığında grafik kendiliğinden çizilir. Dosya `source()` ile (RStudio'daki *Source* düğmesi de bunu kullanır) ya da ifade bir fonksiyon veya döngü içinde çalıştırıldığında ise R sonucu otomatik olarak ekrana basmaz; grafiği bir nesneye atayıp `print()` ile çizdirmek gerekir. Uygulama dosyasında `p <- ggplot(...)` ve `print(p)` bu yüzden kullanılmıştır.
+> **Not — `source()` ile çalıştırma.** Bir `ggplot(...)` ifadesi konsolda ya da dosya `Rscript dosya.R` ile çalıştırıldığında grafik kendiliğinden çizilir. Dosya `source()` ile (RStudio'daki *Source* düğmesi de bunu kullanır) ya da ifade bir fonksiyon veya döngü içinde çalıştırıldığında ise R sonucu otomatik olarak ekrana basmaz; grafiği bir nesneye atayıp `print()` ile çizdirmek gerekir. Kod dosyasında `p <- ggplot(...)` ve `print(p)` bu yüzden kullanılmıştır.
 
-> **Hemen deneyin 6.1.2 · Tek katmanla log ölçeği** (R, ~4 dk)
+> **Uygulama 6.1.2 · Tek katmanla log ölçeği** (R, ~4 dk)
 >
 > `ggplot2`'de katman eklemenin ne kadar kolay olduğunu `AirPassengers` ile görelim. Önce aşağıdaki kodu `scale_y_log10() +` satırını **silerek** çalıştırın, sonra satırı geri koyup yeniden çalıştırın.
 >
@@ -184,13 +184,13 @@ Bu kod aylık `USgas` serisini yıllık toplam tüketim serisine çevirir; amaç
    - `FUN = sum`: Her bloğa uygulanacak fonksiyon (*function*); `sum` bir bloktaki 12 değeri toplar. 5.2.1'deki `mean` gibi tırnaksız ve parantezsiz yazılır, çünkü fonksiyonun kendisi verilir.
 
    Sonuç yine bir `ts` nesnesidir (frekansı 1) ve `<-` ile `USgas_yillik` adına kaydedilir.
-2. `USgas_yillik`: Bir nesnenin adını tek başına yazmak, R'da onu ekrana yazdırır (`print(USgas_yillik)` ile aynıdır). Uygulama dosyasında ise açıkça `print()` yazılır; nedeni 6.1.2'deki `source()` notunda (`source()` ile çalıştırmada otomatik yazdırma olmaz).
+2. `USgas_yillik`: Bir nesnenin adını tek başına yazmak, R'da onu ekrana yazdırır (`print(USgas_yillik)` ile aynıdır). Kod dosyasında ise açıkça `print()` yazılır; nedeni 6.1.2'deki `source()` notunda (`source()` ile çalıştırmada otomatik yazdırma olmaz).
 
 Çıktının ilk dört satırı serinin kimlik bilgisidir: `Time Series:` bir `ts` nesnesine bakıldığını, `Start = 2000` ve `End = 2018` ilk ve son yılı, `Frequency = 1` yılda bir gözlem olduğunu söyler. Sonraki satırlar 19 yıllık toplamdır (2000–2018). Satır başlarındaki `[1]`, `[10]`, `[19]` o satırdaki ilk değerin kaçıncı eleman olduğunu gösteren R işaretleridir: İkinci satır 10. eleman (2009), üçüncü satır 19. eleman (2018) ile başlar. İlk değer olan 22538.6, Ocak–Aralık 2000'in toplamıdır (2510.5 + 2330.7 + … + 2587.5).
 
 **Yorum:** Seri Ekim 2019'da bittiği hâlde çıktı 2018'de bitiyor. `aggregate()` yalnızca **tam** dönemleri toplar; 2019 yılında yalnızca 10 ay bulunduğu için bu yıl atılır. Bu davranış önemlidir: Eksik bir yılın toplamını diğer yıllarla karşılaştırmak yanıltıcı olurdu. Bloklar serinin ilk gözleminden itibaren sayıldığı için, Ocak'ta başlayan `USgas` serisinde bloklar takvim yıllarıyla çakışır; Nisan'da başlayan bir seride ise her blok Nisan–Mart dönemini kapsardı. Yıllık seride mevsimsellik tamamen kaybolur ve geriye yalnızca trend kalır: Tüketim 2000'lerin ortasına kadar yatay seyredip 2010 sonrasında belirgin şekilde artmıştır. Ortalama almak için `FUN = mean` kullanılabilir. Hangisinin anlamlı olduğu verinin türüne bağlıdır: Tüketim, satış gibi dönem boyunca biriken büyüklüklerde toplam; faiz oranı, sıcaklık gibi bir anın düzeyini ölçen büyüklüklerde ortalama kullanılır.
 
-> **Hemen deneyin 6.2.1a · Sıcaklık serisinde ortalama** (R, ~3 dk)
+> **Uygulama 6.2.1a · Sıcaklık serisinde ortalama** (R, ~3 dk)
 >
 > `nottem`, İngiltere'nin Nottingham kentinde 1920–1939 arasındaki aylık ortalama hava sıcaklığıdır (Fahrenheit, °F). Sıcaklık bir "düzey" büyüklüğü olduğu için yıllığa çevirirken toplam değil ortalama alırız:
 >
@@ -220,7 +220,7 @@ Bu kod aylık `USgas` serisini yıllık toplam tüketim serisine çevirir; amaç
 >
 > </details>
 
-> **Hemen deneyin 6.2.1b · Aynı iş Python'da** (Python, ~4 dk)
+> **Uygulama 6.2.1b · Aynı iş Python'da** (Python, ~4 dk)
 >
 > Depo kök dizininde bir Python oturumu açın (VS Code, Jupyter ya da `python`). Aylık `AirPassengers` verisini yıllık toplama çevirelim:
 >
@@ -302,7 +302,7 @@ Bu kod `USgas` serisinin bir ay ve on iki ay gecikmeli kopyalarını üretir ve 
 
 Çıktıda sütun başlıkları `cbind()` içinde verdiğimiz adlardır. Satır başlarındaki `Jan 2000`, `Feb 2000`, … etiketleri (R 4.5 ve sonrası; daha eski sürümlerde `head()` zaman etiketlerini düşürür), tablonun hâlâ bir zaman serisi olduğunu ve her satırın bir aya karşılık geldiğini gösterir (R ay adlarını İngilizce kısaltmayla yazar). Değerlerin ve `NA` hücrelerinin nasıl okunacağı aşağıdaki **Yorum**'dadır.
 
-> **Not — Yalnızca dolu satırlar.** Yalnızca üç sütunun da dolu olduğu tarihler (Ocak 2001 – Ekim 2019, 226 satır) isteniyorsa `cbind()` yerine aynı argümanlarla `ts.intersect()` (*intersect*, kesişim) kullanılır; bu fonksiyon yalnızca bütün serilerin ortak olduğu tarihleri tutar. Uygulama dosyası iki tablonun boyutlarını `dim()` ile (250 × 3 ve 226 × 3), kaydırmanın yönünü de `tsp()` (başlangıç, bitiş, frekans) ile gösterir.
+> **Not — Yalnızca dolu satırlar.** Yalnızca üç sütunun da dolu olduğu tarihler (Ocak 2001 – Ekim 2019, 226 satır) isteniyorsa `cbind()` yerine aynı argümanlarla `ts.intersect()` (*intersect*, kesişim) kullanılır; bu fonksiyon yalnızca bütün serilerin ortak olduğu tarihleri tutar. Kod dosyası iki tablonun boyutlarını `dim()` ile (250 × 3 ve 226 × 3), kaydırmanın yönünü de `tsp()` (başlangıç, bitiş, frekans) ile gösterir.
 
 > **Not — `lag()` fonksiyonlarında yön karışıklığa açıktır.** `stats::lag()` fonksiyonunda geçmiş değeri getirmek için `k` **negatif** verilir: `k = -1` her tarihe bir dönem önceki değeri ($`x_{t-1}`$) getirir. Pozitif `k` ters yönde çalışır: `stats::lag(USgas, k = 1)` seriyi Aralık 1999'da başlatır ve her tarihe bir dönem **sonraki** değeri ($`x_{t+1}`$, "öncü" değer) getirir. Bu, R'ın varsayılanıdır: `stats::lag(USgas)` yazılırsa gecikme değil öncü değer elde edilir. `dplyr` paketindeki `lag()` ise ters işaret kuralını kullanır: `dplyr::lag(x, n = 1)` geçmiş değeri verir (pozitif `n` = geriye). Üstelik `dplyr::lag()` tarihlere değil yalnızca sıradaki konuma bakar ve güncel sürümlerinde (ör. 1.1.4) bir `ts` nesnesi verildiğinde "do you want `stats::lag()`?" hatası verir. `dplyr` yüklendiğinde onun `lag()` fonksiyonu R'ınkini gölgelediği için fonksiyonu her zaman `stats::` ön ekiyle çağırıyoruz. Python'daki karşılığı pandas'ın `.shift(1)` metodudur (Bölüm 12.1).
 
@@ -318,7 +318,7 @@ Bu kod `USgas` serisinin bir ay ve on iki ay gecikmeli kopyalarını üretir ve 
 
 Bu gecikmeli sütunlar arasındaki korelasyonu ölçtüğümüzde, Bölüm 6.3'teki **otokorelasyon** kavramına ulaşırız.
 
-> **Hemen deneyin 6.2.2 · Python'da gecikme: `.shift()`** (Python, ~4 dk)
+> **Uygulama 6.2.2 · Python'da gecikme: `.shift()`** (Python, ~4 dk)
 >
 > Aynı gecikme tablosunu Python'da `AirPassengers` için kuralım:
 >
@@ -381,7 +381,7 @@ Ocak 2001 için: Gözlem 2677.0, trend 1896.7, Ocak'ın mevsimsel etkisi 766.4't
 
 > **Not —** `decompose()` mevsimsel deseni tüm yıllar boyunca **sabit** kabul eder. Mevsimsellik zamanla değişiyorsa `stl()` fonksiyonu ve `s.window` parametresi daha esnek bir ayrıştırma sağlar (bkz. Bölüm 2.5).
 
-> **Hemen deneyin 6.2.3 · Nottingham'ın mevsim deseni** (R, ~3 dk)
+> **Uygulama 6.2.3 · Nottingham'ın mevsim deseni** (R, ~3 dk)
 >
 > `decompose()`'u sıcaklık serisi `nottem` üzerinde deneyin:
 >
@@ -474,7 +474,7 @@ Yazılımların çizdiği ACF grafiği bir dizi dikey çubuktan oluşur. İlk ba
 3. **Hesapla:** Bu çiftlerin korelasyonu hesaplanır. Saçılım grafiğinde noktalar sağa yukarı uzanan dar bir bulut oluşturuyor; sonuç $\hat{\rho}_ 1 = 0.78$. (Bu değer ACF formülüyle bulunur; aynı çiftlerin sıradan korelasyonu 0.79'dur, fark Bölüm 6.3.3'teki notta açıklanır.)
 4. **Çiz:** Bu sayı, yatay eksende $h = 1$ konumunda, yüksekliği 0.78 olan bir çubuk olarak çizilir.
 
-Ardından aynı dört adım $h = 2, 3, \dots$ için tekrarlanır. Her gecikme bir çubuk verir; çubuklar yan yana dizilince ACF grafiği, yani **korelogram** ortaya çıkar. Uygulama dosyasındaki "6.3.2" kısmı bu adımları `USgas` için kodla yapar ve elle bulunan 0.78'in `acf()` sonucuyla aynı olduğunu gösterir.
+Ardından aynı dört adım $h = 2, 3, \dots$ için tekrarlanır. Her gecikme bir çubuk verir; çubuklar yan yana dizilince ACF grafiği, yani **korelogram** ortaya çıkar. Kod dosyasındaki "6.3.2" kısmı bu adımları `USgas` için kodla yapar ve elle bulunan 0.78'in `acf()` sonucuyla aynı olduğunu gösterir.
 
 ![ACF grafiği nasıl oluşur](../images/ch06_acf_nasil_olusur.svg)
 
@@ -488,7 +488,7 @@ Grafik okunurken bilinmesi gereken üç ayrıntı:
 
 > **Simge notu:** $`T`$: serideki gözlem sayısı · $`\log_{10}`$ *(on tabanında logaritma)*: bir sayının 10'un kaçıncı kuvveti olduğu; $`\log_{10} 100 = 2`$ çünkü $`10^2 = 100`$, $`\log_{10} 238 \approx 2.377`$ çünkü 238, 100 ile 1000 arasındadır
 
-> **Hemen deneyin 6.3.2 · Bir ACF çubuğunu dört adımda kurun** (R, ~5 dk)
+> **Uygulama 6.3.2 · Bir ACF çubuğunu dört adımda kurun** (R, ~5 dk)
 >
 > `AirPassengers` için lag-1 çubuğunu adım adım üretip `acf()` ile karşılaştırın:
 >
@@ -589,7 +589,7 @@ Aynı dört çiftin (12, 10), (15, 12), (11, 15), (17, 11) sıradan Pearson kore
 
 Ancak bu sonuç yalnızca 5 gözleme dayanıyor. Bu örnek hesaplamanın mekanizmasını göstermek içindir; gerçek analizlerde güvenilir bir ACF için en az 50 gözlem önerilir. −0.324'ün şans eseri çıkıp çıkmadığını aşağıdaki güven bandıyla sınayacağız.
 
-> **Hemen deneyin 6.3.4 · Formülü kendiniz yazın** (Python, ~5 dk)
+> **Uygulama 6.3.4 · Formülü kendiniz yazın** (Python, ~5 dk)
 >
 > Tanım 2'deki formülü dört satırlık bir Python fonksiyonuna çevirip `statsmodels` ile karşılaştıralım:
 >
@@ -654,7 +654,7 @@ Seri uzadıkça şans dalgalanması küçülür ve bant daralır: 100 gözlemde 
 
 Grafiğin nasıl yorumlanacağı Bölüm 6.4.1 ve 6.4.2'de ayrıntılı olarak ele alınmaktadır.
 
-> **Hemen deneyin 6.3.5 · Tesadüf bandını sınayın** (R, ~4 dk)
+> **Uygulama 6.3.5 · Tesadüf bandını sınayın** (R, ~4 dk)
 >
 > Tamamen rastgele bir seri üretip kaç çubuğun bandı şans eseri aştığını sayalım:
 >
@@ -737,7 +737,7 @@ Tek tek çubuklardan çok, çubukların oluşturduğu **desen** önemlidir. Prat
 > - Trendli bir serinin ACF'sinden model derecesi okumaya çalışmak. Yavaş sönme diğer bütün yapıları örter; önce seri durağanlaştırılmalıdır.
 > - Korelasyonu nedensellik sanmak. ACF yalnızca "birlikte hareket ediyor mu?" sorusunu yanıtlar, "biri ötekine mi yol açıyor?" sorusunu değil.
 
-> **Hemen deneyin 6.4.2 · Dört korelogram, dört desen** (R, ~5 dk)
+> **Uygulama 6.4.2 · Dört korelogram, dört desen** (R, ~5 dk)
 >
 > Aşağıdaki kod dört serinin ACF grafiğini 2 × 2 düzende çizer. Çalıştırın ve her grafiği tablodaki desenlerden biriyle eşleştirin.
 >
@@ -769,7 +769,7 @@ Tek tek çubuklardan çok, çubukların oluşturduğu **desen** önemlidir. Prat
 
 #### 6.4.3. Python ve R ile ACF
 
-> **Uygulama dosyası:** [`Codes/python/ch06_acf_pacf.py`](../Codes/python/ch06_acf_pacf.py) · [Notebook](../Codes/notebooks/ch06_acf_pacf.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch06_acf_pacf.ipynb) (Python kodları) ve [`Codes/R/ch06_manipulasyon_acf.R`](../Codes/R/ch06_manipulasyon_acf.R) (R kodları)
+> **Kod dosyası:** [`Codes/python/ch06_acf_pacf.py`](../Codes/python/ch06_acf_pacf.py) · [Notebook](../Codes/notebooks/ch06_acf_pacf.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch06_acf_pacf.ipynb) (Python kodları) ve [`Codes/R/ch06_manipulasyon_acf.R`](../Codes/R/ch06_manipulasyon_acf.R) (R kodları)
 >
 > Python dosyası 6.4.3 ve 6.5.3'teki Python kodlarının tamamını içerir. Dosya, depo kök dizininde `python Codes/python/ch06_acf_pacf.py` komutuyla ya da VS Code'da hücre hücre çalıştırılabilir; kurulum yapmadan denemek için Colab bağlantısı kullanılabilir. Dosyadaki `veri_yolu()` yardımcı fonksiyonu, `data/` klasörü bulunamazsa (ör. Colab'da) veriyi doğrudan GitHub'dan okur. Dosya, aşağıdaki kodlara ek olarak notta yalnızca sözü geçen iki seçeneği de çalıştırır: sabit bantlı ACF grafiği (`bartlett_confint=False`) ve R ile aynı PACF sonucunu veren `method="ywm"`.
 
@@ -806,7 +806,7 @@ plt.show()
 
 > **Not —** İki dilin çizdiği bantlar farklı görünür. R, Bölüm 6.3.5'teki sabit $`\pm 1.96/\sqrt{T}`$ bandını çizer. Python'daki `plot_acf()` ise varsayılan olarak **Bartlett formülünü** kullanır: Bu formül, $`h`$. gecikmedeki bandı hesaplarken ondan önceki gecikmelerde bulunan korelasyonları da hesaba katar (önceki korelasyonlar ne kadar büyükse bant o kadar geniş olur). Önceki gecikmelerde güçlü korelasyon varsa ardışık gözlemler birbirinin tekrarı gibidir; 144 gözlem 144 bağımsız bilgi taşımaz, şans dalgalanması büyür ve bant genişler. Bu yüzden bant gecikme arttıkça genişler ve açık mavi bir huni gibi görünür. `AirPassengers` için ($`T = 144`$) bant, 1. gecikmede ±0.16 iken 12. gecikmede ±0.60'a çıkar. R ile aynı sabit bant `plot_acf(seri, lags=36, bartlett_confint=False)` ile çizilir. Bu fark bilinmezse aynı seri için iki dilde farklı sonuçlar okunduğu sanılabilir.
 
-> **Hemen deneyin 6.4.3 · Gretl'de korelogram** (Gretl menüleri, ~4 dk)
+> **Uygulama 6.4.3 · Gretl'de korelogram** (Gretl menüleri, ~4 dk)
 >
 > Gretl, `AirPassengers` verisini `bjg` adıyla hazır getirir (`g` yolcu sayısı, `lg` onun logaritması).
 >
@@ -890,7 +890,7 @@ Formülün sezgisi: $\rho_1^2 = \rho_1 \times \rho_1$ ("ro bir kare"), "$`x_{t-2
 
 Daha büyük $h$ değerleri için PACF, Yule-Walker denklemleri ya da Durbin-Levinson özyinelemesi ile ACF değerlerinden hesaplanır. Bu adlar, yukarıdaki "zincirin açıkladığını çıkar" fikrini $h = 3, 4, \dots$ için de uygulayan hesap tarifleridir; R ve Python bunu otomatik yapar. Güven sınırları ACF'deki gibi yaklaşık $\pm 1.96/\sqrt{T}$'dir.
 
-> **Hemen deneyin 6.5.2 · $\phi_{22}$ formülünü gerçek veride deneyin** (R, ~3 dk)
+> **Uygulama 6.5.2 · $\phi_{22}$ formülünü gerçek veride deneyin** (R, ~3 dk)
 >
 > `LakeHuron`, Huron Gölü'nün 1875–1972 arasındaki yıllık su seviyesidir (98 gözlem).
 >
@@ -927,7 +927,7 @@ PACF grafiği, ACF grafiğiyle aynı biçimde çizilir: R'da `pacf(AirPassengers
 >
 > R'da `acf(x, plot = FALSE)$acf[2]` lag-1'i, `pacf(x, plot = FALSE)$acf[2]` ise lag-2'yi verir. Bu indeks farkı sık yapılan bir hatadır.
 
-> **Hemen deneyin 6.5.3 · PACF = regresyondaki son katsayı** (Python, ~5 dk)
+> **Uygulama 6.5.3 · PACF = regresyondaki son katsayı** (Python, ~5 dk)
 >
 > Tanım 1'i doğrudan sınayalım: $x_t$'yi $x_{t-1}$ ve $x_{t-2}$ üzerine regresyonla açıklayıp son katsayıyı `pacf()` ile karşılaştıracağız. Seri olarak `AirPassengers`'ın yıllık değişimini (bu ay − geçen yılın aynı ayı) kullanıyoruz.
 >
@@ -976,7 +976,7 @@ Bu kod `USgas` serisinin ACF ve PACF grafiklerini aynı pencerede alt alta çize
 3. `pacf(USgas, lag.max = 36, main = "Kısmi Otokorelasyon Fonksiyonu (PACF)")`: Aynı ayarlarla alt kutuya PACF grafiğini çizer. PACF lag-0 içermediği için (Bölüm 6.5.3) bu grafikte $h = 0$ çubuğu yoktur; çubuklar lag-1'den başlar.
 4. `par(mfrow = c(1, 1))`: Düzeni tek grafiğe geri döndürür (Bölüm 3.2).
 
-Kod ekrana sayı yazmaz; iki panelli bir grafik açar. Her panelde dikey çubuklar korelasyonları, mavi kesikli çizgiler $\pm 1.96/\sqrt{238} \approx \pm 0.127$ güven sınırlarını gösterir; dikey eksen üstte `ACF`, altta `Partial ACF` diye etiketlenir. Uygulama dosyası ayrıca yorumda geçen sayıları `acf(as.numeric(USgas), lag.max = 36, plot = FALSE)` ve aynı biçimde `pacf(...)` ile yazdırır.
+Kod ekrana sayı yazmaz; iki panelli bir grafik açar. Her panelde dikey çubuklar korelasyonları, mavi kesikli çizgiler $\pm 1.96/\sqrt{238} \approx \pm 0.127$ güven sınırlarını gösterir; dikey eksen üstte `ACF`, altta `Partial ACF` diye etiketlenir. Kod dosyası ayrıca yorumda geçen sayıları `acf(as.numeric(USgas), lag.max = 36, plot = FALSE)` ve aynı biçimde `pacf(...)` ile yazdırır.
 
 ![USgas ACF ve PACF](../images/ch06_usgas_acf_pacf.svg)
 
@@ -990,7 +990,7 @@ Kod ekrana sayı yazmaz; iki panelli bir grafik açar. Her panelde dikey çubukl
 - **PACF:** Lag-1 (0.78) ve lag-2 (−0.51) çok büyüktür. Lag-2'nin negatif olması, lag-1 bilindikten sonra iki ay önceki değerin ters yönde bir düzeltme etkisi taşıdığını gösterir. Lag-6 (−0.19) bandı az farkla aşar; 9–13. gecikmelerde ise belirgin çubuklar vardır (lag-9 0.44, lag-10 0.48, lag-13 −0.41). Bunlar mevsimsel yapının PACF'e yansımasıdır.
 - **Sonuç:** Bu seri olduğu hâliyle basit bir AR ya da MA modeline uymaz. Önce mevsimsel ve/veya birinci (mevsimsel olmayan) **fark alma** ile durağan hâle getirilmesi (durağanlık kavramı için Bölüm 3.2, durağanlık testleri için Bölüm 7.5), ardından farkı alınmış serinin ACF/PACF grafiklerine bakılması gerekir. Bu süreç, Bölüm 7'deki SARIMA modellemesinin konusudur.
 
-> **Hemen deneyin 6.6 · Mevsimsel fark ACF'yi nasıl değiştirir?** (R, ~4 dk)
+> **Uygulama 6.6 · Mevsimsel fark ACF'yi nasıl değiştirir?** (R, ~4 dk)
 >
 > Bölüm 7.1.4'e küçük bir ön bakış: Her aydan geçen yılın aynı ayını çıkarıp ACF'ye yeniden bakalım.
 >
@@ -1100,7 +1100,7 @@ Her eski değer, giderek küçülen ve işaret değiştiren bir **ek** bilgi ta�
 
 - **Kural:** ACF $q$ gecikmeden sonra aniden **kesiliyor** (çubuklar güven bandının içine düşüyor) ve PACF yavaşça sönümleniyorsa, bu bir **MA(q)** modeline işaret eder.
 
-> **Hemen deneyin 6.7.2 · Teorik korelogramı R'a çizdirin** (R, ~3 dk)
+> **Uygulama 6.7.2 · Teorik korelogramı R'a çizdirin** (R, ~3 dk)
 >
 > `ARMAacf()` bir modelin **teorik** (sonsuz veride ortaya çıkacak) ACF ve PACF değerlerini hesaplar; simülasyona gerek kalmaz.
 >
@@ -1147,7 +1147,7 @@ PACF ise tam burada net bir cevap verir: AR(p) sürecinde $x_t$ yalnızca son $p
 
 - **Kural:** PACF $p$ gecikmeden sonra aniden **kesiliyor** ve ACF yavaşça sönümleniyorsa (ya da sinüs dalgası gibi salınarak sönüyorsa), bu bir **AR(p)** modeline işaret eder.
 
-> **Hemen deneyin 6.7.3 · Negatif $\phi$ ile AR(1)** (R, ~4 dk)
+> **Uygulama 6.7.3 · Negatif $\phi$ ile AR(1)** (R, ~4 dk)
 >
 > ```r
 > set.seed(3)
@@ -1213,7 +1213,7 @@ Değerler teorik olanlara çok yakındır (AR(1) ACF 0.7, 0.49, 0.34; MA(1) PACF
 
 > **Not —** R'daki `arima.sim()` fonksiyonu MA katsayısını bu bölümdeki gibi **artı** işaretle ($`x_t = \varepsilon_t + \theta \varepsilon_{t-1}`$) kullanır. Bazı kitaplar ve yazılımlar eksi işaretli gösterim tercih eder; katsayıların işareti yorumlanırken bu farka dikkat edilmelidir.
 
-> **Hemen deneyin 6.7.4a · Bir AR(2)'nin imzası** (R, ~4 dk)
+> **Uygulama 6.7.4a · Bir AR(2)'nin imzası** (R, ~4 dk)
 >
 > ```r
 > set.seed(1)
@@ -1234,7 +1234,7 @@ Değerler teorik olanlara çok yakındır (AR(1) ACF 0.7, 0.49, 0.34; MA(1) PACF
 >
 > </details>
 
-> **Hemen deneyin 6.7.4b · Gretl'de AR(1) üretmek** (Gretl betiği, ~4 dk)
+> **Uygulama 6.7.4b · Gretl'de AR(1) üretmek** (Gretl betiği, ~4 dk)
 >
 > Gretl'de **File → Script files → New script → gretl script** ile bir betik penceresi açın, aşağıdakini yapıştırıp **Run** düğmesine basın.
 >
@@ -1293,7 +1293,7 @@ Bu kurallar model seçiminde güçlü bir başlangıç noktasıdır, ancak uygul
 > - *"ACF yavaş sönüyorsa seri güçlü bir hafızaya sahiptir; yüksek dereceli bir AR modeli gerekir."* Çoğu zaman yanlıştır. Yavaş sönme genellikle trendin ya da birim kökün işaretidir; önce fark alınır, model derecesi farkı alınmış serinin korelogramından okunur (6.4.2).
 > - *"Bandın dışında kalan her çubuk gerçek bir yapıdır."* Yanlıştır. %95'lik bantta 20 çubuktan biri şans eseri dışarı taşabilir (6.3.5); uzak ve sınırı az farkla aşan tek bir çubuk model derecesine eklenmez.
 
-> **Hemen deneyin 6.7.5 · ARMA'da iki grafik de söner** (R, ~2 dk)
+> **Uygulama 6.7.5 · ARMA'da iki grafik de söner** (R, ~2 dk)
 >
 > Tablonun ARMA satırını teorik değerlerle doğrulayalım: $\phi = 0.5$, $\theta = 0.4$ olan ARMA(1,1).
 >

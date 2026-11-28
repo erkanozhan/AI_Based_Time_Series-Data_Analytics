@@ -105,7 +105,7 @@ AR modelindeki $c$'den farklı olarak MA modelinde sabit terim doğrudan serinin
 
 $\theta$ katsayıları geçmiş şokların bugünkü değeri ne kadar etkilediğini belirler. İsim de bu formülden gelir: Model, geçmiş şokların "kayan" bir ağırlıklı toplamını kullanır. MA süreci bu yüzden **kısa hafızalıdır** ve ACF'si $q$ gecikmeden sonra kesilir (Bölüm 6.7.2).
 
-> **Hemen deneyin 7.1.2 · MA(1) üret, katsayıyı geri bul** (Python, ~5 dk)
+> **Uygulama 7.1.2 · MA(1) üret, katsayıyı geri bul** (Python, ~5 dk)
 >
 > $\mu = 100$, $\theta_1 = 0.6$ olan bir MA(1)'den 500 gözlem üretip `statsmodels` ile modeli veriden kestirelim:
 >
@@ -161,7 +161,7 @@ Saf AR(1) ($\phi_1 = 0.5$) aynı şoka 10, 5, 2.5, 1.25 diye tepki verirdi. ARMA
 
 ARMA modeli **durağan** bir seri varsayar. ACF ve PACF grafiklerinin ikisi de keskin bir kesilme göstermeden yavaşça sönümleniyorsa ARMA yapısından şüphelenilir (Bölüm 6.7.5).
 
-> **Hemen deneyin 7.1.3 · Şok tepkisini R'a hesaplatın** (R, ~2 dk)
+> **Uygulama 7.1.3 · Şok tepkisini R'a hesaplatın** (R, ~2 dk)
 >
 > `ARMAtoMA()` bir ARMA modelinin, 1 birimlik bir şoka sonraki dönemlerde verdiği tepkiyi hesaplar.
 >
@@ -211,7 +211,7 @@ Mevsimsel seriler için ayrıca **mevsimsel fark** alınır: $\nabla_s x_t = x_t
 
 *Şekil 7.1 — `AirPassengers` serisinin durağanlaştırılması: (a) orijinal seri, (b) log dönüşümü, (c) log serinin 12 aylık ve ardından 1 aylık farkı ($`\nabla \nabla_{12} \log x_t`$).*
 
-> **Hemen deneyin 7.1.4 · Fark al, geri topla** (R, ~5 dk)
+> **Uygulama 7.1.4 · Fark al, geri topla** (R, ~5 dk)
 >
 > ```r
 > satis <- c(100, 104, 110, 113, 120)
@@ -338,7 +338,7 @@ Kökleri elle bulmak yalnızca bu tür basit örneklerde kolaydır; yüksek dere
 
 Koşul neden gerekli? $\theta = 0.5$ ve $\theta = 2$ olan iki MA(1)'in ACF'si aynıdır: $\rho_1 = \theta / (1 + \theta^2) = 0.4$. Veri ikisini ayırt edemez; yazılım tersinir olanı (0.5) seçer.
 
-> **Hemen deneyin 7.2 · AR(1) üret, $\phi$'yi ve kökü geri bul** (R, ~5 dk)
+> **Uygulama 7.2 · AR(1) üret, $\phi$'yi ve kökü geri bul** (R, ~5 dk)
 >
 > ```r
 > library(forecast)
@@ -443,7 +443,7 @@ Son satır "bu ayın geçen yıla göre (log) değişimi eksi geçen ayın geçe
 
 Bu model 7.6'daki R uygulamasında `auto.arima()` tarafından da seçilecektir.
 
-> **Hemen deneyin 7.3 · Havayolu modeli Python'da** (Python, ~4 dk)
+> **Uygulama 7.3 · Havayolu modeli Python'da** (Python, ~4 dk)
 >
 > R'ın 7.6.5'te bulacağı katsayıları ($\theta_1 = -0.4018$, $\Theta_1 = -0.5569$) `statsmodels` ile karşılaştıralım:
 >
@@ -509,7 +509,7 @@ Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaik
 
 İkinci model fazladan bir AR katsayısı taşır ve $\log L$'yi yalnızca 0.25 artırır. Bu küçük iyileşme, eklenen parametrenin 2 puanlık cezasını karşılamaz. İkinci modelin AIC'si daha büyük olduğu için (−481.90, −483.40'tan büyüktür; negatif sayılarda sıfıra daha yakın olan büyüktür) **sade model tercih edilir**.
 
-> **Hemen deneyin 7.4a · Tablodaki sayıları Python'da üretin** (Python, ~4 dk)
+> **Uygulama 7.4a · Tablodaki sayıları Python'da üretin** (Python, ~4 dk)
 >
 > 7.3'teki kutuda kurduğumuz havayolu modelinin log olabilirliğini ve AIC'sini yazdıralım:
 >
@@ -582,7 +582,7 @@ Kısacası ilk $h$ gecikmedeki otokorelasyonlar toplu olarak sıfıra yakınsa $
 
 **Not —** R'daki `auto.arima()` ve Python'daki `pmdarima.auto_arima()` fonksiyonları 1. ve 2. adımları otomatikleştirir: Fark sayılarını istatistiksel testlerle ya da mevsimsellik gücü gibi ölçütlerle belirler (7.6.3), sonra farklı (p,q)(P,Q) kombinasyonlarını deneyip en küçük AICc/AIC değerli modeli seçer. **Teşhis adımı ise yine analizi yapan kişiye kalır.** Otomatik seçilen bir model de artık testlerinden kalabilir.
 
-> **Hemen deneyin 7.4b · Ljung-Box'ı elle hesaplayın** (R, ~4 dk)
+> **Uygulama 7.4b · Ljung-Box'ı elle hesaplayın** (R, ~4 dk)
 >
 > ```r
 > set.seed(5)
@@ -605,7 +605,7 @@ Kısacası ilk $h$ gecikmedeki otokorelasyonlar toplu olarak sıfıra yakınsa $
 >
 > </details>
 
-> **Hemen deneyin 7.4c · Gretl'de iki aday, iki kriter** (Gretl menüleri, ~6 dk)
+> **Uygulama 7.4c · Gretl'de iki aday, iki kriter** (Gretl menüleri, ~6 dk)
 >
 > 1. **File → Open data → Sample file…** ile **Gretl** sekmesinden `nile` dosyasını açın (Nil nehri yıllık akışı, 1871–1970).
 > 2. **Model → Univariate time series → ARIMA…** seçin. **Dependent variable**: `nile`; **AR order** 0, **Difference** 1, **MA order** 1; **Include a constant** işaretini kaldırın; **OK**.
@@ -709,7 +709,7 @@ Testin fikri şöyledir: Seriden ortalamasını (trend sürümünde trend çizgi
 
 **Not —** 3.2.5'teki uyarı burada da geçerlidir: "Reddedilemedi", "kanıtlandı" demek değildir. Bu yüzden tek bir teste değil, grafik + ACF + iki testin birlikte verdiği tabloya güvenilmelidir.
 
-> **Hemen deneyin 7.5a · Üç seri, iki test** (R, ~5 dk)
+> **Uygulama 7.5a · Üç seri, iki test** (R, ~5 dk)
 >
 > ```r
 > library(tseries)
@@ -738,7 +738,7 @@ Testin fikri şöyledir: Seriden ortalamasını (trend sürümünde trend çizgi
 >
 > </details>
 
-> **Hemen deneyin 7.5b · Güneş lekeleri: Gretl'de ADF ve KPSS** (Gretl menüleri, ~5 dk)
+> **Uygulama 7.5b · Güneş lekeleri: Gretl'de ADF ve KPSS** (Gretl menüleri, ~5 dk)
 >
 > Gretl'in örnek dosyalarındaki `sunspots`, 1700–2021 arasındaki yıllık ortalama güneş lekesi sayısıdır (322 gözlem; yaklaşık 11 yıllık bir döngüsü vardır).
 >
@@ -785,7 +785,7 @@ Testin fikri şöyledir: Seriden ortalamasını (trend sürümünde trend çizgi
 
 ### 7.6. R Uygulaması: `AirPassengers` ile SARIMA
 
-> **Uygulama dosyası:** [`Codes/R/ch07_sarima_airpassengers.R`](../Codes/R/ch07_sarima_airpassengers.R)
+> **Kod dosyası:** [`Codes/R/ch07_sarima_airpassengers.R`](../Codes/R/ch07_sarima_airpassengers.R)
 >
 > Bu bölümdeki R kodlarının tamamı bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch07_sarima_airpassengers.R` komutuyla çalıştırılabilir.
 
@@ -934,7 +934,7 @@ Bu iki satır, fark sayılarına testlere tek tek bakarak karar vermek yerine `f
 
 İki çıktı da `[1] 1`'dir: Önerilen fark sayısı 1'dir. Böylece $D = 1$ ve $d = 1$ kararını hem testlerle hem de bu fonksiyonlarla doğrulamış olduk.
 
-> **Hemen deneyin 7.6.3 · Kaç fark gerekir?** (R, ~3 dk)
+> **Uygulama 7.6.3 · Kaç fark gerekir?** (R, ~3 dk)
 >
 > ```r
 > library(forecast)
@@ -1072,7 +1072,7 @@ Box.test(residuals(fit), lag = 24, type = "Ljung-Box")   # fitdf unutulursa
 
 *Şekil 7.6 — ARIMA(0,1,1)(0,1,1)[12] modelinin gerçek artıkları: (a) zaman grafiği, (b) ACF ve $`\pm 1.96/\sqrt{n}`$ güven bandı, (c) normal eğriyle karşılaştırılan histogram.*
 
-> **Hemen deneyin 7.6.6 · Kötü bir model teşhisten nasıl kalır?** (R, ~4 dk)
+> **Uygulama 7.6.6 · Kötü bir model teşhisten nasıl kalır?** (R, ~4 dk)
 >
 > Yalnızca fark alan, hiç MA terimi içermeyen bir model kurup artıklarına bakalım:
 >
@@ -1126,7 +1126,7 @@ Gri alanların zamanla genişlemesi dikkat çekicidir: Ne kadar uzağı tahmin e
 
 **Not —** Bu tahminleri gerçek değerlerle karşılaştırıp modelin **başarısını sayısal olarak ölçmek** için veriyi eğitim ve test kısımlarına ayırmamız gerekir. Bunu, hata metrikleriyle birlikte Bölüm 8.3'te yapacağız.
 
-> **Hemen deneyin 7.6 · Aynı akışı `USAccDeaths` ile tekrarlayın** (R, ~10 dk)
+> **Uygulama 7.6 · Aynı akışı `USAccDeaths` ile tekrarlayın** (R, ~10 dk)
 >
 > `USAccDeaths`, ABD'de 1973–1978 arasındaki aylık kaza kaynaklı ölüm sayısıdır (72 gözlem). 7.6.1–7.6.7'deki adımları bu seride sırayla uygulayın: (1) çizip log gerekip gerekmediğine karar verin, (2) fark sayılarını bulup farkı alınmış serinin ACF'sine bakın, (3) modeli kurun, (4) artıkları denetleyin, (5) son yılı (1978) ayırıp tahmin hatasını ölçün.
 >
@@ -1166,7 +1166,7 @@ Gri alanların zamanla genişlemesi dikkat çekicidir: Ne kadar uzağı tahmin e
 
 ### 7.7. Python ile Aynı Analiz
 
-> **Uygulama dosyası:** [`Codes/python/ch07_sarima_airpassengers.py`](../Codes/python/ch07_sarima_airpassengers.py) · [Notebook](../Codes/notebooks/ch07_sarima_airpassengers.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch07_sarima_airpassengers.ipynb)
+> **Kod dosyası:** [`Codes/python/ch07_sarima_airpassengers.py`](../Codes/python/ch07_sarima_airpassengers.py) · [Notebook](../Codes/notebooks/ch07_sarima_airpassengers.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch07_sarima_airpassengers.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Dosya, depo kök dizininde `python Codes/python/ch07_sarima_airpassengers.py` komutuyla ya da VS Code'da hücre hücre çalıştırılabilir. Kurulum yapmadan denemek için Colab bağlantısı kullanılabilir.
 
@@ -1275,9 +1275,9 @@ plt.show()
 
 `plt.subplots(2, 1, ...)` alt alta iki grafik alanı (2 satır, 1 sütun) oluşturur ve bunları `ax1`, `ax2` adlarıyla geri verir; R'daki `par(mfrow = ...)` ile aynı amaca hizmet eder. `plot_acf(data, ax=ax1, lags=40)` ACF'yi ilk alana 40 gecikmeye kadar çizer; `ax=` argümanı grafiğin hangi alana çizileceğini söyler. `plt.tight_layout()` başlıkların ve eksen yazılarının üst üste binmemesi için boşlukları ayarlar.
 
-**Çıktının yorumu:** Orijinal verinin ACF'si çok yavaş azalır ve 12, 24, 36. gecikmelerde tümsekler yapar. Yavaş sönüm trendin (durağan olmamanın), tümsekler mevsimselliğin işaretidir. Durağanlaştırılmış seri (`data_stationary`) aynı fonksiyonlarla çizildiğinde (uygulama dosyasında bu hücre de vardır), 7.6.4'te R'da gördüğümüz gecikme 1 ve 12'deki negatif çubuklar görülür.
+**Çıktının yorumu:** Orijinal verinin ACF'si çok yavaş azalır ve 12, 24, 36. gecikmelerde tümsekler yapar. Yavaş sönüm trendin (durağan olmamanın), tümsekler mevsimselliğin işaretidir. Durağanlaştırılmış seri (`data_stationary`) aynı fonksiyonlarla çizildiğinde (kod dosyasında bu hücre de vardır), 7.6.4'te R'da gördüğümüz gecikme 1 ve 12'deki negatif çubuklar görülür.
 
-> **Hemen deneyin 7.7.2 · R'ın ADF sonucunu Python'da yeniden üretin** (Python, ~3 dk)
+> **Uygulama 7.7.2 · R'ın ADF sonucunu Python'da yeniden üretin** (Python, ~3 dk)
 >
 > R'daki −7.3186 sonucu, `adf.test()`'in varsayılanları olan "sabit + trend, 5 gecikme" ayarlarından gelir. Aynı ayarları Python'da verelim:
 >
@@ -1408,7 +1408,7 @@ ARIMA Modeli RMSE Değeri: 47.87
 
 **Not —** Burada kullandığımız **RMSE** (Root Mean Squared Error) ve diğer hata metrikleri (MAE, MAPE) bir sonraki bölümde, Bölüm 8.2'de formülleri ve yorumlarıyla ayrıntılı olarak tanımlanacaktır. Şimdilik "küçük RMSE = daha iyi tahmin" demek yeterlidir.
 
-> **Hemen deneyin 7.7.5 · ARIMA'yı basit bir rakiple karşılaştırın** (Python, ~5 dk)
+> **Uygulama 7.7.5 · ARIMA'yı basit bir rakiple karşılaştırın** (Python, ~5 dk)
 >
 > Bir modelin RMSE'si tek başına anlamsızdır; onu en basit tahmin yöntemiyle karşılaştırmak gerekir. **Mevsimsel naive** tahmin şunu der: "Gelecek her yıl, eğitimin son yılının aynısı olacak."
 >
@@ -1490,7 +1490,7 @@ Beşinci gün için tahmin $\hat{x}_ {5|4} = 44.21$'dir; altıncı ve yedinci g�
 
 Gerçek uygulamada $\alpha$ ve başlangıç düzeyi elle seçilmez: Yazılım bunları, bir adım ileri tahmin hatalarının karelerinin toplamını en küçük ya da olabilirliği en büyük yapacak biçimde veriden **kestirir** (7.4).
 
-> **Hemen deneyin 7.8.1 · $`\alpha`$'yı değiştirip ağırlıkları izleyin** (R, ~3 dk)
+> **Uygulama 7.8.1 · $`\alpha`$'yı değiştirip ağırlıkları izleyin** (R, ~3 dk)
 >
 > Yukarıdaki tabloyu bir döngüyle yeniden üretelim:
 >
@@ -1630,7 +1630,7 @@ Bu kadar basit bir yöntem, 3003 serilik **M3 tahmin yarışmasında** (Makridak
 
 #### 7.8.6. Uygulama: `AirPassengers` ile ETS, Holt-Winters ve Theta
 
-> **Uygulama dosyası:** [`Codes/R/ch07_sarima_airpassengers.R`](../Codes/R/ch07_sarima_airpassengers.R) (R kodları) ve [`Codes/python/ch07_sarima_airpassengers.py`](../Codes/python/ch07_sarima_airpassengers.py) · [Notebook](../Codes/notebooks/ch07_sarima_airpassengers.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch07_sarima_airpassengers.ipynb) (Python kodları)
+> **Kod dosyası:** [`Codes/R/ch07_sarima_airpassengers.R`](../Codes/R/ch07_sarima_airpassengers.R) (R kodları) ve [`Codes/python/ch07_sarima_airpassengers.py`](../Codes/python/ch07_sarima_airpassengers.py) · [Notebook](../Codes/notebooks/ch07_sarima_airpassengers.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch07_sarima_airpassengers.ipynb) (Python kodları)
 >
 > Bu alt bölümün kodları iki dosyanın sonundaki "7.8" başlıklı kısımlardadır; 7.8.1'deki elle hesap da R dosyasındadır.
 
@@ -1715,7 +1715,7 @@ theta_model = ThetaModel(train_data, period=12).fit()
 pred_theta = theta_model.forecast(h)
 ```
 
-`ExponentialSmoothing` klasik Holt-Winters'tır ve katsayıları bir adım ileri hataların kareler toplamını en küçük yaparak kestirir. `ETSModel` 7.8.4'teki durum uzayı modelidir ve olabilirliği kullanır; otomatik seçim yapmadığı için model harflerini biz veriyoruz: R'ın `ets()` fonksiyonu bu 84 aylık eğitim setinde de ETS(M,Ad,M) seçer. `fit(disp=False)` optimizasyon mesajlarını gizler. `ThetaModel(train_data, period=12)` mevsim uzunluğunu alır, mevsimsellik testini ve arındırmayı kendisi yapar. Uygulama dosyası ayrıca mevsimsel naive tahmini (7.7.5'teki kutu) ve üç metriği hesaplayan küçük bir `metrikler()` fonksiyonu içerir.
+`ExponentialSmoothing` klasik Holt-Winters'tır ve katsayıları bir adım ileri hataların kareler toplamını en küçük yaparak kestirir. `ETSModel` 7.8.4'teki durum uzayı modelidir ve olabilirliği kullanır; otomatik seçim yapmadığı için model harflerini biz veriyoruz: R'ın `ets()` fonksiyonu bu 84 aylık eğitim setinde de ETS(M,Ad,M) seçer. `fit(disp=False)` optimizasyon mesajlarını gizler. `ThetaModel(train_data, period=12)` mevsim uzunluğunu alır, mevsimsellik testini ve arındırmayı kendisi yapar. Kod dosyası ayrıca mevsimsel naive tahmini (7.7.5'teki kutu) ve üç metriği hesaplayan küçük bir `metrikler()` fonksiyonu içerir.
 
 **Sonuçlar.** İlk üç sayı sütunu R'daki 1960 testine, son üçü Python'daki 1956–1960 testine aittir (MAPE yüzde olarak; her sütunun en iyisi kalın):
 
@@ -1746,7 +1746,7 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 - **60 ayda bütün modeller geride kalır.** Yıllık hata tablosunda dört modelin bütün yıllardaki ortalama hatası artıdır. 7.7.5'teki yorumda gördüğümüz gibi yıllık artış, yolcu cinsinden eğitim döneminde ortalama 26 dolayındayken test döneminde 38.4'tür; dört model de artışı yolcu cinsinden sabit (ya da sönümlü) bir eğimle sürdürdüğü için bu hızlanmayı eğitim verisinden göremez.
 - **Tek bir test dönemi küçük bir örneklemdir.** 12 aylık bir testte iki model arasındaki yaklaşık 2 bin yolculuk RMSE farkı şans eseri olabilir. Güvenilir bir karşılaştırma için modeller birden çok test döneminde denenmelidir (Bölüm 16). Genel ders: Hiçbir aile her seride kazanmaz; ETS'yi ve SARIMA'yı birlikte denemek ucuzdur ve çoğu zaman öğreticidir.
 
-> **Hemen deneyin 7.8.6 · Sönümlü mü, sönümsüz mü?** (R, ~4 dk)
+> **Uygulama 7.8.6 · Sönümlü mü, sönümsüz mü?** (R, ~4 dk)
 >
 > `ets()`'i sönümsüz trende zorlayıp aynı test yılında karşılaştıralım (yukarıdaki `egitim`, `test`, `h` ve `fit_ets` tanımlı olmalı):
 >

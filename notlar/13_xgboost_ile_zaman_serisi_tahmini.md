@@ -34,7 +34,7 @@ Yaprak değerinin neden ortalama olduğunu küçük bir örnekle görelim. Bir y
 
 Tek bir ağaç tek başına genellikle zayıf bir tahmincidir: sığ tutulursa veriyi kaba basamaklarla özetler (Şekil 13.1'deki gibi yalnızca dört farklı tahmin üretir), derin tutulursa eğitim verisini ezberler (aşırı öğrenme).
 
-> **Hemen deneyin 13.1.1 · Şekil 13.1'deki ağacı kendiniz kurun ve kurallarını okuyun** (Python, ~4 dk)
+> **Uygulama 13.1.1 · Şekil 13.1'deki ağacı kendiniz kurun ve kurallarını okuyun** (Python, ~4 dk)
 >
 > ```python
 > import pandas as pd
@@ -129,7 +129,7 @@ $M$ ağaç kurulduktan sonra nihai tahmin, tüm ağaçların katkılarının top
 
 Örnekteki A ayı için son formül şöyle işler: $130 + 0.5 \cdot (-30) + 0.5 \cdot (-11.25) = 130 - 15 - 5.625 = 109.375$.
 
-> **Hemen deneyin 13.1.2 · Boosting tablosunu üç turda bilgisayara hesaplatın** (Python, ~5 dk)
+> **Uygulama 13.1.2 · Boosting tablosunu üç turda bilgisayara hesaplatın** (Python, ~5 dk)
 >
 > Yukarıdaki A, B, C tablosunu, her turda artıklara tek soruluk bir ağaç (`max_depth=1`) uydurarak yeniden üretelim ve bir tur daha ekleyelim:
 >
@@ -203,7 +203,7 @@ Burada ilk terim tahmin hatasını (ör. kare hata), ikinci terim ise her ağac�
 
 **Sayısal örnek:** $\gamma = 1$ ve $\lambda = 1$ olsun. Üç yapraklı, yaprak değerleri 2, −1 ve 3 olan bir ağacın cezası $\Omega = 1 \cdot 3 + \frac{1}{2} \cdot 1 \cdot (2^2 + (-1)^2 + 3^2) = 3 + \frac{1}{2} \cdot 14 = 3 + 7 = 10$'dur. İki yapraklı, yaprak değerleri 1 ve −1 olan daha sade bir ağacın cezası ise $2 + \frac{1}{2} \cdot (1 + 1) = 3$'tür. Karmaşık ağaç amaç fonksiyonundaki tahmin hatası terimini sade ağaca göre en az $10 - 3 = 7$ birim daha fazla azaltmıyorsa XGBoost sade ağacı tercih eder.
 
-**Yorum:** $\gamma$ büyüdükçe model yeni bir bölme yapmak için daha fazla hata azalması "talep eder": Bir bölme, kare hata toplamını en az $\gamma$ kadar azaltmıyorsa yapılmaz ve ağaçlar sade kalır. (XGBoost bölmenin kazancını, kayıptaki ½ çarpanı olmadan, yani doğrudan kare hata toplamındaki azalma olarak hesaplar ve $\gamma$'yı bu azalmayla karşılaştırır; bu eşitlik $\lambda = 0$ iken tamdır, $\lambda > 0$ iken yaklaşıktır. Hemen deneyin 13.1.3 bunu sayılarla gösterir.) $\lambda$ büyüdükçe yaprak değerleri sıfıra doğru çekilir ve her ağacın tek başına yapabileceği aşırı düzeltmeler engellenir. Kare hata kaybında XGBoost'un bir yaprağa verdiği değer, *yapraktaki artıkların toplamı / (yapraktaki gözlem sayısı + λ)* formülüyle hesaplanır. Artıkları 10, 20 ve 30 olan bir yaprak için (toplam 60, gözlem sayısı 3): $\lambda = 0$ iken $60 / 3 = 20$ (düz ortalama), $\lambda = 1$ iken $60 / 4 = 15$, $\lambda = 3$ iken $60 / 6 = 10$ olur. İki cezanın ortak amacı, modelin eğitim verisini ezberlemesini (aşırı öğrenme) önlemektir.
+**Yorum:** $\gamma$ büyüdükçe model yeni bir bölme yapmak için daha fazla hata azalması "talep eder": Bir bölme, kare hata toplamını en az $\gamma$ kadar azaltmıyorsa yapılmaz ve ağaçlar sade kalır. (XGBoost bölmenin kazancını, kayıptaki ½ çarpanı olmadan, yani doğrudan kare hata toplamındaki azalma olarak hesaplar ve $\gamma$'yı bu azalmayla karşılaştırır; bu eşitlik $\lambda = 0$ iken tamdır, $\lambda > 0$ iken yaklaşıktır. Uygulama 13.1.3 bunu sayılarla gösterir.) $\lambda$ büyüdükçe yaprak değerleri sıfıra doğru çekilir ve her ağacın tek başına yapabileceği aşırı düzeltmeler engellenir. Kare hata kaybında XGBoost'un bir yaprağa verdiği değer, *yapraktaki artıkların toplamı / (yapraktaki gözlem sayısı + λ)* formülüyle hesaplanır. Artıkları 10, 20 ve 30 olan bir yaprak için (toplam 60, gözlem sayısı 3): $\lambda = 0$ iken $60 / 3 = 20$ (düz ortalama), $\lambda = 1$ iken $60 / 4 = 15$, $\lambda = 3$ iken $60 / 6 = 10$ olur. İki cezanın ortak amacı, modelin eğitim verisini ezberlemesini (aşırı öğrenme) önlemektir.
 
 ```math
 \underbrace{w_j}_{\text{yaprak değeri}} = \frac{\overbrace{\textstyle\sum_{x_i \in R_j} r_i}^{\text{yapraktaki artıkların toplamı}}}{\underbrace{n_j}_{\substack{\text{yapraktaki}\\\text{gözlem sayısı}}} + \underbrace{\lambda}_{\text{L2 cezası}}}
@@ -215,7 +215,7 @@ Burada ilk terim tahmin hatasını (ör. kare hata), ikinci terim ise her ağac�
 
 XGBoost bunlara ek olarak ikinci dereceden türev bilgisini (eğimin yanında eğimin ne kadar hızlı değiştiğini, yani kayıp eğrisinin bükülmesini) kullanan hızlı bir bölme arama algoritması, eksik değerleri kendiliğinden yönetme ve paralel hesaplama gibi mühendislik iyileştirmeleri de sunar. Tablo biçimindeki (yapılandırılmış) verilerde çoğu zaman en iyi sonuç veren yöntemlerden biri olmasının nedeni budur.
 
-> **Hemen deneyin 13.1.3 · λ'nın yaprak değerini küçülttüğünü XGBoost'a doğrulatın** (Python, ~5 dk)
+> **Uygulama 13.1.3 · λ'nın yaprak değerini küçülttüğünü XGBoost'a doğrulatın** (Python, ~5 dk)
 >
 > Notta artıkları 10, 20, 30 olan bir yaprak için "artık toplamı / (gözlem sayısı + λ)" formülünü elle hesapladık. Aynı yaprağı XGBoost'a kurdurup sonucu karşılaştıralım. Hile şu: Özellik sütunu sabit (hep 0) olduğu için ağaç hiçbir bölme yapamaz ve tek bir yaprakta kalır.
 >
@@ -263,7 +263,7 @@ XGBoost bunlara ek olarak ikinci dereceden türev bilgisini (eğimin yanında e�
 
 **Not —** `n_estimators` ile `learning_rate` birbirine bağlıdır: öğrenme oranını yarıya indirirseniz, aynı uyumu yakalamak için yaklaşık iki kat ağaç gerekir. Örneğin $\eta = 0.1$ iken 30 birimlik bir artığı tam öğrenen bir ağaç tahmini yalnızca $0.1 \cdot 30 = 3$ birim düzeltir; $\eta = 0.05$ iken aynı ağaç 1.5 birim düzeltir.
 
-> **Hemen deneyin 13.1.4 · `learning_rate` ile `n_estimators` arasındaki takası görün** (Python, ~6 dk)
+> **Uygulama 13.1.4 · `learning_rate` ile `n_estimators` arasındaki takası görün** (Python, ~6 dk)
 >
 > Sade bir özellik setiyle (12 gecikme + ay) küçük bir deney düzeneği kuralım. İlk on satır veri hazırlığıdır; 13.4'teki kutularda da bu satırları kullanacağız.
 >
@@ -321,7 +321,7 @@ Hareketli standart sapma (standart sapma: Bölüm 2.2), son birkaç ayın ne kad
 
 **Not —** Her özellik yalnızca tahmin anından **önce** bilinen bilgilerle hesaplanmalıdır. Örneğin $t$ anının özelliği olarak $y_t - y_{t-12}$ kullanmak, hedef değeri ($y_t$) özelliğin içine gizlemek anlamına gelir: Ocak 1960 satırında bu özellik $417 - 360 = 57$ olur ve içinde tahmin etmeye çalıştığımız 417 vardır. Model bu durumda eğitimde ve testte olağanüstü başarılı görünür, ama gerçek gelecekte bu bilgi elimizde olmayacağı için çalışmaz. Bu hataya **veri sızıntısı** (data leakage) denir (bkz. 12.1.5). Python kodunda bu yüzden hareketli istatistikler ve yıllık değişim, `shift(1)` ile bir adım kaydırılarak hesaplanmıştır.
 
-> **Hemen deneyin 13.2 · Hareketli standart sapmayı ve yıllık değişimi kontrol edin** (Python, ~4 dk)
+> **Uygulama 13.2 · Hareketli standart sapmayı ve yıllık değişimi kontrol edin** (Python, ~4 dk)
 >
 > Paragraftaki üç sayıyı (7.4, 68 ve sızıntılı 57) pandas ile üretelim:
 >
@@ -363,7 +363,7 @@ $$\min_i y_i \le \hat{y}(x) \le \max_i y_i$$
 
 > **Simge notu:** $`\le`$ *(küçük eşittir)* · $`\min_i y_i`$, $`\max_i y_i`$ *(minimum, maksimum)*: i'yi tüm eğitim gözlemleri üzerinde gezdirerek bulunan en küçük ve en büyük y değeri
 
-Bunu Hemen deneyin 13.1.1'de doğrudan gördük: `lag_1` = 600 için bile tahmin 465.8'de kalır. Gradient boosting topluluğunda bu sınır tam olarak kesin olmasa da (çok sayıda ağacın küçük katkıları toplanır) pratikte geçerlidir: model, eğitimde gördüğü düzeyin belirgin biçimde üstüne çıkamaz.
+Bunu Uygulama 13.1.1'de doğrudan gördük: `lag_1` = 600 için bile tahmin 465.8'de kalır. Gradient boosting topluluğunda bu sınır tam olarak kesin olmasa da (çok sayıda ağacın küçük katkıları toplanır) pratikte geçerlidir: model, eğitimde gördüğü düzeyin belirgin biçimde üstüne çıkamaz.
 
 **Bu neden zaman serilerinde sorun?** Trendli bir seride (AirPassengers gibi) gelecek değerler çoğu zaman geçmişte hiç görülmemiş düzeydedir. Model, girdi olarak "zaman" veya "yıl" bilgisi verilse bile, eğitim aralığının dışındaki bir yıl için en son öğrendiği yaprağı kullanır ve tahmin düz bir tavana takılır. Model trendi "devam ettiremez"; yalnızca eğitimde gördüğü en yüksek düzeyi tekrar eder.
 
@@ -389,7 +389,7 @@ AirPassengers verisinde de bu durumu görürüz: eğitim dönemindeki en yüksek
 
 **Not —** Bu sorun yalnızca XGBoost'a özgü değildir; Random Forest, REPTree gibi tüm ağaç tabanlı yöntemler (13.5'te Weka'da kullanacağımız algoritmalar dahil) aynı sınırlılığa sahiptir. ARIMA ise fark alma işlemini modelin içinde yaptığı için (Bölüm 7), kayma (drift) terimi ya da mevsimsel fark bulunduğunda trendi doğal olarak sürdürebilir.
 
-> **Hemen deneyin 13.3 · Ekstrapolasyon sorununu beş satırda görün** (Python, ~3 dk)
+> **Uygulama 13.3 · Ekstrapolasyon sorununu beş satırda görün** (Python, ~3 dk)
 >
 > Kusursuz düz bir trend (10, 20, ..., 100) üzerinde bir karar ağacı ile doğrusal regresyonu karşılaştıralım:
 >
@@ -425,7 +425,7 @@ AirPassengers verisinde de bu durumu görürüz: eğitim dönemindeki en yüksek
 
 Aşağıdaki kod AirPassengers verisi üzerinde uçtan uca bir XGBoost uygulamasıdır: veri hazırlığı, özellik mühendisliği, eğitim/doğrulama/test ayrımı, erken durdurma ile model eğitimi, değerlendirme, özellik önemi, görselleştirme ve zaman serisi çapraz doğrulaması (fold: Bölüm 16.1). Kodu çalıştırmak için `pip install xgboost` ile paketi kurmanız gerekir.
 
-Programın tamamı (yaklaşık 430 satır) uygulama dosyasındadır; aşağıda yalnızca kilit satırlarını görüyorsunuz.
+Programın tamamı (yaklaşık 430 satır) kod dosyasındadır; aşağıda yalnızca kilit satırlarını görüyorsunuz.
 
 ```python
 # XGBoost ile AirPassengers — kilit satırlar (tam kod: Codes/python/ch13_xgboost.py)
@@ -524,7 +524,7 @@ Ortalama Sonuçlar:
   MAPE: 9.82% ± 1.81%
 ```
 
-> **Uygulama dosyası:** [`Codes/python/ch13_xgboost.py`](../Codes/python/ch13_xgboost.py) · [Notebook](../Codes/notebooks/ch13_xgboost.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch13_xgboost.ipynb)
+> **Kod dosyası:** [`Codes/python/ch13_xgboost.py`](../Codes/python/ch13_xgboost.py) · [Notebook](../Codes/notebooks/ch13_xgboost.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch13_xgboost.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch13_xgboost.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 >
@@ -536,13 +536,13 @@ Ortalama Sonuçlar:
 - **Ekstrapolasyon kontrolü:** Seviye modelinin en büyük tahmini (552), eğitimdeki en büyük değerin (559) bile altında, gerçek zirvenin (622) ise çok altındadır. Bu, 13.3'te anlatılan sınırlılığın ta kendisidir. Ayrıntılı test grafiğine eklenen yatay noktalı çizgi de bu tavanı gösterir.
 - **Özellik önemi:** `feature_importances_`, XGBoost'ta varsayılan olarak her özelliğin kullanıldığı bölmelerde hatayı **ortalama** ne kadar azalttığını (*gain*) gösterir ve bu değerler toplamı 1 olacak biçimde ölçeklenir. (Toplam katkı için `importance_type='total_gain'` seçilebilir.) AirPassengers'ta `lag_12` (geçen yılın aynı ayı) 0.83 ile açık ara en önemli özellik çıkar; onu çok geride `lag_1` (0.09) izler, hareketli ortalamaların ve diğer gecikmelerin payı ise yüzde 2'nin altındadır. Bu, serinin güçlü yıllık mevsimselliğini ve yerel düzeyini modelin kendiliğinden keşfettiğini gösterir. Önemi sıfıra yakın özellikler modelden çıkarılarak daha sade bir model denenebilir.
 - **Çapraz doğrulama:** `TimeSeriesSplit(n_splits=5)`, 119 aylık eğitim verisini her biri 19 aylık beş doğrulama dilimine (fold; Bölüm 16.1) böler; ilk katta model yalnızca 24 ayla, son katta 100 ayla eğitilir. Katlar arasındaki hata farkı (± işaretinden sonraki değer, yani beş katın standart sapması) modelin farklı dönemlerdeki tutarlılığını gösterir: RMSE ortalaması 40.16, katlar arası yayılım 12.88'dir. Çapraz doğrulama yalnızca eğitim verisi üzerinde yapılır; test seti yine dokunulmadan kalır.
-- **Tek adımlı değerlendirme:** Testteki gecikme sütunları 1960'ın gerçek değerleridir; yani her ay, bir önceki ayın gerçekleşen değeri bilinerek tahmin edilir. Bu bir **tek adımlı** tahmindir (12.1.3). 12 ay ilerisini gerçekten tahmin etmek için model kendi tahminlerini girdi olarak kullanmalıdır (özyinelemeli tahmin); iki yol Hemen deneyin 13.4.2b'te karşılaştırılmaktadır.
+- **Tek adımlı değerlendirme:** Testteki gecikme sütunları 1960'ın gerçek değerleridir; yani her ay, bir önceki ayın gerçekleşen değeri bilinerek tahmin edilir. Bu bir **tek adımlı** tahmindir (12.1.3). 12 ay ilerisini gerçekten tahmin etmek için model kendi tahminlerini girdi olarak kullanmalıdır (özyinelemeli tahmin); iki yol Uygulama 13.4.2b'te karşılaştırılmaktadır.
 
 **Not —** Kodun ürettiği sayılar XGBoost sürümüne ve işletim sistemine göre küçük farklılıklar gösterebilir; yorumlarken sayıların kendisinden çok göreli büyüklüklerine (eğitim ile test farkı, seviye modeli ile fark modeli farkı) odaklanın.
 
-> **Hemen deneyin 13.4.1 · Özellik önemi ve tavanı kendi modelinizde kontrol edin** (Python, ~5 dk)
+> **Uygulama 13.4.1 · Özellik önemi ve tavanı kendi modelinizde kontrol edin** (Python, ~5 dk)
 >
-> Hemen deneyin 13.1.4'teki veri hazırlığı satırlarını (`import pandas as pd`'den `y_tr, y_te = ...` satırına kadar) çalıştırın, ardından:
+> Uygulama 13.1.4'teki veri hazırlığı satırlarını (`import pandas as pd`'den `y_tr, y_te = ...` satırına kadar) çalıştırın, ardından:
 >
 > ```python
 > model = xgb.XGBRegressor(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
@@ -632,9 +632,9 @@ Fark modelinin testteki en büyük tahmini: 604
 
 **Not —** Bu örnekte yalnızca hedefi farka dönüştürdük; özellikler (gecikmeler, hareketli ortalamalar) hâlâ seviye cinsindendir. Daha ileri bir uygulamada özellikler de farklar ya da oranlar biçiminde (ör. `lag_1 - lag_2`) tanımlanarak sınır sorunu tamamen ortadan kaldırılabilir.
 
-> **Hemen deneyin 13.4.2 · Aylık fark mı, mevsimsel fark mı?** (Python, ~5 dk)
+> **Uygulama 13.4.2 · Aylık fark mı, mevsimsel fark mı?** (Python, ~5 dk)
 >
-> Hemen deneyin 13.1.4'teki veri hazırlığı satırlarını çalıştırdıktan sonra seviye modeliyle fark modelini yan yana kuralım:
+> Uygulama 13.1.4'teki veri hazırlığı satırlarını çalıştırdıktan sonra seviye modeliyle fark modelini yan yana kuralım:
 >
 > ```python
 > ayar = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
@@ -663,9 +663,9 @@ Fark modelinin testteki en büyük tahmini: 604
 >
 > </details>
 
-> **Hemen deneyin 13.4.2b · 1960'ı özyinelemeli tahmin edin** (Python, ~5 dk)
+> **Uygulama 13.4.2b · 1960'ı özyinelemeli tahmin edin** (Python, ~5 dk)
 >
-> Ana programdaki test, gecikme sütunlarına 1960'ın **gerçek** değerlerini koyar: Her ay, bir önceki ayın gerçekleşen değeri bilinerek tahmin edilir. Bu, **tek adımlı** bir değerlendirmedir (12.1.3). Gerçek bir 12 aylık tahminde ise bu değerler henüz bilinmez; model kendi tahminlerini sonraki ayların gecikmesi olarak kullanmak zorundadır (**özyinelemeli** tahmin). Hemen deneyin 13.1.4'teki veri hazırlığı satırlarını çalıştırdıktan sonra iki yolu karşılaştıralım:
+> Ana programdaki test, gecikme sütunlarına 1960'ın **gerçek** değerlerini koyar: Her ay, bir önceki ayın gerçekleşen değeri bilinerek tahmin edilir. Bu, **tek adımlı** bir değerlendirmedir (12.1.3). Gerçek bir 12 aylık tahminde ise bu değerler henüz bilinmez; model kendi tahminlerini sonraki ayların gecikmesi olarak kullanmak zorundadır (**özyinelemeli** tahmin). Uygulama 13.1.4'teki veri hazırlığı satırlarını çalıştırdıktan sonra iki yolu karşılaştıralım:
 >
 > ```python
 > m = xgb.XGBRegressor(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42).fit(X_tr, y_tr)
@@ -756,7 +756,7 @@ Hazırlık tamamlandıktan sonra asıl dönüşüme geçin: `filters → supervi
 
 **Not —** Filtreyi uyguladıktan sonra `Attributes` listesini mutlaka kontrol edin. `TSLagMaker` gecikmesiz `YolcuGiris` sütununu normalde kendisi siler; yine de bu sütun listede duruyorsa hedefin (Passengers) **birebir kopyasıdır**. Onu işaretleyip listenin altındaki `Remove` düğmesiyle silin; aksi hâlde model cevabı doğrudan girdiden okur, `Correlation coefficient` 1'e çok yakın çıkar ve sonuçlar tamamen yanıltıcı olur (13.2'de anlatılan veri sızıntısı). `Tarih` sütununu da aynı yolla silin: Zaman bilgisi artık `Tarih-remapped` sütunlarında sayı olarak bulunur, ayrıca `SMOreg` gibi bazı algoritmalar tarih tipindeki sütunları kabul etmez ("Cannot handle date attributes!" hatası).
 
-> **Hemen deneyin 13.5.3 · `TSLagMaker`'ın iki ayarıyla oynayın** (Weka Explorer, ~5 dk)
+> **Uygulama 13.5.3 · `TSLagMaker`'ın iki ayarıyla oynayın** (Weka Explorer, ~5 dk)
 >
 > 1. `Preprocess` sekmesinde sağ üstteki `Undo` düğmesine, ekranda yalnızca `Tarih`, `YolcuGiris` ve `Passengers` sütunları kalana kadar basın (her `Undo` son işlemi geri alır).
 > 2. `TSLagMaker` ayarlarını yukarıdaki tablodaki gibi yapın, yalnızca `Maximum lag length` değerini `3` girin. `OK` → `Apply`.
@@ -785,7 +785,7 @@ Hazırlık tamamlandıktan sonra asıl dönüşüme geçin: `filters → supervi
 
 **Not —** 144 satırın %80'i $144 \cdot 0.8 = 115.2$, yuvarlanınca 115 satırdır: Eğitim Ocak 1949 – Temmuz 1958, test ise kalan 29 ay, yani **Ağustos 1958 – Aralık 1960** dönemidir. Eğitimdeki en büyük değer 491 (Temmuz 1958) iken test dönemindeki değerler 622'ye kadar çıkar. Bu yüzden RandomForest, REPTree ve AdditiveRegression gibi ağaç tabanlı yöntemlerin zirveleri düşük tahmin etmesi beklenir (13.3). Aynı deneyi SMOreg ile tekrarlayıp hataları karşılaştırmak öğretici olacaktır.
 
-> **Hemen deneyin 13.5.4 · `Preserve order` işaretini kaldırırsanız ne olur?** (Weka Explorer, ~4 dk)
+> **Uygulama 13.5.4 · `Preserve order` işaretini kaldırırsanız ne olur?** (Weka Explorer, ~4 dk)
 >
 > 1. Yukarıdaki adımlarla `trees → RandomForest` modelini `Percentage split` = 80 ve **`Preserve order for % Split` işaretli** olarak çalıştırın.
 > 2. `More options...` penceresini yeniden açıp `Preserve order for % Split` işaretini **kaldırın**, `OK` → `Start`. Sol alttaki `Result list` bölümünde iki sonuç alt alta durur; üzerlerine tıklayarak çıktılar arasında geçiş yapabilirsiniz.
@@ -831,7 +831,7 @@ Tablo, 13.3'teki sınırlılığı açıkça gösterir: Eğitim aralığının d
 
 Bu değerleri Python ile elde ettiğiniz sonuçlarla (13.4) kıyaslayarak hangi algoritmanın veriniz için daha uygun olduğuna karar verebilirsiniz. Kıyaslamanın adil olması için test döneminin iki ortamda da aynı olmasına dikkat edin: Python'da test yalnızca 1960 yılıdır (12 ay), buradaki %80 ayrımında ise 29 aydır.
 
-> **Hemen deneyin 13.5.5 · "Relative absolute error" neye göre ölçülüyor?** (Weka Explorer, ~5 dk)
+> **Uygulama 13.5.5 · "Relative absolute error" neye göre ölçülüyor?** (Weka Explorer, ~5 dk)
 >
 > 1. `Classify` sekmesinde `Choose` → `rules → ZeroR` seçin. ZeroR hiçbir özelliğe bakmaz; her ay için eğitim verisinin ortalamasını tahmin eder.
 > 2. Aynı ayarlarla (`Percentage split` = 80, `Preserve order for % Split` işaretli, hedef `(Num) Passengers`) `Start`'a basın.
@@ -882,7 +882,7 @@ Burada:
 
 Bu liste, modelin hangi aylarda başarılı, hangi aylarda (ör. yaz zirvelerinde) başarısız olduğunu satır satır incelemenizi sağlar. Ağaç tabanlı bir model kullandığınızda zirve aylarında `error` değerlerinin sistematik olarak negatif (düşük tahmin) çıktığını görürsünüz: Temmuz 1960'ta gerçek değer 622 iken RandomForest'ın tahmini 448.4'tür. Bu denemede RandomForest'ın 29 test tahmininin en büyüğü 457.5'tir, yani eğitimdeki tavanın (491) bile altında kalır.
 
-> **Hemen deneyin 13.5.6 · SMOreg'in tahmin listesini RandomForest'ınkiyle karşılaştırın** (Weka Explorer, ~4 dk)
+> **Uygulama 13.5.6 · SMOreg'in tahmin listesini RandomForest'ınkiyle karşılaştırın** (Weka Explorer, ~4 dk)
 >
 > `Output predictions` = `PlainText` ayarı açıkken (yukarıdaki 1. adım) `Choose` → `functions → SMOreg` seçin ve aynı ayarlarla `Start`'a basın. Listede 24. ve 25. satırlara (Temmuz ve Ağustos 1960) bakın.
 >

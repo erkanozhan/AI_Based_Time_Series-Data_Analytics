@@ -18,11 +18,11 @@ Veriyi hazırlamanın iki yolu vardır; ikisini de bilmenizde fayda var.
 
 CSV yükleme ve tarih türünü belirleme adımları §13.5.2’de verilir. Forecast sekmesine geçmeden önce tarih sütununun adını `Tarih` olarak doğrulayın. Forecast aylık veride `Month` adında bir takvim özelliği ürettiği için sütunun özgün adı `Month` korunursa sütunlar çakışır.
 
-> **Hemen deneyin 14.1.1 · Yükledikten sonra Preprocess panelini okuyun** (Weka Explorer, ~3 dk)
+> **Uygulama 14.1.1 · Yükledikten sonra Preprocess panelini okuyun** (Weka Explorer, ~3 dk)
 >
 > Bölüm 13.5.2'deki adımlarla `AirPassengers.csv` dosyasını `Invoke options dialog` üzerinden (`dateAttributes` = `1`, `dateFormat` = `yyyy-MM`) yükleyin ve tarih sütununun adını `Tarih` yapın. Sonra `Preprocess` sekmesinin sol altındaki `Attributes` listesinde önce `Tarih`'e, sonra `Passengers`'a tıklayıp sağ paneldeki bilgileri okuyun.
 >
-> **Ne göreceksiniz:** `Tarih` için `Type: Date`, `Missing: 0`, `Distinct: 144`, `Unique: 144 (100%)`: her ay bir kez geçer. `Passengers` için `Type: Numeric`, `Distinct: 118`, `Unique: 93 (65%)` ve istatistik tablosunda `Minimum` 104, `Maximum` 622, `Mean` 280.299, `StdDev` 119.966. Bu değerler Gretl'in `summary` çıktısıyla aynıdır (Bölüm 1, Hemen deneyin 1.5; Gretl'de 11.3.1).
+> **Ne göreceksiniz:** `Tarih` için `Type: Date`, `Missing: 0`, `Distinct: 144`, `Unique: 144 (100%)`: her ay bir kez geçer. `Passengers` için `Type: Numeric`, `Distinct: 118`, `Unique: 93 (65%)` ve istatistik tablosunda `Minimum` 104, `Maximum` 622, `Mean` 280.299, `StdDev` 119.966. Bu değerler Gretl'in `summary` çıktısıyla aynıdır (Bölüm 1, Uygulama 1.5; Gretl'de 11.3.1).
 >
 > **Şimdi siz:** (1) 144 aylık veride `Passengers` neden yalnızca 118 farklı (`Distinct`) değer alıyor; `Unique: 93` ne anlama geliyor? (2) Dosyayı bir kez de `Invoke options dialog` kutusunu işaretlemeden açın: `Month` sütununun `Type` satırında ne yazar?
 >
@@ -46,7 +46,7 @@ Dosyayı doğrudan (seçenek penceresi olmadan) yüklediyseniz tarih sütunu nom
    Bu tek satır hem sütunun adını `Tarih` yapar hem de tipini `yyyy-MM` biçimli tarih olarak tanımlar. `@data` altındaki `1949-01,112` gibi satırlara dokunmayın; bu değerler yeni tanımla tarih olarak okunur.
 3. **Yeniden açma:** Dosyayı kaydedip Weka'da `Open file...` ile açın. `Tarih` sütununa tıkladığınızda `Type: Date` yazdığını görmelisiniz.
 
-> **Hemen deneyin 14.1.2 · ARFF dosyasını sıfırdan elle yazın** (Not Defteri ve Weka Explorer, ~4 dk)
+> **Uygulama 14.1.2 · ARFF dosyasını sıfırdan elle yazın** (Not Defteri ve Weka Explorer, ~4 dk)
 >
 > Not Defteri'ne aşağıdaki satırları yazın ve **Farklı Kaydet** ile `satis.arff` adıyla kaydedin (Kayıt türü: **Tüm dosyalar**):
 >
@@ -109,7 +109,7 @@ Gecikme sayısı $p = 12$ iken girdilerin kaçının gerçek, kaçının tahmin 
 
 **Not —** Ağaç tabanlı bir temel öğrenici (ör. `RandomForest`) seçerseniz, Bölüm 13.3'teki ekstrapolasyon sınırlılığı burada da geçerlidir: özyinelemeli tahmin trendi eğitimde görülen düzeyin üzerine taşıyamaz. Bunu 14.3.1'deki alıştırmada ve 14.4'teki çıktıda sayılarla göreceksiniz. Forecast sekmesinin trend ayarlaması (`Lag creation` sekmesindeki zaman indeksi özellikleri: zamanın kendisi, karesi, küpü ve gecikmelerle çarpımı) bu sorunu doğrusal öğrenicilerde (ör. `LinearRegression`, doğrusal çekirdekli `SMOreg`) kısmen çözer; ağaçlarda ise çözmez.
 
-> **Hemen deneyin 14.2.1 · Ufku 12'den 24'e çıkarın: 1961 tahminleri değişir mi?** (Weka Explorer, ~4 dk)
+> **Uygulama 14.2.1 · Ufku 12'den 24'e çıkarın: 1961 tahminleri değişir mi?** (Weka Explorer, ~4 dk)
 >
 > `Forecast` sekmesinde 14.2'deki temel ayarları yapın (`Passengers`, `Tarih`, `Monthly`, `12`, `Perform evaluation`), `Advanced configuration` → `Evaluation` sekmesinde `Evaluate on training` işaretini kaldırıp `Evaluate on held out training` = `0.1` seçin (nedeni 14.2.2'de), `Base learner` varsayılan `LinearRegression` kalsın. **`Start`** deyin ve `=== Future predictions from end of test data ===` bölümünde `1961-01*` ile `1961-07*` değerlerini not edin. Sonra `Number of time units to forecast` kutusunu **`24`** yapıp yeniden `Start` deyin.
 >
@@ -140,7 +140,7 @@ Modelin başarısının nerede ve nasıl ölçüleceği `Advanced configuration`
 
 İsterseniz ölçekten bağımsız karşılaştırma için **Mean absolute percentage error (MAPE)** da işaretleyebilirsiniz.
 
-> **Hemen deneyin 14.2.2 · Eğitim hatası mı, test hatası mı?** (Weka Explorer, ~4 dk)
+> **Uygulama 14.2.2 · Eğitim hatası mı, test hatası mı?** (Weka Explorer, ~4 dk)
 >
 > AirPassengers ve 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`) çalışın, ama bu kez `Evaluation` sekmesinde **hem `Evaluate on training` hem `Evaluate on held out training` (`0.1`)** işaretli olsun. `Start` deyin. Çıktıda iki tablo görünür: `=== Evaluation on training data ===` ve `=== Evaluation on test data ===`. İkisinde de `1-step-ahead` sütunundaki `N` ve `Mean absolute error` değerlerini okuyun.
 >
@@ -164,7 +164,7 @@ Modelin başarısının nerede ve nasıl ölçüleceği `Advanced configuration`
 
 Tahmin algoritmasının seçildiği yerdir. Varsayılan `LinearRegression` basit kalabilir. `Choose` düğmesiyle **`functions → SMOreg`** veya **`trees → RandomForest`** seçebilirsiniz. Gradient boosting denemek isterseniz **`meta → AdditiveRegression`** (Bölüm 13.5.4) da seçilebilir. Seçtiğiniz algoritmanın ayarlarını, algoritma adının yazılı olduğu kutuya tıklayarak değiştirebilirsiniz.
 
-> **Hemen deneyin 14.3.1 · Üç temel öğreniciyi yarıştırın** (Weka Explorer, ~6 dk)
+> **Uygulama 14.3.1 · Üç temel öğreniciyi yarıştırın** (Weka Explorer, ~6 dk)
 >
 > 14.2.1'deki ayarlarla (ufuk `12`, held out `0.1`) çalışın. `Base learner` sekmesinde sırasıyla `LinearRegression` (varsayılan), **`functions → SMOreg`** ve **`trees → RandomForest`** seçin; algoritma ayarlarına dokunmadan her birinde `Start` deyin. Her çalıştırmada üç sayıyı aşağıdaki tabloya yazın: `=== Evaluation on test data ===` tablosunda `Mean absolute error` satırının `1-step-ahead` ve `12-steps-ahead` sütunları ile `1961-07*` tahmini.
 >
@@ -200,7 +200,7 @@ Modelin geçmişe ne kadar bakacağını belirleyen ayardır. Ana ekranda `Perio
 
 Aynı sekmedeki `Include powers of time` (zamanın karesi ve küpü) ve `Included products of time and lagged variables` (zaman × gecikme çarpımları) seçenekleri varsayılan olarak açıktır; bunlar 13.5.3'te gördüğümüz trend sütunlarını üretir.
 
-> **Hemen deneyin 14.3.2 · Gecikme uzunluğu: 6, 12 ya da 24 ay?** (Weka Explorer, ~5 dk)
+> **Uygulama 14.3.2 · Gecikme uzunluğu: 6, 12 ya da 24 ay?** (Weka Explorer, ~5 dk)
 >
 > 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`, held out `0.1`) çalışın. `Lag creation` sekmesinde **`Use custom lag lengths`** kutusunu işaretleyin, `Minimum lag` = `1`, **`Maximum lag` = `6`** yapıp `Start` deyin. Test tablosundaki `Mean absolute error` satırının `1-step-ahead` ve `8-steps-ahead` sütunlarını ve `1961-07*` tahminini not edin.
 >
@@ -218,7 +218,7 @@ Aynı sekmedeki `Include powers of time` (zamanın karesi ve küpü) ve `Include
 
 Ana ekranda `Periodicity: Monthly` seçtiğimiz için Weka ay ve çeyrek özelliklerini zaten otomatik ekler. Bu sekmedeki `Customize` kutusu işaretlenerek özel tatil günleri gibi ek takvim özellikleri tanımlanabilir; bizim örneğimizde müdahale etmenize gerek yoktur.
 
-> **Hemen deneyin 14.3.3 · Takvim özelliklerini kapatın** (Weka Explorer, ~5 dk)
+> **Uygulama 14.3.3 · Takvim özelliklerini kapatın** (Weka Explorer, ~5 dk)
 >
 > Etkiyi açıkça görmek için gecikmeleri kısaltalım: 14.3.2'deki gibi `Use custom lag lengths` işaretli, **`Maximum lag` = `3`** olsun (`LinearRegression`, ufuk `12`, held out `0.1`). Önce takvim özellikleri açıkken (varsayılan) `Start` deyin. Sonra `Periodic attributes` sekmesinde **`Customize`** kutusunu işaretleyin ve açılan listede **hiçbir kutunun** (`Month`, `Quarter` dahil) işaretli olmadığından emin olun; yeniden `Start` deyin. İki çalıştırmada 1 adım MAE'yi ve 1961'in Ocak ve Temmuz tahminlerini karşılaştırın.
 >
@@ -238,7 +238,7 @@ Tahmini etkileyebilecek dış değişkenlerin (döviz kuru, akaryakıt fiyatı v
 
 **Günlük hayattan bir örnek:** Şemsiye satışını o günün yağışıyla açıklayan bir model geçmişte çok iyi çalışabilir; ama yarının satışını tahmin etmek için yarının yağışını bilmeniz gerekir. Hava tahmini yoksa model tahmin üretemez (Weka'nın "no future overlay data" uyarısı, aşağıdaki alıştırma). Varsayımsal bir yağış senaryosu verirseniz tahmin o senaryo kadar iyi olur.
 
-> **Hemen deneyin 14.3.4 · Dış değişken eklemek her zaman işe yarar mı?** (Weka Explorer, ~6 dk)
+> **Uygulama 14.3.4 · Dış değişken eklemek her zaman işe yarar mı?** (Weka Explorer, ~6 dk)
 >
 > Bölüm 10'daki `data/macro.csv` dosyasını 14.1.1'deki gibi `Invoke options dialog` ile açın: `dateAttributes` = `1`, `dateFormat` = **`yyyy-MM-dd`** (bu dosyada tarih sütununun adı `date` olduğu için yeniden adlandırmaya gerek yoktur). `Forecast` sekmesinde:
 >
@@ -271,7 +271,7 @@ Tahmini etkileyebilecek dış değişkenlerin (döviz kuru, akaryakıt fiyatı v
 - **Graph target at steps:** İşaretlerseniz tek bir hedefin birden fazla ufuktaki tahminlerini (ör. `Steps to graph` kutusuna `1,3,12` yazarak 1, 3 ve 12 adım ileri tahminleri) gerçek değerlerle birlikte aynı grafikte görürsünüz. Ufuk uzadıkça tahmin çizgisinin gerçekten nasıl uzaklaştığını görmek için kullanışlıdır (14.6).
 - **Graph future predictions beyond end of series:** Varsayılan olarak işaretlidir; 1961 tahminlerinin grafikte görünmesi için işaretli kalmalıdır.
 
-> **Hemen deneyin 14.3.5 · Aynı ayı 1 ve 12 adım önceden tahmin etmek** (Weka Explorer, ~5 dk)
+> **Uygulama 14.3.5 · Aynı ayı 1 ve 12 adım önceden tahmin etmek** (Weka Explorer, ~5 dk)
 >
 > 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`, held out `0.1`, `Evaluate on training` kapalı) çalışın. `Output` sekmesinde `Output predictions at step` kutusunu işaretleyip `Step to output` değerini **`12`** yapın; sağ panelde **`Graph target at steps`** kutusunu işaretleyip `Steps to graph` kutusuna **`1,12`** yazın. `Start` deyin; metin çıktısında `=== Predictions for test data: Passengers (12-steps ahead) ===` başlığını bulun ve grafik panelindeki test grafiğine bakın.
 >
@@ -315,7 +315,7 @@ Ayarları yaptıktan sonra `Start` düğmesine basın. Sonuçlar sağ taraftaki 
 
 Sizin değerleriniz seçtiğiniz algoritmaya ve ayarlara göre farklı olacaktır; örneğin `LinearRegression` aynı ayarlarla Temmuz 1961 için yaklaşık 680 tahmin eder.
 
-> **Hemen deneyin 14.4 · 1961 tahminlerini eleştirel gözle okuyun** (Weka Explorer, ~3 dk)
+> **Uygulama 14.4 · 1961 tahminlerini eleştirel gözle okuyun** (Weka Explorer, ~3 dk)
 >
 > 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`, held out `0.1`) `Start` deyin. `=== Future predictions from end of test data ===` bölümünde 1961 yılının en büyük ve en küçük tahminini bulun ve 1960'ın gerçek değerleriyle (listede `*` işaretsiz satırlar) karşılaştırın.
 >
@@ -364,7 +364,7 @@ Formülün mantığı basit bir saymadır: $h$ adım ileri tahminle kontrol edil
 
 **Not —** Held out alanına `12` yazıp 12 adım ileri tahmin isterseniz $N_{12} = 12 - 12 + 1 = 1$ olur; 12 aylık ufkun hatası tek bir tahmine dayanır. Uzun ufukların hatasını güvenilir biçimde ölçmek istiyorsanız test için ayırdığınız dönemi ufuktan belirgin biçimde uzun tutmalısınız (ör. 12 aylık ufuk için 24 ay). Birden fazla başlangıç noktasıyla sistematik değerlendirme fikrinin daha genel hâli Bölüm 16'da (TimeSeriesSplit) ele alınacaktır.
 
-> **Hemen deneyin 14.5 · Test dönemini 24 aya çıkarın: N satırını önceden hesaplayın** (Weka Explorer, ~4 dk)
+> **Uygulama 14.5 · Test dönemini 24 aya çıkarın: N satırını önceden hesaplayın** (Weka Explorer, ~4 dk)
 >
 > Önce kâğıt üzerinde: test için $k = 24$ ay ayrılırsa $N_h = k - h + 1$ formülüne göre $N_1$, $N_6$ ve $N_{12}$ kaç olur? Sonra 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`) `Evaluation` sekmesinde `Evaluate on held out training` kutusuna **`24`** yazıp `Start` deyin ve `N` ile `Mean absolute error` satırlarını okuyun.
 >
@@ -422,7 +422,7 @@ Aşağıdaki değerler `RandomForest`, `Monthly` periyot, gecikme 1–12 ve held
 
 **Özetle:** Raporlarınızda yalnızca tek bir genel hata değeri vermek yerine bu tabloya dayanarak *"Modelimiz ilk 3 ay için isabetli tahminler yapıyor, ancak 6. aydan sonra hata payı belirgin biçimde artıyor"* şeklinde ufka bağlı, ayrıntılı bir yorum yapabilirsiniz.
 
-> **Hemen deneyin 14.6 · LinearRegression'ın ufuk tablosunu RandomForest'ınkiyle karşılaştırın** (Weka Explorer, ~4 dk)
+> **Uygulama 14.6 · LinearRegression'ın ufuk tablosunu RandomForest'ınkiyle karşılaştırın** (Weka Explorer, ~4 dk)
 >
 > 14.2.1'deki ayarlarla (`LinearRegression`, ufuk `12`, held out `0.1`) `Start` deyin ve `=== Evaluation on test data ===` tablosundaki `Mean absolute error` satırını baştan sona okuyun. Yukarıdaki `RandomForest` tablosuyla karşılaştırın.
 >
@@ -432,7 +432,7 @@ Aşağıdaki değerler `RandomForest`, `Monthly` periyot, gecikme 1–12 ve held
 >
 > <details><summary>Cevap</summary>
 >
-> Hayır. `N` satırına bakın: 12 adım sütunu yalnızca 3 tahmine dayanır (Ekim–Aralık 1960; 14.3.5'teki üç satır). Aralık 1960'taki tek büyük hata (−47.8) bu ortalamayı tek başına yukarı çeker. Güvenilir bir yorum için test dönemini uzatmak gerekir (Hemen deneyin 14.5).
+> Hayır. `N` satırına bakın: 12 adım sütunu yalnızca 3 tahmine dayanır (Ekim–Aralık 1960; 14.3.5'teki üç satır). Aralık 1960'taki tek büyük hata (−47.8) bu ortalamayı tek başına yukarı çeker. Güvenilir bir yorum için test dönemini uzatmak gerekir (Uygulama 14.5).
 >
 > </details>
 

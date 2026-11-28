@@ -171,7 +171,7 @@ round(metrikler(a, as.numeric(exp(thetaf(log(egitim), h = h)$mean))), 2)
 #>   MAE  RMSE  MAPE
 #> 14.94 21.48  3.24
 
-# ---- Hemen deneyin 7.8.6: sönümlü ve sönümsüz trend ----
+# ---- Uygulama 7.8.6: sönümlü ve sönümsüz trend ----
 fit_nd <- ets(egitim, damped = FALSE)                 # sönümsüz trende zorla
 print(fit_nd)
 #> ETS(M,A,M)   alpha = 0.4415   beta = 4e-04   gamma = 0.4696

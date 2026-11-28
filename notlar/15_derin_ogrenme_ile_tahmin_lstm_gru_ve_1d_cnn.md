@@ -16,7 +16,7 @@ Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve grad
 
 ### 15.1. Ortak Veri Hazırlığı
 
-> **Uygulama dosyası:** [`Codes/python/ch15_derin_ogrenme.py`](../Codes/python/ch15_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch15_derin_ogrenme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch15_derin_ogrenme.ipynb)
+> **Kod dosyası:** [`Codes/python/ch15_derin_ogrenme.py`](../Codes/python/ch15_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch15_derin_ogrenme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch15_derin_ogrenme.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch15_derin_ogrenme.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 >
@@ -145,7 +145,7 @@ Ardından örnekler eğitim ve test olarak ayrılır. `i`. örneğin hedefi seri
 
 Eski sürümlerde sık görülen `range(len(dataset) - look_back - 1)` döngüsü gereksiz yere son gözlemi kaybettiriyordu. Yukarıdaki fonksiyon tüm gözlemleri kullanır.
 
-> **Hemen deneyin 15.1.2 · Pencere boyunu değiştirip şekli tahmin edin** (Python, ~4 dk)
+> **Uygulama 15.1.2 · Pencere boyunu değiştirip şekli tahmin edin** (Python, ~4 dk)
 >
 > `create_dataset` fonksiyonunu 8 gözlemlik küçük bir seride deneyin.
 >
@@ -210,7 +210,7 @@ Sayılar ve sıraları değişmez; değişen yalnızca kabın düzenidir. Sağda
 
 *Şekil 15.1 — Kayan pencereyle oluşturulan 2B tablo (72 × 12), `reshape` ile [örnek × zaman adımı × özellik] biçiminde 3B tensöre dönüşür. Modelin girişine yazılan `Input(shape=(12, 1))` yalnızca son iki boyutu içerir; örnek sayısı yazılmaz.*
 
-> **Hemen deneyin 15.1.3 · Tensörü `reshape` ile kurup içinde gezinin** (Python, ~3 dk)
+> **Uygulama 15.1.3 · Tensörü `reshape` ile kurup içinde gezinin** (Python, ~3 dk)
 >
 > Metindeki iki pencereyi üç boyutlu tensöre çevirin, sonra ikinci bir özellik (yakıt fiyatı) ekleyin.
 >
@@ -342,7 +342,7 @@ Kodun önemli satırları şunlardır:
 
 **Ne anlatıyor?** LSTM'deki dört ağırlık setinin her biri, girdi ve önceki gizli durum için ağırlıklar ile birim başına bir yanlılık içerir; toplam parametre sayısı bir setin dört katıdır. Burada $m$ birim sayısı (bizde 50), $d$ her zaman adımındaki özellik sayısıdır (bizde 1); gizli durum $h_t$ ve girdi $x_t$ ile karışmasın diye bu sayılar için ayrı harfler kullanıyoruz. $m \cdot (m + d) = m \cdot d + m \cdot m$ eşitliğinde ilk terim girdiyi çarpan $W$ tablosunun, ikincisi önceki gizli durumu çarpan $U$ tablosunun eleman sayısıdır.
 
-> **Hemen deneyin 15.2 · Parametre sayısını formülle doğrulayın** (Python, ~4 dk)
+> **Uygulama 15.2 · Parametre sayısını formülle doğrulayın** (Python, ~4 dk)
 >
 > Küçük bir LSTM kurun (eğitmeden) ve `summary()`'deki parametre sayısını formülle karşılaştırın. $m$ birim ve $d$ özellik için LSTM katmanı $4 \cdot [m \cdot (m + d) + m]$ parametre taşır (kodda $m$ yerine `h`, $d$ yerine `x` değişkeni kullanılır).
 >
@@ -479,7 +479,7 @@ Bizim bilgisayarımızda `SEED = 42` ile GRU'nun test RMSE'si **183.64** çıkt�
 
 Tablo ve Şekil 15.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (15.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 16'daki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (15.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar.
 
-> **Hemen deneyin 15.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
+> **Uygulama 15.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
 >
 > Tohum duyarlılığını GPU'suz, kısa bir eğitimle kendiniz görün. Bu kod 15.1'deki değişkenleri (`trainX`, `trainY`, `testX`, `scaler`, `testY_inv`, `look_back`) kullanır; 15.1'in kodunu aynı oturumda (Colab/Jupyter'de önceki hücrelerde) çalıştırdıktan sonra yeni bir hücreye yazın.
 >
@@ -554,7 +554,7 @@ Bu filtre aslında $a_t = x_{t+2} - x_t$ farkını, yani "iki ay sonraki değer 
 
 *Şekil 15.4 — Üç elemanlı bir filtre 1949 yılının 12 ayı üzerinde kayar. Her konumda bir çıktı üretilir, ReLU negatifleri sıfırlar, `MaxPooling1D(pool_size=2)` ise uzunluğu yarıya indirerek her çiftteki en güçlü sinyali tutar.*
 
-> **Hemen deneyin 15.4.1a · Evrişimi elle yapın, Keras'la karşılaştırın** (Python, ~5 dk)
+> **Uygulama 15.4.1a · Evrişimi elle yapın, Keras'la karşılaştırın** (Python, ~5 dk)
 >
 > $[-1, 0, +1]$ filtresini 1949'un 12 ayı üzerinde önce kendiniz gezdirin, sonra aynı ağırlıkları bir Keras `Conv1D` katmanına yerleştirip sonucu karşılaştırın.
 >
@@ -612,7 +612,7 @@ Bizim modelimizdeki sayıları birlikte izleyelim. Girdi 12 aylık penceredir. `
 
 Birden fazla evrişim katmanı üst üste konduğunda ikinci katmandaki bir filtre, ilk katmanın desenlerinin birleşimine bakar. Havuzlamayla birlikte her katman serinin daha uzun bir bölümünü "görür". Buna filtrenin **alıcı alanı (receptive field)** denir. Örneğin ilk katmandaki bir filtre 3 ayı görür. Havuzlamadan sonra ikinci katmandaki 3'lük bir filtre, her biri iki ilk-katman çıktısını özetleyen 3 değere, yani 6 ilk-katman çıktısına bakar; bu 6 çıktının her biri 3 aylık, birbirine bir ay kaydırılmış dilimlerden geldiği için toplamda $6 + 2 = 8$ aylık bir dilimi kapsar.
 
-> **Hemen deneyin 15.4.1b · `padding` ve havuzlama şekli nasıl değiştirir?** (Python, ~3 dk)
+> **Uygulama 15.4.1b · `padding` ve havuzlama şekli nasıl değiştirir?** (Python, ~3 dk)
 >
 > 15.4.2'deki iki evrişim bloğunu (eğitmeden) kurun ve her katmanın çıktı şeklini yazdırın.
 >
@@ -653,7 +653,7 @@ Birden fazla evrişim katmanı üst üste konduğunda ikinci katmandaki bir filt
 
 Aşağıdaki kod 15.1'deki ortak veriyi kullanır. Evrişimli model LSTM'den çok daha fazla parametre taşır (44261; LSTM'de 10451) ve 60 örnekle eğitildiğinde genel deseni öğrenmek yerine eğitim verisini ezberleyebilir. Bunu izlemek için XGBoost'ta olduğu gibi eğitim kümesinin son 12 ayını **doğrulama** kümesi olarak ayırıyor ve **erken durdurma** kullanıyoruz (bkz. 13.4 ve 8.1.1): Doğrulama hatası iyileşmeyi bırakınca eğitim kesilir.
 
-1D-CNN bölümünün tam kodu (yaklaşık 260 satır) uygulama dosyasındadır; aşağıda kilit satırlar yer alıyor. Dosyada katmanlar tek tek, açıklamalı olarak alt alta yazılmıştır.
+1D-CNN bölümünün tam kodu (yaklaşık 260 satır) kod dosyasındadır; aşağıda kilit satırlar yer alıyor. Dosyada katmanlar tek tek, açıklamalı olarak alt alta yazılmıştır.
 
 ```python
 # 1D-CNN — kilit satırlar (tam kod: Codes/python/ch15_derin_ogrenme.py)
@@ -712,7 +712,7 @@ Kilit satırları sırayla açıklayalım:
 - **`fit(..., epochs=300, batch_size=16, validation_data=(X_val, y_val), callbacks=[early_stop])`:** 300 yalnızca bir üst sınırdır; erken durdurma genellikle çok daha önce keser. 60 eğitim örneği 16'lık yığınlara bölündüğünde her epoch'ta 4 güncelleme yapılır (16 + 16 + 16 + 12). `validation_data` doğrulama kümesini, `callbacks` ise her epoch sonunda çağrılacak yardımcıları (burada erken durdurma) verir. `fit` eğitim boyunca kaydedilen kayıpları `history` nesnesinde döndürür; dosyadaki öğrenme eğrileri bu kayıtlardan çizilir.
 - **Son üç satır** test tahminlerini ve gerçek değerleri `inverse_transform` ile yolcu sayısına çevirir ve test RMSE'sini `rmse_cnn` adıyla saklar.
 
-> **Hemen deneyin 15.4.2a · Erken durdurmanın kararını elle izleyin** (Python, ~3 dk)
+> **Uygulama 15.4.2a · Erken durdurmanın kararını elle izleyin** (Python, ~3 dk)
 >
 > Elinizde 12 epoch'luk doğrulama kayıpları olsun. `EarlyStopping`'in sabır (`patience`) kuralını birkaç satırla uygulayın.
 >
@@ -763,7 +763,7 @@ Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmay
 
 İsteğe bağlı yapılandırma döngüsü yalnızca doğrulama hatalarını raporlar. Aşağıdaki test tablosunda önceden belirlenmiş CNN yapılandırması kullanılır. Küçük bir doğrulama diliminde birkaç puanlık fark, mimarinin etkisiyle tohum etkisini ayırmaya yetmez.
 
-> **Hemen deneyin 15.4.2b · 44261 parametreyi saydırın** (Python, ~4 dk)
+> **Uygulama 15.4.2b · 44261 parametreyi saydırın** (Python, ~4 dk)
 >
 > 15.4.2'deki mimariyi eğitmeden kurun ve her katmanın parametre sayısını yazdırın.
 >
@@ -824,7 +824,7 @@ Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmay
 
 İki yaklaşımın odak farkı 15.4'ün girişinde, hız farkı yukarıdaki güçlü yanlar listesinde özetlendi; hız farkını aşağıdaki kutuda kendiniz ölçebilirsiniz.
 
-> **Hemen deneyin 15.4.3 · Sıralı hesap ve paralel hesap: süreyi ölçün** (Python, ~4 dk)
+> **Uygulama 15.4.3 · Sıralı hesap ve paralel hesap: süreyi ölçün** (Python, ~4 dk)
 >
 > Benzer büyüklükte bir LSTM ve bir 1D-CNN'e 2000 rastgele pencere verip tahmin süresini ölçün (eğitim yok).
 >
@@ -855,7 +855,7 @@ Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmay
 >
 > <details><summary>Cevap</summary>
 >
-> Parametre sayıları değişmez (4385 ve 3265): pencere uzunluğu ağırlık sayısını etkilemez (Hemen deneyin 15.2'deki sonuçla aynı). Bizde LSTM yaklaşık 2.7–3.3 sn'ye çıktı (adım sayısıyla birlikte yaklaşık 4 kat), 1D-CNN ise yalnızca 0.3–0.45 sn'ye. Pencere uzadıkça sıralı hesabın dezavantajı büyür.
+> Parametre sayıları değişmez (4385 ve 3265): pencere uzunluğu ağırlık sayısını etkilemez (Uygulama 15.2'deki sonuçla aynı). Bizde LSTM yaklaşık 2.7–3.3 sn'ye çıktı (adım sayısıyla birlikte yaklaşık 4 kat), 1D-CNN ise yalnızca 0.3–0.45 sn'ye. Pencere uzadıkça sıralı hesabın dezavantajı büyür.
 >
 > </details>
 
@@ -875,7 +875,7 @@ tek_adim = sarima.extend(test_data).fittedvalues
 rmse_arima = mean_squared_error(test_data, tek_adim)**0.5
 ```
 
-`extend()` yeni gözlemlerle modeli yeniden kestirmeden filtreyi ilerletir. Ocak 1956 tahmini 1955 sonundaki bilgiyle yapılır. Ocak gerçekleşmesi filtreye girdikten sonra Şubat tahmini üretilir. Uygulama dosyası SARIMA'yı LSTM, GRU, CNN, XGBoost ve iki naive referansla aynı tabloda raporlar. Mevsimsel naive referansı için test ayından 12 ay önceki son erişilebilir gerçekleşme alınır. Birden çok tohumla tekrar ederek sinir ağı satırlarının ne kadar değiştiğini ölçün.
+`extend()` yeni gözlemlerle modeli yeniden kestirmeden filtreyi ilerletir. Ocak 1956 tahmini 1955 sonundaki bilgiyle yapılır. Ocak gerçekleşmesi filtreye girdikten sonra Şubat tahmini üretilir. Kod dosyası SARIMA'yı LSTM, GRU, CNN, XGBoost ve iki naive referansla aynı tabloda raporlar. Mevsimsel naive referansı için test ayından 12 ay önceki son erişilebilir gerçekleşme alınır. Birden çok tohumla tekrar ederek sinir ağı satırlarının ne kadar değiştiğini ölçün.
 
 Uygulamanın bir CPU çalıştırması aşağıdaki sonuçları verdi. Sinir ağı sayıları tohuma ve ortama bağlıdır.
 

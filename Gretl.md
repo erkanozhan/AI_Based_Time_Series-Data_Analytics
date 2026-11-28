@@ -66,7 +66,7 @@ Modelin seçimi normalde farkı alınmış serinin ACF ve PACF grafiklerinden ya
 1. **Model → Univariate time series → ARIMA…** seçilir (Gretl'in eski sürümlerinde alt menünün adı "Time series" idi).
 2. **Dependent variable** olarak `l_g` seçilir; orijinal `g` değil, log serisi kullanılır.
 3. Mevsimsel olmayan kısım: AR ($p$) 0, Difference ($d$) 1, MA ($q$) 1. Mevsimsel kısım: AR ($P$) 0, Difference ($D$) 1, MA ($Q$) 1. Mevsim uzunluğu 12'dir; Gretl bunu verinin frekansından kendisi önerir.
-4. **Include a constant** kutusunun işareti kaldırılır. Bu modelde sabitin neden gereksiz olduğu ve kutu işaretli bırakılınca sonuçların nasıl değiştiği Bölüm 11.3.3'te (Hemen deneyin 11.3.3) gösterilir.
+4. **Include a constant** kutusunun işareti kaldırılır. Bu modelde sabitin neden gereksiz olduğu ve kutu işaretli bırakılınca sonuçların nasıl değiştiği Bölüm 11.3.3'te (Uygulama 11.3.3) gösterilir.
 5. **OK** ile model kestirilir.
 
 Komut karşılığı:
@@ -120,7 +120,7 @@ $$
 \text{artık} = \text{gözlenen değer} - \text{modelin uydurduğu değer}
 $$
 
-Olağan dönemlerde artıklar sıfır çevresinde küçük değerler alır; modelin açıklayamadığı ani olaylarda ise büyür. Veri olarak Gretl'in örnek dosyalarındaki `djclose` kullanılır: Dow Jones endeksinin 1980–1989 arasındaki günlük kapanış değerleri (2528 gözlem; Bölüm 3.2'deki "Hemen deneyin 3.2e" kutusunda da kullanılır).
+Olağan dönemlerde artıklar sıfır çevresinde küçük değerler alır; modelin açıklayamadığı ani olaylarda ise büyür. Veri olarak Gretl'in örnek dosyalarındaki `djclose` kullanılır: Dow Jones endeksinin 1980–1989 arasındaki günlük kapanış değerleri (2528 gözlem; Bölüm 3.2'deki "Uygulama 3.2e" kutusunda da kullanılır).
 
 **1. Getiri serisi:** Fiyat serisi durağan değildir; bu yüzden günlük log getiri kullanılır. **Add → Define new variable** ile `getiri = 100 * diff(log(djclose))` tanımlanır (yüzde olarak günlük log getiri; Bölüm 3, "Kendinizi test edin" 3. soru).
 

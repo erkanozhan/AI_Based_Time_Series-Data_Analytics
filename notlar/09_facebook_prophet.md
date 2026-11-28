@@ -67,7 +67,7 @@ Cezanın ne kadar gevşek olduğunu `changepoint_prior_scale` parametresi ($\tau
 - **Büyük değer** (ör. 0.5): Ceza hafifler, trend daha esnek olur, her kıvrımı izler. Aşırı öğrenme (overfitting) riski artar.
 - **Küçük değer** (ör. 0.01): Ceza ağırlaşır, trend katılaşır, gerçek yön değişimlerini kaçırabilir.
 
-Bu ayarın test hatasına etkisini, Prophet kodunu ve test değerlendirmesini öğrendikten sonra 9.3'ün sonunda (Hemen deneyin 9.3b) deneyeceğiz.
+Bu ayarın test hatasına etkisini, Prophet kodunu ve test değerlendirmesini öğrendikten sonra 9.3'ün sonunda (Uygulama 9.3b) deneyeceğiz.
 
 **Tanım 2 (lojistik büyüme trendi, *logistic growth*):** Bazı seriler sonsuza kadar büyüyemez; bir doygunluk seviyesine yaklaşır (ör. bir ülkedeki internet kullanıcı sayısı nüfusu aşamaz). Böyle bir büyüme önce yavaş başlar, sonra hızlanır, üst sınıra yaklaştıkça yeniden yavaşlar ve durur. Grafiği S harfine benzeyen bu eğri şöyle yazılır:
 
@@ -180,7 +180,7 @@ h(t) = \underbrace{\sum_{i=1}^{L}}_{L\text{ olayı topla}} \underbrace{\kappa_i}
 
 Yani $t$ günü bir tatile denk geliyorsa, o tatilin etkisi $\kappa_i$ tahmine eklenir. Örneğin günlük satış verisinde iki olay tanımlayalım: Ramazan Bayramı ($\kappa_1 = +80$) ve yılbaşı ($\kappa_2 = +120$). Bayram günlerinden birinde $h(t) = 80 \cdot 1 + 120 \cdot 0 = 80$, 31 Aralık'ta $h(t) = 80 \cdot 0 + 120 \cdot 1 = 120$, sıradan bir günde ise $80 \cdot 0 + 120 \cdot 0 = 0$'dır. Tatiller `holidays` parametresiyle bir veri çerçevesi olarak verilir; ülke tatilleri için `m.add_country_holidays(country_name='TR')` kısayolu da vardır. Aylık `AirPassengers` verisinde günlük tatil etkisi anlamlı olmadığından bu bileşeni aşağıdaki uygulamada kullanmıyoruz.
 
-> **Hemen deneyin 9.1.3 · Türkiye tatillerini Prophet'a öğretin** (Python, ~5 dk)
+> **Uygulama 9.1.3 · Türkiye tatillerini Prophet'a öğretin** (Python, ~5 dk)
 >
 > `AirPassengers` aylık olduğu için tatil etkisini yapay bir günlük seriyle görelim: Her gün 200 civarında satış yapan bir dükkân, Ramazan Bayramı günlerinde 80 adet fazla satıyor. Prophet bu +80'i bulabilecek mi?
 >
@@ -259,7 +259,7 @@ Toplamsal modelde yaz artışı seviye ne olursa olsun 60 bin yolcudur. Çarpım
 
 ### 9.2. Python ile Uygulama
 
-> **Uygulama dosyası:** [`Codes/python/ch09_prophet.py`](../Codes/python/ch09_prophet.py) · [Notebook](../Codes/notebooks/ch09_prophet.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch09_prophet.ipynb)
+> **Kod dosyası:** [`Codes/python/ch09_prophet.py`](../Codes/python/ch09_prophet.py) · [Notebook](../Codes/notebooks/ch09_prophet.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch09_prophet.ipynb)
 >
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch09_prophet.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 
@@ -365,9 +365,9 @@ Yorumlarken şunlara dikkat edin:
 - **Bileşen grafiği (Şekil 9.5):** *Trend* paneli, yolcu sayısının 1949'da yaklaşık 107 binden 1960 sonunda yaklaşık 484 bine neredeyse doğrusal arttığını gösterir; eğim 1954 civarında, 9.1.1'de sözünü ettiğimiz değişim noktalarında hafifçe dikleşir. *Yearly* paneli yılın günlerine göre mevsimsel etkiyi gösterir. Ay başlarındaki değerlere bakıldığında Temmuz (yaklaşık +71) ve Ağustos (yaklaşık +69) en yüksek, Kasım (yaklaşık −60) en düşük, Şubat, Aralık ve Ocak da (1960 için yaklaşık −35, −33, −25) ortalamanın altındadır. Bu sıralama, Bölüm 2.5'teki ayrıştırmada elde ettiğimiz mevsimsel katsayılarla tutarlıdır.
 - **Ay aralarındaki kıvrımlar:** Yearly panelindeki eğri ay başları arasında da inip çıkar (ör. Şubat ortasında +50'nin üstüne çıkan bir tepe, Aralık ortasında −90'a inen bir çukur). Bunlar gerçek değildir: Aylık veride yalnızca her ayın 1'inde gözlem vardır ve 10 Fourier çiftiyle ($N = 10$, yani 20 katsayı) kurulan esnek eğri, gözlem olmayan günlerde serbestçe kıvrılabilir. Aylık veride bu panelin yalnızca ay başı değerlerini okuyun. Daha düzgün bir eğri isterseniz `Prophet(yearly_seasonality=5)` gibi bir tam sayı vererek Fourier terimi sayısını azaltabilirsiniz.
 
-**Günlük hayattan bir örnek:** İlk maddedeki %80'lik bant, "%80 eminim" diyen bir arkadaşa benzer: Böyle konuştuğu durumların yaklaşık 10'da 8'inde haklı çıkıyorsa sözüne güvenebilirsiniz. Hemen deneyin 9.3a'daki çarpımsal model "%80 eminim" deyip 1960'ın 12 ayının yalnızca 4'ünde haklı çıkar; yani gereğinden fazla kendinden emindir. Benzetmenin sınırı: 12 ay küçük bir örneklemdir; tek bir yılın sonucu şanstan da etkilenebilir.
+**Günlük hayattan bir örnek:** İlk maddedeki %80'lik bant, "%80 eminim" diyen bir arkadaşa benzer: Böyle konuştuğu durumların yaklaşık 10'da 8'inde haklı çıkıyorsa sözüne güvenebilirsiniz. Uygulama 9.3a'daki çarpımsal model "%80 eminim" deyip 1960'ın 12 ayının yalnızca 4'ünde haklı çıkar; yani gereğinden fazla kendinden emindir. Benzetmenin sınırı: 12 ay küçük bir örneklemdir; tek bir yılın sonucu şanstan da etkilenebilir.
 
-> **Hemen deneyin 9.2.1a · Fourier terimi sayısını azaltınca kıvrımlar kaybolur mu?** (Python, ~4 dk)
+> **Uygulama 9.2.1a · Fourier terimi sayısını azaltınca kıvrımlar kaybolur mu?** (Python, ~4 dk)
 >
 > Yukarıdaki son maddeyi sayılarla sınayalım. Modeli tüm veriyle iki kez kuruyoruz ($N = 10$ ve $N = 5$) ve yıllık bileşeni 1960'ın **her günü** için hesaplıyoruz.
 >
@@ -407,7 +407,7 @@ Yorumlarken şunlara dikkat edin:
 >
 > </details>
 
-> **Hemen deneyin 9.2.1b · Prophet'ı başka bir seride deneyin: Mauna Loa CO₂** (Python, ~5 dk)
+> **Uygulama 9.2.1b · Prophet'ı başka bir seride deneyin: Mauna Loa CO₂** (Python, ~5 dk)
 >
 > statsmodels kütüphanesi, Hawaii'deki Mauna Loa gözlemevinin 1958–2001 arası haftalık atmosferik CO₂ ölçümlerini (ppm, milyonda bir) hazır veri olarak içerir; ek dosya gerekmez. Seriyi aylığa çevirip Prophet'la 2 yıl ileriye tahmin edelim.
 >
@@ -570,7 +570,7 @@ dtype: float64
 
 Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 365 gün geri), ama her turun test dönemi tam bir takvim yılıdır. Son turun MAE'si (21.87), 9.3'teki çarpımsal modelinkiyle aynıdır. Üç yıl birbirinden belirgin biçimde farklıdır: 1958'de 32.58, 1959'da 16.43. Üç yılın ortalaması MAE ≈ 23.6, RMSE ≈ 27.7'dir; yani 1960 sonucu modelin tipik başarısını biraz iyimser gösterir. **Dikkat:** `performance_metrics()` `mape` sütununu yüzde olarak değil **oran** olarak verir: 0.0575, %5.75 demektir (9.3'teki tablo ise yüzdeyle yazılmıştı).
 
-> **Hemen deneyin 9.3a · 1960'ın gerçek değerleri %80'lik bandın içinde mi?** (Python, ~4 dk)
+> **Uygulama 9.3a · 1960'ın gerçek değerleri %80'lik bandın içinde mi?** (Python, ~4 dk)
 >
 > MAE yalnızca nokta tahmini (`yhat`) ölçer. Belirsizlik bandının da dürüst olup olmadığına bakalım: %80'lik bandın 12 test ayının yaklaşık 10'unu içine alması beklenir.
 >
@@ -621,7 +621,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >
 > </details>
 
-> **Hemen deneyin 9.3b · `changepoint_prior_scale` ile trendi esnetin** (Python, ~4 dk)
+> **Uygulama 9.3b · `changepoint_prior_scale` ile trendi esnetin** (Python, ~4 dk)
 >
 > 9.1.1'deki `changepoint_prior_scale` ayarının test hatasına etkisine bakalım. Kod, yukarıdaki değerlendirme kodunun kısaltılmış hâlidir: Modeli 1949–1959 ile eğitip 1960'ı tahmin ediyor, üç farklı esneklik değerini karşılaştırıyoruz. Depo kök dizininden çalıştırın (üç model birkaç saniyede kurulur).
 >
@@ -677,7 +677,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 
 **Ne zaman tercih edilmeli?** Prophet özellikle günlük ya da haftalık iş verilerinde (satış, web trafiği, talep) öne çıkar: Bu serilerde birden çok mevsimsellik, tatil etkileri ve zaman zaman yön değiştiren bir trend bir arada bulunur. Kısa vadeli dinamiklerin baskın olduğu ya da değişkenler arası etkileşimin önemli olduğu durumlarda ARIMA/SARIMA (Bölüm 7), VAR (Bölüm 10) veya makine öğrenmesi yaklaşımları (Bölüm 12–15) daha uygun olabilir. `AirPassengers` örneği bunu somut olarak gösterdi: Bu düzenli aylık seride log dönüşümlü SARIMA, Prophet'tan daha küçük hata verdi. Hangi model seçilirse seçilsin, Bölüm 8'deki gibi basit bir referans modelle (naive) karşılaştırmak unutulmamalıdır.
 
-> **Hemen deneyin 9.4 · Desensiz seride Prophet naive'i yenebilir mi?** (Python, ~4 dk)
+> **Uygulama 9.4 · Desensiz seride Prophet naive'i yenebilir mi?** (Python, ~4 dk)
 >
 > Tablodaki son zayıf yönü görelim: Deterministik trendi ve mevsimi olmayan bir **rastgele yürüyüş** (her gün bir öncekine rastgele bir adım eklenen seri) üretip son 30 günü tahmin ediyoruz.
 >

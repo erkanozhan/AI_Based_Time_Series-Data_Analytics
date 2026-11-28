@@ -47,7 +47,7 @@ Bu bölümde kullanılan menülerin komut karşılıkları aşağıdaki tabloda 
 
 Menü adları sürümden sürüme küçük farklılıklar gösterebilir; tabloda güncel adlar kullanılmıştır (eski sürümlerde ARIMA ve VAR, **Model → Time series** altındadır).
 
-> **Hemen deneyin 11.1 · AirPassengers Gretl'in içinde zaten var** (Gretl menüleri ve konsol, ~3 dk)
+> **Uygulama 11.1 · AirPassengers Gretl'in içinde zaten var** (Gretl menüleri ve konsol, ~3 dk)
 >
 > Gretl'in `bjg` örnek dosyasını açın (menü adımları: Ek B.2). Ana penceredeki değişken listesine ve alttaki durum satırına bakın. Ardından **Tools → Gretl console** ile konsolu açın ve aşağıdaki satırı yazıp Enter'a basın:
 >
@@ -55,7 +55,7 @@ Menü adları sürümden sürüme küçük farklılıklar gösterebilir; tabloda
 > labels          # değişkenlerin açıklamalarını yazar
 > ```
 >
-> **Ne göreceksiniz:** Durum satırı ve değişken listesi Ek B.2'de anlatıldığı gibidir (`const` dışında `g` ve `lg`). `labels` çıktısı `g: international airline passengers` ve `lg: natural logarithm of g` yazar. `bjg`, AirPassengers'ın Gretl ile birlikte gelen kopyasıdır (özet istatistiklerini Hemen deneyin 1.5'te almıştık; ortalama 280.299, en küçük 104, en büyük 622) ve zaman serisi yapısı (aylık, 1949:01'den başlayan) önceden tanımlanmıştır. Bu yüzden 11.2.2'deki adıma gerek kalmaz.
+> **Ne göreceksiniz:** Durum satırı ve değişken listesi Ek B.2'de anlatıldığı gibidir (`const` dışında `g` ve `lg`). `labels` çıktısı `g: international airline passengers` ve `lg: natural logarithm of g` yazar. `bjg`, AirPassengers'ın Gretl ile birlikte gelen kopyasıdır (özet istatistiklerini Uygulama 1.5'te almıştık; ortalama 280.299, en küçük 104, en büyük 622) ve zaman serisi yapısı (aylık, 1949:01'den başlayan) önceden tanımlanmıştır. Bu yüzden 11.2.2'deki adıma gerek kalmaz.
 >
 > **Şimdi siz:** Aynı yoldan (**Sample file…** penceresinin **Gretl** sekmesi) `nile` dosyasını açın (Gretl açık olan veriyi kapatmak isteyip istemediğinizi sorarsa **Yes** deyin). Verinin frekansı, tarih aralığı ve gözlem sayısı nedir? Konsolda `labels` yazarak değişkenin ne ölçtüğünü öğrenin.
 >
@@ -73,7 +73,7 @@ Menü adları sürümden sürüme küçük farklılıklar gösterebilir; tabloda
 
 AirPassengers gibi bir CSV dosyası **File → Open data → User file…** ile açılır (adımlar: Ek B.2); Gretl Excel, Stata, SPSS ve kendi biçimi olan `.gdt` dosyalarını da aynı menüden açabilir. Gretl'in tarihleri kendiliğinden tanıması için iki koşul gerekir: ilk sütunun başlığı boş ya da `obs` veya `date` gibi bir gözlem etiketi adı olmalı ve tarihler `1949-01`, `1949:01`, `1949-01-01` gibi tanınan bir biçimde yazılmalıdır. Bölüm 10'daki `macro.csv` dosyası (`date` başlığı, `2015-01-01` biçimi) bu yüzden doğrudan aylık seri olarak açılır. `AirPassengers.csv`'de ise ilk sütunun başlığı `Month` olduğu için Gretl bu sütunu sıradan bir metin değişkeni sayar ve veriyi tarihsiz (*undated*) bir tablo olarak açar; bu durumda bir sonraki adım gerekir.
 
-> **Hemen deneyin 11.2.1 · Kendi CSV dosyanızı yazın: ilk sütunun başlığı neden önemli?** (Not Defteri ve Gretl menüleri, ~5 dk)
+> **Uygulama 11.2.1 · Kendi CSV dosyanızı yazın: ilk sütunun başlığı neden önemli?** (Not Defteri ve Gretl menüleri, ~5 dk)
 >
 > Not Defteri'ni açın ve aşağıdaki yedi satırı yazın (altı aylık uydurma bir satış verisi):
 >
@@ -105,7 +105,7 @@ Tarihsiz açılan bir veriye zaman yapısı **Data → Dataset structure…** si
 
 Bu aşamadan sonra grafiklerde tarih ekseni doğru görünür, mevsimsel fark gibi işlemler ve ARIMA modelleri ek bir ayar gerektirmeden çalışır. Gretl'de tarihler `yıl:dönem` biçiminde yazılır: `1949:01` 1949'un 1. ayı, çeyreklik veride `2015:3` 2015'in 3. çeyreğidir.
 
-> **Hemen deneyin 11.2.2 · Yanlış frekans seçerseniz ne olur?** (Gretl menüleri, ~3 dk)
+> **Uygulama 11.2.2 · Yanlış frekans seçerseniz ne olur?** (Gretl menüleri, ~3 dk)
 >
 > `data/AirPassengers.csv` dosyasını **File → Open data → User file…** ile açın (tarihsiz açılır). Şimdi bilerek yanlış yapın: **Data → Dataset structure…** sihirbazında **Time series** seçin, **Frequency** olarak *quarterly* (çeyreklik) seçin ve **Starting observation** kutusuna `1949:1` yazın. Onayladıktan sonra ana pencerenin altındaki durum satırında tarih aralığına bakın.
 >
@@ -123,7 +123,7 @@ Bu aşamadan sonra grafiklerde tarih ekseni doğru görünür, mevsimsel fark gi
 
 ### 11.3. Keşifsel Analiz ve Modelleme
 
-**Not —** Bu bölümün anlatımı `data/AirPassengers.csv` dosyasındaki `Passengers` değişkeniyle, "Hemen deneyin" kutuları ise Gretl'in `bjg` örnek dosyasıyla yapılır. İkisi aynı seridir: `Passengers` = bjg'deki `g`; türetilen değişkenler de buna göre adlanır (`l_Passengers` = `l_g`, `d_Passengers` = `d_g`, `sd_Passengers` = `sd_g`).
+**Not —** Bu bölümün anlatımı `data/AirPassengers.csv` dosyasındaki `Passengers` değişkeniyle, "Uygulama" kutuları ise Gretl'in `bjg` örnek dosyasıyla yapılır. İkisi aynı seridir: `Passengers` = bjg'deki `g`; türetilen değişkenler de buna göre adlanır (`l_Passengers` = `l_g`, `d_Passengers` = `d_g`, `sd_Passengers` = `sd_g`).
 
 #### 11.3.1. Grafikler, Özet İstatistikler ve Dönüşümler
 
@@ -131,7 +131,7 @@ Zaman grafiği değişkene sağ tıklayıp **Time series plot** ile çizilir (Ek
 
 `Passengers` değişkeninin grafiğinde AirPassengers'ın bilinen yapısı görülür: artan trend, her yıl tekrarlayan mevsimsellik ve zamanla büyüyen dalgalanmalar (Bölüm 2.5).
 
-> **Hemen deneyin 11.3.1 · Log, fark ve mevsimsel fark: kaç gözlem kaybolur?** (Gretl menüleri, ~4 dk)
+> **Uygulama 11.3.1 · Log, fark ve mevsimsel fark: kaç gözlem kaybolur?** (Gretl menüleri, ~4 dk)
 >
 > 11.1'deki gibi `bjg` örnek dosyasını açın. Değişken listesinde `g`'yi seçin ve sırasıyla **Add → Logs of selected variables**, **Add → First differences of selected variables**, **Add → Seasonal differences of selected variables** seçeneklerine tıklayın (her seferinde `g` seçili olsun). Listeye `l_g`, `d_g` ve `sd_g` eklenir. Sonra **View → Summary statistics** ile özet tabloyu açıp bu üç değişkenin satırlarına bakın.
 >
@@ -156,7 +156,7 @@ Gretl'in güçlü yanlarından biri, regresyonun birkaç tıklamayla kurulabilme
 
 Model penceresinde **Graphs → Residual plot → Against time** ile artıkların zaman grafiği, **Tests → Autocorrelation** ile artıklarda otokorelasyon olup olmadığı incelenir. Zaman serisi regresyonlarında artıklar genellikle güçlü otokorelasyon gösterir; bu, ARIMA gibi dinamik modellere geçme gereğine işaret eder.
 
-> **Hemen deneyin 11.3.2 · Trend ve mevsim kuklaları R-kareyi ne kadar artırır?** (Gretl menüleri, ~5 dk)
+> **Uygulama 11.3.2 · Trend ve mevsim kuklaları R-kareyi ne kadar artırır?** (Gretl menüleri, ~5 dk)
 >
 > `bjg` açıkken **Add → Time trend** (listeye `time` eklenir: 1, 2, 3, …) ve **Add → Periodic dummies** (listeye `dm1` … `dm12` eklenir: `dm1` her Ocak'ta 1, diğer aylarda 0) seçin. Sonra:
 >
@@ -179,7 +179,7 @@ Model kurmadan önce serinin durağanlığını sınamak gerekir (Box-Jenkins ad
 
 ARIMA ve SARIMA'nın teorisi Bölüm 7'de anlatılmıştır. Gretl menüsünden adım adım kurulum (**Model → Univariate time series → ARIMA…**, derecelerin girilmesi, çıktının okunması, artık korelogramı) Ek B.3'te, tahmin ve tahmin aralıkları (**Analysis → Forecasts…**) Ek B.4'te anlatılır; `l_Passengers` için adımlar `l_g` ile aynıdır. Burada yalnızca sabit terim konusuna değiniyoruz: Gretl varsayılan olarak modele bir sabit terim ekler. $d = 1$ ve $D = 1$ olan bir modelde sabit gereksizdir (iki kez fark alınmış seride sabit, giderek hızlanan bir trend anlamına gelir); R'daki `Arima()` ile aynı sonucu almak için **Include a constant** kutusunun işareti kaldırılır (betikte `--nc`, 11.5). Sabitin etkisi aşağıdaki kutuda sayılarla görülür.
 
-> **Hemen deneyin 11.3.3 · Sabit kutusunu işaretleyip kaldırın: AIC ne kadar değişir?** (Gretl menüleri, ~4 dk)
+> **Uygulama 11.3.3 · Sabit kutusunu işaretleyip kaldırın: AIC ne kadar değişir?** (Gretl menüleri, ~4 dk)
 >
 > `bjg` açıkken Ek B.3'teki adımlarla `l_g` için airline modeli, ARIMA(0,1,1)(0,1,1), kurun; ancak **Include a constant** kutusunu bu kez **işaretli bırakın** ve **OK** deyin. Sonra aynı pencereyi açıp kutunun işaretini kaldırarak modeli yeniden kurun.
 >
@@ -213,7 +213,7 @@ ADF testinde $H_0$ "birim kök vardır (seri durağan değildir)", KPSS testinde
 
 Bu testler, ARIMA kurarken ya da daha sonra LSTM/GRU gibi modellere (Bölüm 15) geçmeden önce serinin yapısını anlamak için de yararlıdır.
 
-> **Hemen deneyin 11.4 · Nil nehri: ADF ve KPSS aynı şeyi mi söylüyor?** (Gretl konsolu, ~5 dk)
+> **Uygulama 11.4 · Nil nehri: ADF ve KPSS aynı şeyi mi söylüyor?** (Gretl konsolu, ~5 dk)
 >
 > **File → Open data → Sample file…** → **Gretl** sekmesi → `nile` dosyasını açın (yıllık, 1871–1970). **Tools → Gretl console** açıp şu satırları yazın:
 >
@@ -288,7 +288,7 @@ Komutların ne yaptığı:
 *   `fcast başlangıç bitiş ad --dynamic` tahmin üretir. `--dynamic` her ay için bir önceki ayın gerçek değerini değil **tahminini** kullanır; yani 1960 değerleri modele hiç gösterilmez ve sonuç gerçek bir 12 aylık ileri tahmindir. Sona bir seri adı yazılırsa tahminler sessizce o seriye kaydedilir; ad yazılmazsa tahmin, standart hata ve %95 aralık tablo olarak ekrana basılır.
 *   `dataset addobs 12` veri setinin sonuna 12 boş ay ekler; gelecek tahminlerinin yazılacağı yer böylece açılır.
 
-> **Uygulama dosyası:** [`Codes/gretl/ch11_arima_airpassengers.inp`](../Codes/gretl/ch11_arima_airpassengers.inp)
+> **Kod dosyası:** [`Codes/gretl/ch11_arima_airpassengers.inp`](../Codes/gretl/ch11_arima_airpassengers.inp)
 >
 > Betiğin tamamı bu dosyada. Gretl'de **File → Script files → User file…** ile açıp **Run** (dişli simgesi) düğmesiyle çalıştırabilir ya da depo kök dizininde `gretlcli -b Codes/gretl/ch11_arima_airpassengers.inp` komutunu kullanabilirsiniz. Betik veriyi `data/AirPassengers.csv` yolundan açar (depo kök dizininden çalıştırıldığı varsayılır); Gretl dosyayı bulamazsa `open` satırına dosyanın tam yolunu yazın. Betik nerede çalıştığını `$sysinfo.gui_mode` ile kendisi anlar: Gretl arayüzünde grafikler ayrı pencerelerde açılır; `gretlcli` ile çalıştırıldığında ise ekran penceresi betiği bekletmesin diye altı grafik `Codes/gretl/` klasörüne PNG dosyası olarak yazılır (`ch11_grafik1_yolcu.png` … `ch11_grafik6_tahmin_1961.png`). Bunu her grafikten önceki `string G = EKRAN ? "display" : "...png"` satırı sağlar; `--output="@G"` bu satırdaki metni kullanır.
 
@@ -304,7 +304,7 @@ Komutların ne yaptığı:
 
 **Not —** `exp()` ile geri dönüşün ortalamayı değil medyanı verdiğine ilişkin not için bkz. 7.6.7.
 
-> **Hemen deneyin 11.5 · Kısa bir betikle 24 aylık test: ufuk uzayınca hata** (Gretl betiği, ~5 dk)
+> **Uygulama 11.5 · Kısa bir betikle 24 aylık test: ufuk uzayınca hata** (Gretl betiği, ~5 dk)
 >
 > **File → Script files → New script → gretl script** ile boş bir betik penceresi açın, aşağıdaki satırları yapıştırıp **Run** (dişli simgesi) düğmesine basın. Betik `bjg` örnek dosyasını kullandığı için dosya yolu sorunu çıkmaz.
 >
@@ -339,7 +339,7 @@ VAR modelinin teorisi (tanım, gecikme seçimi, stabilite, Granger nedenselliği
 
 #### 11.6.1. Menü ile VAR
 
-Menüden VAR iki adımda kurulur (menü yolları ve komut karşılıkları 11.1'deki tabloda, uygulaması Hemen deneyin 11.6.1a'dadır):
+Menüden VAR iki adımda kurulur (menü yolları ve komut karşılıkları 11.1'deki tabloda, adımları Uygulama 11.6.1a'dadır):
 
 1.  **Gecikme seçimi (VAR lag selection):** Değişkenler ve en büyük gecikme (ör. 8) girilir. Gretl her gecikme için AIC, BIC ve HQC değerlerini listeler ve her kriterin en iyi değerini yıldızla işaretler (Bölüm 10.4).
 2.  **Modeli kurma (Vector Autoregression):** **Endogenous variables** (içsel değişkenler, yani modelin birbirini açıklayan değişkenleri) listesine değişkenler eklenir (ör. `inflation`, `interest`, `exchange`); bu sıra, Cholesky şoklarına dayalı IRF ve FEVD'de kullanılan sıradır (Bölüm 10.7). **Lag order** kutusuna seçilen gecikme (ör. 2) yazılır, deterministik terimler (sabit, trend, mevsimsel kuklalar) işaretlenir. Çıktıda her denklem için katsayılar ve **F-tests of zero restrictions** tabloları yer alır.
@@ -348,7 +348,7 @@ Sonuç penceresinin menüleri modeli denetlemek ve kullanmak içindir: ters kök
 
 **Granger nedenselliği nerede?** Gretl VAR çıktısında her denklemin altında yer alan **"F-tests of zero restrictions"** bölümündeki "All lags of interest" satırı, enflasyon denkleminde faizin tüm gecikme katsayılarının sıfır olduğu hipotezini sınar. Bu, Bölüm 10.6'daki Granger nedensellik testinin ta kendisidir: p-değeri 0.05'ten küçükse faiz, enflasyonun Granger nedenidir. Bu veride satır `F(2, 111) = 0.18509 [0.8313]` şeklindedir: köşeli parantezdeki 0.8313 p-değeridir ve faiz enflasyonun Granger nedeni değildir. Aynı denklemdeki "All lags of exchange" satırı ise `F(2, 111) = 33.509 [0.0000]` verir.
 
-> **Hemen deneyin 11.6.1a · Gretl'de hazır bir veriyle VAR ve ters kökler** (Gretl menüleri, ~5 dk)
+> **Uygulama 11.6.1a · Gretl'de hazır bir veriyle VAR ve ters kökler** (Gretl menüleri, ~5 dk)
 >
 > Yukarıdaki menü adımlarını önce Gretl'in hazır örnek verisiyle kısa bir denemede uygulayalım.
 >
@@ -388,7 +388,7 @@ Sonuç penceresinin menüleri modeli denetlemek ve kullanmak içindir: ters kök
 >
 > </details>
 
-> **Hemen deneyin 11.6.1b · Değişken sırası değişince IRF ve FEVD değişir mi?** (Gretl menüleri ya da konsol, ~5 dk)
+> **Uygulama 11.6.1b · Değişken sırası değişince IRF ve FEVD değişir mi?** (Gretl menüleri ya da konsol, ~5 dk)
 >
 > Cholesky sıralamasının etkisini (Bölüm 10.7) görelim. `data/macro.csv` dosyasını **File → Open data → User file…** ile açın. **Model → Multivariate time series → Vector Autoregression…** seçin; **Endogenous variables** listesine değişkenleri bu kez `exchange`, `interest`, `inflation` sırasıyla ekleyin, **Lag order** kutusuna 2 yazıp **OK** deyin. Sonuç penceresinde **Analysis → Impulse responses** ve **Analysis → Forecast variance decomposition** tablolarını açın. Konsolda aynı iş:
 >
@@ -462,7 +462,7 @@ eval maxc(abs(eigen($compan)))            # en büyük öz değer modülü
 
 `--test-down=AIC` seçeneği verildiğinde `12` sabit gecikme değil üst sınırdır: Gretl 12 gecikmeden başlayıp gecikme sayısını AIC ile geriye doğru seçer. Bu veride düzey serilerin p-değerleri 0.9158 (enflasyon), 0.1077 (faiz) ve 1 (kur) çıkar; farkı alınmış serilerde 0.0153, 0.0153 ve 1.2e-08'e iner. Gretl gecikmeyi statsmodels'tan farklı seçtiği için düzey enflasyonun p-değeri Bölüm 10.9'daki 0.806'dan farklıdır, ama karar aynıdır: düzey seriler durağan değil, farklar durağan. Son satır VAR(2) için 0.99639 yazar (Şekil 10.2b'deki 0.996); aynı satırı `var 7 ...` sonrasında çalıştırırsanız 1.0244 çıkar ve AIC'nin önerdiği VAR(7)'nin stabil olmadığını görürsünüz (Bölüm 10.9).
 
-> **Hemen deneyin 11.6.2 · Farkı alınmış serilerle VAR: Granger sonuçları değişir mi?** (Gretl betiği, ~5 dk)
+> **Uygulama 11.6.2 · Farkı alınmış serilerle VAR: Granger sonuçları değişir mi?** (Gretl betiği, ~5 dk)
 >
 > Yukarıdaki notu deneyelim. **File → Script files → New script → gretl script** ile yeni bir betik açın, aşağıdakileri yapıştırıp **Run** deyin (Gretl dosyayı bulamazsa `open` satırına `macro.csv`'nin tam yolunu yazın).
 >
@@ -475,13 +475,13 @@ eval maxc(abs(eigen($compan)))            # en büyük öz değer modülü
 > modtest --autocorr                   # Rao F otokorelasyon testi
 > ```
 >
-> **Ne göreceksiniz:** Gecikme tablosunda AIC'nin yıldızı **8**'de, BIC ve HQC'nin yıldızı **1**'dedir; model bu yüzden 1 gecikmeyle kurulur (Hemen deneyin 10.6'daki Python modeliyle aynı). VAR(1) çıktısında `d_inflation` denkleminin altında `All lags of d_interest F(1, 114) = 0.54355 [0.4625]` (faiz → enflasyon yine Granger nedeni değil; düzeyde 0.8313'tü) ve `All lags of d_exchange F(1, 114) = 44.856 [0.0000]` (kur → enflasyon yine çok anlamlı) yazar. Otokorelasyon testinde p-değerleri 1. gecikmede 0.0091, 3. gecikmede 0.0940'tır ve 5. gecikmeden itibaren 0.001'in altına iner: Düzey serilerle kurulan VAR(2)'deki kadar güçlü olmasa da (orada bütün gecikmelerde p < 0.01 idi) artıklarda otokorelasyon kalır. (`var 2` ile kurulursa ilk dört gecikmenin p-değerleri 0.05'in üstüne çıkar.)
+> **Ne göreceksiniz:** Gecikme tablosunda AIC'nin yıldızı **8**'de, BIC ve HQC'nin yıldızı **1**'dedir; model bu yüzden 1 gecikmeyle kurulur (Uygulama 10.6'daki Python modeliyle aynı). VAR(1) çıktısında `d_inflation` denkleminin altında `All lags of d_interest F(1, 114) = 0.54355 [0.4625]` (faiz → enflasyon yine Granger nedeni değil; düzeyde 0.8313'tü) ve `All lags of d_exchange F(1, 114) = 44.856 [0.0000]` (kur → enflasyon yine çok anlamlı) yazar. Otokorelasyon testinde p-değerleri 1. gecikmede 0.0091, 3. gecikmede 0.0940'tır ve 5. gecikmeden itibaren 0.001'in altına iner: Düzey serilerle kurulan VAR(2)'deki kadar güçlü olmasa da (orada bütün gecikmelerde p < 0.01 idi) artıklarda otokorelasyon kalır. (`var 2` ile kurulursa ilk dört gecikmenin p-değerleri 0.05'in üstüne çıkar.)
 >
 > **Şimdi siz:** Aynı çıktıda `d_interest` denkleminde `All lags of d_inflation` satırının p-değeri kaçtır? Düzey modelde enflasyon → faiz p-değeri 0.028'di (anlamlı).
 >
 > <details><summary>Cevap</summary>
 >
-> `All lags of d_inflation F(1, 114) = 0.89048 [0.3473]`: farkı alınmış modelde enflasyon artık faizin Granger nedeni görünmez. Python'da (Hemen deneyin 10.6) gördüğümüz sonucun aynısıdır (orada p = 0.346; küçük fark, statsmodels'ın testi tüm sistem üzerinden kurmasından gelir, bkz. 10.9). Kur → faiz ilişkisi ise farklarla da anlamlı kalır (`All lags of d_exchange F(1, 114) = 7.3216 [0.0079]`).
+> `All lags of d_inflation F(1, 114) = 0.89048 [0.3473]`: farkı alınmış modelde enflasyon artık faizin Granger nedeni görünmez. Python'da (Uygulama 10.6) gördüğümüz sonucun aynısıdır (orada p = 0.346; küçük fark, statsmodels'ın testi tüm sistem üzerinden kurmasından gelir, bkz. 10.9). Kur → faiz ilişkisi ise farklarla da anlamlı kalır (`All lags of d_exchange F(1, 114) = 7.3216 [0.0079]`).
 >
 > </details>
 
@@ -499,7 +499,7 @@ Toparlamak için ders boyunca kullanılan araçları şöyle karşılaştırabil
 
 Gretl bu resmin içinde, özellikle zaman serisi ve ekonometrik modellerin temel mantığını görmek için oldukça işlevsel bir araçtır. Aynı veriyi Gretl, Python ve Weka'da çalıştırmak, hem yöntemleri hem de ortamların farklarını karşılaştırmak için iyi bir alıştırmadır.
 
-> **Hemen deneyin 11.7 · Aynı model iki programda: Gretl ve R** (R ve Gretl, ~4 dk)
+> **Uygulama 11.7 · Aynı model iki programda: Gretl ve R** (R ve Gretl, ~4 dk)
 >
 > 11.3.3'te Gretl'de kurduğunuz sabitsiz airline modelin sonuçlarını hatırlayın: `theta_1 = -0.401823`, `Theta_1 = -0.556937`, `Log-likelihood 244.6965`, `Akaike criterion -483.3930`. Şimdi RStudio konsolunda aynı modeli kurun:
 >

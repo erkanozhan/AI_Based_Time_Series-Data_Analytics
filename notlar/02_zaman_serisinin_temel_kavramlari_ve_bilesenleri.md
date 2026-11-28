@@ -62,7 +62,7 @@ Operatörlerin işe yarayan özelliği, komutları sayılar gibi parantez içind
 
 > **Simge notu:** $`B`$ *(be)*: gecikme (backshift) operatörü, seriyi bir adım geriye kaydırır · $`L`$ *(le, lag)*: aynı operatörün birçok kaynaktaki adı · $`B^h`$ *(be üzeri h)*: B'nin h kez uygulanması, yani h adım geri kaydırma · $`\nabla`$ *(nabla, ters üçgen)*: birinci fark operatörü. Büyük delta $`\Delta`$ ile karıştırılmamalıdır; $`\Delta t`$ yukarıda iki gözlem arasındaki süreyi gösteriyor · $`\nabla_s`$ *(nabla s)*: s adımlık mevsimsel fark operatörü
 
-> **Hemen deneyin 2.1 · Fark operatörünü R'a hesaplatın** (R, ~3 dk)
+> **Uygulama 2.1 · Fark operatörünü R'a hesaplatın** (R, ~3 dk)
 >
 > RStudio'da **Console** paneline yazın:
 >
@@ -148,7 +148,7 @@ Bu tür bir gürültüye "beyaz" denmesinin nedeni bir benzetmedir: Beyaz ışı
 
 > **Uygulamada trend ve döngü genellikle birleştirilir.** Döngünün periyodu değişken olduğu için onu trendden güvenilir biçimde ayırmak zordur. Bu yüzden R'daki `decompose()` ve `stl()` gibi yöntemler seriyi **üç** bileşene ayırır: *trend-döngü* ($`T_t`$, döngüyü de içerir), *mevsimsellik* ($`S_t`$) ve *kalan* ($`R_t`$ ya da $`I_t`$). Bölüm 2.5'teki ve Bölüm 6.2.3'teki `decompose()` çıktılarında bu yüzden gözlenen serinin altında yalnızca üç bileşen görürüz.
 
-> **Hemen deneyin 2.2a · Kendi serinizi bileşenlerden üretin** (R, ~5 dk)
+> **Uygulama 2.2a · Kendi serinizi bileşenlerden üretin** (R, ~5 dk)
 >
 > Ayrıştırmanın tersini yapalım: trend, mevsimsellik ve gürültüyü kendimiz üretip toplayalım. RStudio'da **Console** paneline yazın:
 >
@@ -175,7 +175,7 @@ Bu tür bir gürültüye "beyaz" denmesinin nedeni bir benzetmedir: Beyaz ışı
 >
 > </details>
 
-> **Hemen deneyin 2.2b · Varyansı elle ve fonksiyonla hesaplayın** (R, ~3 dk)
+> **Uygulama 2.2b · Varyansı elle ve fonksiyonla hesaplayın** (R, ~3 dk)
 >
 > Metindeki 2, 4, 6 örneğini R'da adım adım tekrarlayalım:
 >
@@ -222,7 +222,7 @@ Bu iki kavram, ikisi de "iniş çıkış" olduğu için en sık karıştırılan
 
 **Pratik bir test:** Şu soru sorulur: *"Bir sonraki tepenin hangi tarihte olacağı takvime bakarak söylenebilir mi?"* Cevap evetse mevsimselliktir, hayırsa döngüdür.
 
-> **Hemen deneyin 2.3 · Vaşaklar ve sıcaklık: döngü mü, mevsim mi?** (R, ~5 dk)
+> **Uygulama 2.3 · Vaşaklar ve sıcaklık: döngü mü, mevsim mi?** (R, ~5 dk)
 >
 > R ile gelen iki seriyi karşılaştıralım. RStudio'da **Console** paneline yazın:
 >
@@ -306,7 +306,7 @@ Bunun pratik sonucu şudur: Eşit **oranlar**, logaritmada eşit **farklara** d�
 
 Bu nedenle çarpımsal yapıdaki serilerde (örneğin `AirPassengers`) önce `log()` dönüşümü uygulanır, ardından toplamsal yöntemler kullanılır. Bölüm 7'deki SARIMA uygulamasında `log(AirPassengers)` kullanmamızın nedeni budur.
 
-> **Hemen deneyin 2.4 · "Huni"yi sayıyla ölçün** (R, ~4 dk)
+> **Uygulama 2.4 · "Huni"yi sayıyla ölçün** (R, ~4 dk)
 >
 > Bir yılın en yüksek ve en düşük ayı arasındaki fark, o yılın mevsimsel dalgasının boyudur. 1949 ile 1960'ı karşılaştıralım:
 >
@@ -334,7 +334,7 @@ Bu nedenle çarpımsal yapıdaki serilerde (örneğin `AirPassengers`) önce `lo
 
 ### 2.5. Mini Uygulama: `AirPassengers` Serisini Ayrıştırmak
 
-> **Uygulama dosyası:** [`Codes/R/ch02_ayristirma.R`](../Codes/R/ch02_ayristirma.R)
+> **Kod dosyası:** [`Codes/R/ch02_ayristirma.R`](../Codes/R/ch02_ayristirma.R)
 >
 > Bu kısımdaki mini uygulamanın R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch02_ayristirma.R` komutuyla çalıştırılabilir.
 
@@ -393,7 +393,7 @@ Esnek ayrıştırmada Temmuz etkisi 1949'daki 0.190'dan ($e^{0.190} \approx 1.21
 - **seasonal** panelinde her yıl Temmuz–Ağustos'ta zirve, Kasım'da dip olduğunu,
 - **random** panelinde belirgin bir desen kalmadığını, yani ayrıştırmanın yapıyı büyük ölçüde yakaladığını görürüz. `decompose()` grafiğinde trend ve random panellerinin ilk ve son altı ayı, hareketli ortalama nedeniyle boştur.
 
-> **Hemen deneyin 2.5a · Başka bir seriyi ayrıştırın: ABD'de kaza ölümleri** (R, ~4 dk)
+> **Uygulama 2.5a · Başka bir seriyi ayrıştırın: ABD'de kaza ölümleri** (R, ~4 dk)
 >
 > Aynı yöntemi, dalga boyu yıllar içinde büyümeyen bir seriye uygulayalım. RStudio'da **Console** paneline yazın:
 >
@@ -414,7 +414,7 @@ Esnek ayrıştırmada Temmuz etkisi 1949'daki 0.190'dan ($e^{0.190} \approx 1.21
 >
 > </details>
 
-> **Hemen deneyin 2.5b · Aynı ayrıştırma Python'da** (Python, ~5 dk)
+> **Uygulama 2.5b · Aynı ayrıştırma Python'da** (Python, ~5 dk)
 >
 > Python'da `statsmodels` paketindeki `seasonal_decompose()` aynı klasik yöntemi uygular. Depo kök dizininde bir Python dosyası ya da Jupyter hücresi açıp çalıştırın (Colab'da dosya yolu yerine `https://raw.githubusercontent.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/main/data/AirPassengers.csv` yazın):
 >

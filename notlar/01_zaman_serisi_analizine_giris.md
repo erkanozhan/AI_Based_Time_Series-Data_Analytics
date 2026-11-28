@@ -37,7 +37,7 @@ Bu gösterimi bir kez okumayı öğrenmek dersin geri kalanını çok kolaylaşt
 
 Şekil 1.1'deki iki seri, ileride ayrıntılı inceleyeceğimiz kavramların neredeyse hepsini şimdiden gösterir. `AirPassengers` serisinde yolcu sayısı yıllar içinde **artar** (trend), her yaz **zirve** yapar (mevsimsellik, *seasonality*) ve bu yaz tepeleri seviye yükseldikçe **büyür**. Elektrik yükünde ise iki ayrı tekrar eden desen vardır: 24 saatlik günlük döngü ve 7 günlük haftalık döngü. Bu bileşenler Bölüm 2'de sistematik olarak ele alınacaktır.
 
-> **Hemen deneyin 1.1 · İlk zaman serinizi R'da görün** (R, ~3 dk)
+> **Uygulama 1.1 · İlk zaman serinizi R'da görün** (R, ~3 dk)
 >
 > R'ı ilk kez açıyorsanız: RStudio'yu açın, sol alttaki **Console** (konsol) paneline satırları tek tek yazın ve her satırdan sonra `Enter`'a basın. `#` işaretinden sonrasını yazmanız gerekmez; o kısım açıklamadır, R onu okumaz. `AirPassengers` R ile birlikte gelir, hiçbir şey indirmeniz gerekmez. R'ın temel yapıları (atama, vektör, veri çerçevesi, paket) için bkz. [Ek A: R'a Giriş](../R_Giris.md).
 >
@@ -90,7 +90,7 @@ Bu ilişkiye **otokorelasyon** (*autocorrelation*, kendi geçmişiyle korelasyon
 2. **Standart yöntemler olduğu gibi kullanılamaz.** Örneğin makine öğrenmesinde alışık olduğumuz *rastgele* eğitim-test ayrımı, gelecekteki bilgiyi modele sızdırır. Zaman serisinde test verisi her zaman eğitim verisinden **sonra** gelmelidir (Bölüm 8 ve Bölüm 16).
 3. **Zamanın yönü önemlidir.** Model yalnızca geçmişi kullanarak geleceği tahmin etmelidir; tersini değil.
 
-> **Hemen deneyin 1.2 · Seriyi karıştırınca ne kaybolur?** (R, ~4 dk)
+> **Uygulama 1.2 · Seriyi karıştırınca ne kaybolur?** (R, ~4 dk)
 >
 > Şekil 1.2'yi kendiniz üretin. RStudio'da **Console** paneline yazın:
 >
@@ -148,7 +148,7 @@ Tahmin ufku ($h$) büyüdükçe belirsizlik artar. Bu nedenle iyi bir tahmin, te
 
 > **Simge notu:** $`\hat{x}_{T+h}`$ *(x şapka, T artı h)*: T anındaki bilgiyle, h adım sonrası için yapılan tahmin · $`g(\cdot)`$ *(ge)*: geçmiş gözlemleri tahmine dönüştüren model fonksiyonu · $`h`$: tahmin ufku, yani kaç adım ileriye bakıldığı. **Dikkat:** Aynı harf 1.2'de iki gözlem arasındaki gecikmeyi gösteriyordu. İki kullanım da "kaç adım uzaklık" fikrine dayanır: Gecikmede geçmişe, tahmin ufkunda geleceğe doğru sayılır. Ders boyunca $`h`$ her iki anlamda da kullanılır; hangisinin kastedildiği bağlamdan anlaşılır (gecikme: Bölüm 2.1, 6 ve 7.4; tahmin ufku: Bölüm 7.6.7 ve 8)
 
-> **Hemen deneyin 1.3 · Nil Nehri: tanımlama, anomali ve en basit tahmin** (R, ~4 dk)
+> **Uygulama 1.3 · Nil Nehri: tanımlama, anomali ve en basit tahmin** (R, ~4 dk)
 >
 > R ile gelen `Nile` serisi, Nil Nehri'nin 1871–1970 arasındaki yıllık akış miktarıdır (100 gözlem). RStudio'da **Console** paneline yazın:
 >
@@ -188,7 +188,7 @@ Zaman serisi verisi, ölçümün zaman içinde tekrarlandığı her alanda ortay
 | **Mühendislik ve IoT** | Sensör ölçümleri, makine titreşimleri | Arıza ve anomali tespiti, kestirimci bakım |
 | **Ulaştırma** | Yolcu sayıları, trafik yoğunluğu | Kapasite ve sefer planlama |
 
-> **Hemen deneyin 1.4 · Dört alandan dört seri** (R, ~3 dk)
+> **Uygulama 1.4 · Dört alandan dört seri** (R, ~3 dk)
 >
 > R ile gelen veri setlerinden tablodaki alanlara birer örnek çizelim. Her satırdan sonra **Plots** panelinde yeni bir grafik açılır; önceki grafiklere panelin üstündeki sol ok ile dönebilirsiniz.
 >
@@ -226,7 +226,7 @@ Hangi alanda çalışırsak çalışalım, zaman serisi analizi genellikle benze
 5. **Değerlendirme:** Modeli, eğitimde görmediği **son dönem** verisi üzerinde MAE, RMSE, MAPE gibi metriklerle ölçmek. Sonuç yetersizse 3. ya da 4. adıma geri dönülür.
 6. **Tahmin ve raporlama:** Seçilen modelle geleceği tahmin etmek, tahmin aralıklarıyla birlikte yorumlamak ve sunmak.
 
-> **Hemen deneyin 1.5 · İş akışının ilk iki adımı Gretl'de** (Gretl menüleri, ~5 dk)
+> **Uygulama 1.5 · İş akışının ilk iki adımı Gretl'de** (Gretl menüleri, ~5 dk)
 >
 > İş akışının "veri" ve "görselleştirme" adımlarını kod yazmadan, Gretl ile deneyelim (Gretl'i Bölüm 11'de ayrıntılı tanıyacağız; menülerle kısa bir giriş [Ek B: Gretl'e Giriş](../Gretl.md)'dedir). Gretl kendi örnek veri dosyalarıyla gelir; aralarında `AirPassengers`'ın aynısı da vardır.
 >
