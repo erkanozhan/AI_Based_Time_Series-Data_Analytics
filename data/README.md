@@ -9,6 +9,15 @@ Box–Jenkins havayolu serisinin yerel CSV kopyası. Ocak 1949–Aralık 1960 ar
 | Month | Gözlem ayı, YYYY-AA |
 | Passengers | Uluslararası havayolu yolcu sayısı, bin yolcu |
 
+## AirPassengers.arff
+
+`AirPassengers.csv` dosyasının Weka için hazır kopyası (Bölüm 14.1). Aynı 144 ayı içerir; tarih sütunu `Tarih` adıyla ve `yyyy-MM` biçimli `date` tipinde tanımlıdır, böylece Weka'da seçenek penceresi gerekmeden açılır.
+
+| Sütun | Tanım |
+| --- | --- |
+| Tarih | Gözlem ayı, `date yyyy-MM` |
+| Passengers | Uluslararası havayolu yolcu sayısı, bin yolcu |
+
 ## macro.csv
 
 Bölüm 10 ve 11'de kullanılan Ocak 2015–Aralık 2024 tarihli aylık öğretim verisi. Aşağıdaki tanımlar ders notunda kullanılan anlamlardır. Depoda orijinal seri kimlikleri, veri sağlayıcısı, yayın tarihleri, revizyon durumu ve derleme adımları kayıtlı olmadığı için veri kaynağı bağımsız olarak doğrulanamıyor.

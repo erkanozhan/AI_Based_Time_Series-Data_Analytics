@@ -12,6 +12,8 @@ Bu bölümde her iki sorunu da çözen **`Forecast`** sekmesini inceleyeceğiz. 
 
 Veriyi hazırlamanın iki yolu vardır; ikisini de bilmenizde fayda var.
 
+**Hazır dosya:** Dönüştürülmüş veri [`data/AirPassengers.arff`](../data/AirPassengers.arff) dosyasında da vardır. `Preprocess` → `Open file...` ile açıldığında `Tarih` sütunu doğrudan `Date` tipinde gelir ve Forecast sekmesine hemen geçilebilir. Aşağıdaki iki yöntem, kendi verinizi hazırlarken gerekecek adımlardır.
+
 #### 14.1.1. Yöntem A: Dosya Yüklerken Ayarlama (Invoke Options)
 
 CSV yükleme ve tarih türünü belirleme adımları §13.5.2’de verilir. Forecast sekmesine geçmeden önce tarih sütununun adını `Tarih` olarak doğrulayın. Forecast aylık veride `Month` adında bir takvim özelliği ürettiği için sütunun özgün adı `Month` korunursa sütunlar çakışır.
