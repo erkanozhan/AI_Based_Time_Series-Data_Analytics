@@ -2,7 +2,7 @@
 
 ## Ek B. Gretl'e Giriş
 
-Bu ek, derste kullanılan ekonometri yazılımı Gretl'i menüler üzerinden tanıtır ve iki uygulama içerir: `AirPassengers` serisi için SARIMA modeli ve öngörü (B.2–B.4), günlük borsa getirilerinde artıklara dayalı anomali tespiti (B.5). Gretl'in komut dili ve VAR uygulaması Bölüm 11'de ayrıntılı olarak ele alınır. Ekteki bütün veri dosyaları Gretl kurulumuyla birlikte gelir; ayrıca bir şey indirmek gerekmez.
+Bu ek, derste kullanılan ekonometri yazılımı Gretl'i menüler üzerinden tanıtır ve iki uygulama içerir: `AirPassengers` serisi için SARIMA modeli ve öngörü (B.2–B.4), günlük borsa getirilerinde artıklara dayalı anomali tespiti (B.5). Gretl'in komut dili ve VAR uygulaması Bölüm 19'da ayrıntılı olarak ele alınır. Ekteki bütün veri dosyaları Gretl kurulumuyla birlikte gelir; ayrıca bir şey indirmek gerekmez.
 
 ---
 
@@ -13,7 +13,7 @@ Gretl (*GNU Regression, Econometrics and Time-series Library*), ekonometri ve za
 Gretl'in iki kullanım biçimi vardır:
 
 - **Grafik arayüz** (GUI, *graphical user interface*): Veri açma, grafik çizme, model kurma ve öngörü gibi işlemler menülerden yapılır. Kod yazmadan analiz yapmak isteyenler için uygundur.
-- **Komut dili hansl**: Adı, "Hansl's a Neat Scripting Language" ifadesinin özyinelemeli (kendine gönderme yapan) kısaltmasıdır. Menülerden yapılan her işlemin bir komut karşılığı vardır; betikler (`.inp` dosyaları) analizlerin tekrarlanabilir olmasını sağlar (Bölüm 11).
+- **Komut dili hansl**: Adı, "Hansl's a Neat Scripting Language" ifadesinin özyinelemeli (kendine gönderme yapan) kısaltmasıdır. Menülerden yapılan her işlemin bir komut karşılığı vardır; betikler (`.inp` dosyaları) analizlerin tekrarlanabilir olmasını sağlar (Bölüm 19).
 
 Gretl'in eğitimdeki bir avantajı, çıktılarının ders kitaplarındaki gösterime yakın olmasıdır: katsayı tablosu, standart hatalar, p-değerleri ve bilgi kriterleri tek pencerede, açık adlarıyla raporlanır.
 
@@ -36,9 +36,9 @@ Ana pencerede iki değişken görünür: `g` (aylık uluslararası havayolu yolc
 
 1. **File → Open data → User file…** seçilir; dosya türü olarak CSV (ya da "all files") seçilip dosya işaretlenir.
 2. Sütun ayırıcı (virgül, noktalı virgül) genellikle otomatik algılanır; gerekirse elle seçilir. Sütun adlarının doğru okunduğu kontrol edilir (ör. `Month`, `Passengers`).
-3. Veri tarihsiz açılırsa (Gretl'in tarihleri ne zaman kendiliğinden tanıdığı Bölüm 11.2.1'de anlatılır) **Data → Dataset structure…** seçilir. Sihirbazda **Time series** işaretlenir, **Frequency** olarak *monthly* seçilir ve **Starting observation** kutusuna `1949:01` yazılır. Onaydan sonra durum satırında `Monthly: Full range 1949:01 - 1960:12` görünür.
+3. Veri tarihsiz açılırsa (Gretl'in tarihleri ne zaman kendiliğinden tanıdığı Bölüm 19.2.1'de anlatılır) **Data → Dataset structure…** seçilir. Sihirbazda **Time series** işaretlenir, **Frequency** olarak *monthly* seçilir ve **Starting observation** kutusuna `1949:01` yazılır. Onaydan sonra durum satırında `Monthly: Full range 1949:01 - 1960:12` görünür.
 
-Komut karşılığı: `open "data/AirPassengers.csv"` ve `setobs 12 1949:01 --time-series` (Bölüm 11.2.2 ve 11.5).
+Komut karşılığı: `open "data/AirPassengers.csv"` ve `setobs 12 1949:01 --time-series` (Bölüm 19.2.2 ve 19.5).
 
 **Zaman grafiği:** `g` seçilip sağ tıklanır ve **Time series plot** seçilir (ya da **View → Graph specified vars → Time series plot…**). Grafikte Bölüm 2'de tanımlanan üç özellik görülür:
 
@@ -66,7 +66,7 @@ Modelin seçimi normalde farkı alınmış serinin ACF ve PACF grafiklerinden ya
 1. **Model → Univariate time series → ARIMA…** seçilir (Gretl'in eski sürümlerinde alt menünün adı "Time series" idi).
 2. **Dependent variable** olarak `l_g` seçilir; orijinal `g` değil, log serisi kullanılır.
 3. Mevsimsel olmayan kısım: AR ($p$) 0, Difference ($d$) 1, MA ($q$) 1. Mevsimsel kısım: AR ($P$) 0, Difference ($D$) 1, MA ($Q$) 1. Mevsim uzunluğu 12'dir; Gretl bunu verinin frekansından kendisi önerir.
-4. **Include a constant** kutusunun işareti kaldırılır. Bu modelde sabitin neden gereksiz olduğu ve kutu işaretli bırakılınca sonuçların nasıl değiştiği Bölüm 11.3.3'te (Uygulama 11.3.3) gösterilir.
+4. **Include a constant** kutusunun işareti kaldırılır. Bu modelde sabitin neden gereksiz olduğu ve kutu işaretli bırakılınca sonuçların nasıl değiştiği Bölüm 19.3.3'te (Uygulama 19.3.3) gösterilir.
 5. **OK** ile model kestirilir.
 
 Komut karşılığı:
@@ -84,7 +84,7 @@ arima 0 1 1 ; 0 1 1 ; l_g --nc    # (p d q) ; (P D Q) ; bağımlı değişken; -
 | `theta_1` ($\theta_1$) | −0.4018 | 0.0896 | 7.38e-06 |
 | `Theta_1` ($\Theta_1$) | −0.5569 | 0.0731 | 2.57e-14 |
 
-İki MA katsayısı da %1 düzeyinde anlamlıdır (`***`). Pencerenin alt kısmında log olabilirlik 244.6965, Akaike ölçütü (AIC) −483.3930, Schwarz ölçütü (BIC) −474.7674 ve Hannan-Quinn ölçütü (HQ) −479.8880'dir. Bu değerler R'ın `auto.arima()` sonucuyla aynıdır (Bölüm 7.6.5). Bilgi kriterleri yalnızca aynı veri ve aynı fark sayılarıyla kurulmuş modelleri karşılaştırmak için kullanılır; küçük değer daha iyi uyumu gösterir (Bölüm 7.4). Model penceresinde **Graphs → Residual correlogram** artıkların ACF/PACF grafiklerini verir (artıklara uygulanan testler: Bölüm 11.4).
+İki MA katsayısı da %1 düzeyinde anlamlıdır (`***`). Pencerenin alt kısmında log olabilirlik 244.6965, Akaike ölçütü (AIC) −483.3930, Schwarz ölçütü (BIC) −474.7674 ve Hannan-Quinn ölçütü (HQ) −479.8880'dir. Bu değerler R'ın `auto.arima()` sonucuyla aynıdır (Bölüm 7.6.5). Bilgi kriterleri yalnızca aynı veri ve aynı fark sayılarıyla kurulmuş modelleri karşılaştırmak için kullanılır; küçük değer daha iyi uyumu gösterir (Bölüm 7.4). Model penceresinde **Graphs → Residual correlogram** artıkların ACF/PACF grafiklerini verir (artıklara uygulanan testler: Bölüm 19.4).
 
 ---
 
@@ -104,7 +104,7 @@ dataset addobs 12
 fcast 1961:01 1961:12 --plot=display
 ```
 
-Log ölçekte Ocak 1961 öngörüsü 6.11019, %95 aralığı 6.03822–6.18215'tir. Geri çevrildiğinde nokta öngörüsü $e^{6.11019} \approx 450.4$, aralık yaklaşık 419.1–484.0 bin yolcudur; Bölüm 7.6.7'deki R sonucuyla ve Bölüm 11.5'teki betiğin `pass_f` değerleriyle aynıdır. Temmuz 1961 öngörüsü $e^{6.50729} \approx 670.0$ bin yolcudur. Log ölçekteki öngörüler 6.05 ile 6.51 arasında değişir.
+Log ölçekte Ocak 1961 öngörüsü 6.11019, %95 aralığı 6.03822–6.18215'tir. Geri çevrildiğinde nokta öngörüsü $e^{6.11019} \approx 450.4$, aralık yaklaşık 419.1–484.0 bin yolcudur; Bölüm 7.6.7'deki R sonucuyla ve Bölüm 19.5'teki betiğin `pass_f` değerleriyle aynıdır. Temmuz 1961 öngörüsü $e^{6.50729} \approx 670.0$ bin yolcudur. Log ölçekteki öngörüler 6.05 ile 6.51 arasında değişir.
 
 Grafikte ortadaki çizgi nokta öngörüleridir ve geçmiş yıllardaki mevsimsel deseni sürdürür. Gölgeli bant ufuk uzadıkça genişler: Aralık 1961 için %95 aralığı yaklaşık 406.7–560.0 bin yolcudur. Bu görünüme literatürde **yelpaze grafiği** (*fan chart*) denir. Bant, "gerçek değerin %95 olasılıkla bu sınırlar arasında kalması beklenir" biçiminde okunur.
 
@@ -149,6 +149,8 @@ print getiri u --byobs
 
 **Yorum:** Artıklar normal dağılsaydı 2526 günde ortalama yaklaşık $2526 \times 0.0027 \approx 6.8$ gün eşiği aşardı; işaretlenen 24 gün bunun üç katından fazladır. Bu, finansal getirilerin normal dağılıma göre daha kalın kuyruklu olduğunu, yani büyük hareketlerin normal dağılımın öngördüğünden sık görüldüğünü gösterir. Üç sigma kuralı bu yüzden kesin bir anomali tanımı değil, incelenecek günleri seçen kaba bir süzgeçtir. İşaretlenen günlerin gerçekten olağan dışı olup olmadığına, o günlere ait bilgiyle (haberler, piyasa olayları) karar verilir.
 
+Dayanıklı z-skoru, mevsimsel profil, tahmin aralığı ve Isolation Forest gibi daha gelişmiş yöntemler ile bir dedektörün precision, recall ve F1 ile değerlendirilmesi Bölüm 10'da ağ trafiği ve makine sensörü verileri üzerinde anlatılır.
+
 ---
 
 ### B.6. Özet Tablo
@@ -164,7 +166,7 @@ print getiri u --byobs
 | Artık kaydetme | Save → Residuals | `series u = $uhat` | Artık analizi |
 | Yeni değişken | Add → Define new variable | `series x = ...` | Dönüşüm, kukla değişken |
 
-Durağanlık ve artık testlerinin (korelogram, ADF, KPSS, otokorelasyon, normallik) menü yolları ve komutları Bölüm 11.4'teki tabloda; kendi dosyasını açma, zaman serisi yapısı, fark alma, trend ve kukla değişkenler, OLS ve VAR menüleri ise Bölüm 11.1'deki tabloda toplanmıştır.
+Durağanlık ve artık testlerinin (korelogram, ADF, KPSS, otokorelasyon, normallik) menü yolları ve komutları Bölüm 19.4'teki tabloda; kendi dosyasını açma, zaman serisi yapısı, fark alma, trend ve kukla değişkenler, OLS ve VAR menüleri ise Bölüm 19.1'deki tabloda toplanmıştır.
 
 Son olarak model seçiminde **tutumluluk ilkesi** (*principle of parsimony*) hatırlanmalıdır: Veriyi yeterince iyi açıklayan modeller arasında en az parametreli olan tercih edilir (Bölüm 7.4'teki AIC karşılaştırması).
 

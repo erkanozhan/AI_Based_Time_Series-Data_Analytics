@@ -41,7 +41,7 @@ Rastgele bölmede, örneğin Mart 1958 test setindeyse, Şubat 1958 ve Nisan 195
 Gelecekten geçmişe bilgi taşınmasına **veri sızıntısı** (data leakage) denir. Zaman serisinde sızıntının yaygın kaynakları şunlardır:
 
 - **Rastgele bölme:** Yukarıda anlattığımız durum.
-- **Tüm veriyle ön işleme:** Ölçekleme (ör. `MinMaxScaler`), normalleştirme ya da eksik değer doldurma için gereken istatistikleri (min, max, ortalama) tüm seriden hesaplamak. Bu istatistikler **yalnızca eğitim setinden** hesaplanmalı, sonra test setine aynen uygulanmalıdır (ölçeklemenin ayrıntısı 12.1.4'te).
+- **Tüm veriyle ön işleme:** Ölçekleme (ör. `MinMaxScaler`), normalleştirme ya da eksik değer doldurma için gereken istatistikleri (min, max, ortalama) tüm seriden hesaplamak. Bu istatistikler **yalnızca eğitim setinden** hesaplanmalı, sonra test setine aynen uygulanmalıdır (ölçeklemenin ayrıntısı 11.1.4'te).
 - **Geleceğe bakan özellikler:** Örneğin merkezî hareketli ortalama gibi, $t$ anının değerini hesaplarken $t+1$, $t+2$ gözlemlerini kullanan özellikler.
 - **Test setine bakarak model seçmek:** Test hatasına bakıp parametreleri tekrar tekrar ayarlamak, test setini gizlice eğitime katmak demektir. Model seçimi için eğitim setinin sonundan ayrı bir **doğrulama seti** (validation set) ayırmak daha doğrudur.
 
@@ -51,7 +51,7 @@ Gelecekten geçmişe bilgi taşınmasına **veri sızıntısı** (data leakage) 
 
 **Günlük hayattan bir örnek:** Navigasyon uygulaması aracın 5 dakika sonra nerede olacağını neredeyse tam bilir, ama 3 saatlik yolculuğun varış saatinde yanılma payı büyüktür. 12 aylık ve 60 aylık testlerin hatasını kıyaslamak da 5 dakikalık ve 3 saatlik tahmini kıyaslamaya benzer; bunu 8.4.2'de sayılarla göreceğiz.
 
-**Not —** Tek bir eğitim-test ayrımı, sonucun seçilen kesim noktasına bağlı olmasına yol açar. Daha sağlam bir değerlendirme için kesim noktası zaman içinde ileri kaydırılarak birden çok kez eğitim-test yapılır. Zaman serisine uygun bu çapraz doğrulama yöntemini (`TimeSeriesSplit`) Bölüm 16'da ayrıntılı olarak ele alacağız.
+**Not —** Tek bir eğitim-test ayrımı, sonucun seçilen kesim noktasına bağlı olmasına yol açar. Daha sağlam bir değerlendirme için kesim noktası zaman içinde ileri kaydırılarak birden çok kez eğitim-test yapılır. Zaman serisine uygun bu çapraz doğrulama yöntemini (`TimeSeriesSplit`) Bölüm 15'te ayrıntılı olarak ele alacağız.
 
 **Günlük hayattan bir örnek:** Bir okçuyu tek bir atış serisine bakarak değerlendirmek yanıltır; o gün rüzgâr tesadüfen arkadan esmiş olabilir. Farklı günlerdeki serilerin ortalaması gerçek ustalığı gösterir. Kesim noktasını kaydırarak birden çok test yapmak da modeli "farklı günlerde" sınamaktır. Benzetmenin sınırı: Kaydırılan pencerelerin test dönemleri ardışıktır ve birbirinden bağımsız değildir.
 
@@ -583,7 +583,7 @@ SARIMA'nın hatası, mevsimsel naive yönteminkinin yaklaşık dörtte biri ile 
 
 **Not —** `forecast` paketindeki `accuracy(fc_test, test)` fonksiyonu tüm bu metrikleri (ME, RMSE, MAE, MPE, MAPE, MASE, ACF1; test satırında ayrıca Theil's U) hem eğitim hem test seti için tek seferde verir. Bu bölümde tanımlamadıklarımızdan MPE (*mean percentage error*) yüzde hataların işaretli ortalaması, ACF1 hataların 1. gecikmedeki otokorelasyonu, Theil's U ise modelin hatasını tek adımlı naive tahminin hatasına oranlayan bir ölçüdür (1'den küçükse model naive'den iyidir). Ancak burada modeli log ölçekte kurduğumuz için `accuracy()` sonuçları da **log ölçekte** olur (örneğin test seti MASE'si 0.23 çıkar, yukarıdaki 0.44 değil); orijinal yolcu birimindeki hatayı görmek için yukarıdaki gibi `exp()` ile geri dönüp elle hesaplamak daha anlaşılırdır.
 
-**Not —** Bu metriklerin hepsi nokta tahminini ölçer. Tahmin aralıklarının güvenilirliği, gerçek değerlerin aralığa düşme oranıyla ayrıca kontrol edilir (Bölüm 17.8). Bu örnekte kontrol tek satırdır: `sum(actual >= exp(fc_test$lower[, 2]) & actual <= exp(fc_test$upper[, 2]))` sonucu 11'dir, yani 1960'ın 12 ayından 11'i %95 aralığının içindedir; `[, 1]` ile %80 aralığı için de sonuç 11'dir. Aralığın dışında kalan tek ay, en büyük hatanın görüldüğü Mart'tır: Gerçek değer 419, %95 aralığı ise yaklaşık 423.2–514.3'tür. %95'lik bir aralıkta 12 aydan birinin dışarıda kalması olağandır; %80 aralığında ise ortalamada $12 \times 0.2 = 2.4$ ayın dışarıda kalması beklenir; burada yalnızca 1 ay dışarıda kaldığı için bu yılki aralık biraz temkinli (geniş) çıkmıştır. 12 ay küçük bir örneklemdir; bu farkı tek başına bir kusur saymamak gerekir.
+**Not —** Bu metriklerin hepsi nokta tahminini ölçer. Tahmin aralıklarının güvenilirliği, gerçek değerlerin aralığa düşme oranıyla ayrıca kontrol edilir (Bölüm 16.8). Bu örnekte kontrol tek satırdır: `sum(actual >= exp(fc_test$lower[, 2]) & actual <= exp(fc_test$upper[, 2]))` sonucu 11'dir, yani 1960'ın 12 ayından 11'i %95 aralığının içindedir; `[, 1]` ile %80 aralığı için de sonuç 11'dir. Aralığın dışında kalan tek ay, en büyük hatanın görüldüğü Mart'tır: Gerçek değer 419, %95 aralığı ise yaklaşık 423.2–514.3'tür. %95'lik bir aralıkta 12 aydan birinin dışarıda kalması olağandır; %80 aralığında ise ortalamada $12 \times 0.2 = 2.4$ ayın dışarıda kalması beklenir; burada yalnızca 1 ay dışarıda kaldığı için bu yılki aralık biraz temkinli (geniş) çıkmıştır. 12 ay küçük bir örneklemdir; bu farkı tek başına bir kusur saymamak gerekir.
 
 **Görselleştirme.** Son olarak eğitim dönemini, test yılının gerçek değerlerini ve tahminleri orijinal ölçekte aynı grafikte gösterelim:
 
@@ -776,8 +776,8 @@ snaive_metrics = evaluate_model(test_data, snaive_pred, "Mevsimsel Naive")
 #    (Bu satırlar, ilgili bölümlerdeki değişkenler tanımlandıktan sonra çalışır.)
 #    Dikkat: Test seti Prophet ve XGBoost'ta 12 ay (8.3 ile kıyaslayın), LSTM'de 60 aydır.
 # prophet_metrics = evaluate_model(test['y'], tahmin, "Prophet")          # Bölüm 9.3 (12 ay)
-# xgb_metrics     = evaluate_model(y_test, y_test_pred, "XGBoost")        # Bölüm 13.4 (12 ay)
-# lstm_metrics    = evaluate_model(testY_inv, test_predict[:, 0], "LSTM") # Bölüm 15 (60 ay)
+# xgb_metrics     = evaluate_model(y_test, y_test_pred, "XGBoost")        # Bölüm 12.4 (12 ay)
+# lstm_metrics    = evaluate_model(testY_inv, test_predict[:, 0], "LSTM") # Bölüm 14 (60 ay)
 
 # 4) Sonuçları tek bir tabloda toplayalım
 sonuclar = pd.DataFrame({"SARIMA": arima_metrics,
@@ -806,7 +806,7 @@ Mevsimsel Naive  112.43  126.01  27.05
 
 **Çıktının yorumu:** SARIMA, 60 aylık uzun ufukta bile mevsimsel naive yöntemin MAE ve MAPE'sini üçte birin altına ($35.55 / 112.43 \approx 0.32$), RMSE'sini ise yaklaşık %38'ine indirmiştir. Mevsimsel naive yöntem her yıl 1955'in desenini kopyaladığı için büyümeyi hiç yakalayamaz ve hatası yıldan yıla artar: Yıllık MAE'si 1956'da yaklaşık 44, 1960'ta ise yaklaşık 192 bin yolcudur. Yine de SARIMA'nın buradaki MAPE'si (yaklaşık %8), R uygulamasındaki %2.9'dan çok yüksektir. Bunun iki nedeni vardır. Birincisi, test ufku 12 yerine 60 aydır; geleceğe ne kadar uzak bakılırsa hata o kadar birikir. İkincisi, 7.7.5'te gördüğümüz gibi Python'un seçtiği model eğitimdeki yıllık artışı (≈26 bin) doğru öğrenmiştir; sorun, test döneminde artışın ortalama 38.4 bine çıkmasıdır. Model sabit bir yıllık artış varsaydığı için hatalar neredeyse hep aynı yöndedir ve yıldan yıla büyür (log seride kurulan model de bu bölmede RMSE ≈ 49.0 verir).
 
-**Not —** Bölüm 9, 13 ve 15'teki modeller karşılaştırılırken **aynı test döneminin** kullanıldığından emin olunmalıdır; farklı uzunlukta test setleri üzerinde hesaplanmış metrikler karşılaştırılamaz (hangi modelin hangi tabloyla kıyaslanacağı koddaki 3. adımın yorumlarında yazılıdır).
+**Not —** Bölüm 9, 12 ve 14'teki modeller karşılaştırılırken **aynı test döneminin** kullanıldığından emin olunmalıdır; farklı uzunlukta test setleri üzerinde hesaplanmış metrikler karşılaştırılamaz (hangi modelin hangi tabloyla kıyaslanacağı koddaki 3. adımın yorumlarında yazılıdır).
 
 > **Uygulama 8.4.2 · Test seti uzadıkça hata büyür** (Python, ~3 dk)
 >
@@ -922,11 +922,11 @@ Bu bölümden sonra öğrenci bir tahmin deneyinin bilgi sınırını tanımlar,
 | Sabit başlangıçlı, çok adımlı | Başlangıçta kestirilir | Yalnız başlangıçta erişilenler ve bilinen gelecek girdiler kullanılır | Aynı başlangıç için $h=1,\dots,H$ |
 | İlerleyen, çok adımlı | Her başlangıçta önceden belirlenmiş yeniden eğitim kuralı uygulanır | Her tahmin dizisi kendi başlangıcındaki bilgiyle üretilir | Birden çok başlangıçta, ufuk başına sonuç |
 
-**Model seçimi.** Kronolojik bir geliştirme döneminde iç doğrulamayla model, hiperparametre (*hyperparameter*: eğitimden önce elle belirlenen ayar) ve epoch (eğitim verisinin modelden kaç kez geçirileceği; Bölüm 15) seçilir. Her iç ayrımda ölçekleme, doldurma ve özellik seçimi iç eğitim verisiyle öğrenilir. Son test dönemi ve deney protokolü seçimler bitinceye kadar ayrılır. Model daha sonra dış eğitim verisinin tamamıyla yeniden kurulacaksa ön işlemler de o dış eğitim diliminde yeniden uydurulur.
+**Model seçimi.** Kronolojik bir geliştirme döneminde iç doğrulamayla model, hiperparametre (*hyperparameter*: eğitimden önce elle belirlenen ayar) ve epoch (eğitim verisinin modelden kaç kez geçirileceği; Bölüm 14) seçilir. Her iç ayrımda ölçekleme, doldurma ve özellik seçimi iç eğitim verisiyle öğrenilir. Son test dönemi ve deney protokolü seçimler bitinceye kadar ayrılır. Model daha sonra dış eğitim verisinin tamamıyla yeniden kurulacaksa ön işlemler de o dış eğitim diliminde yeniden uydurulur.
 
 **Karşılaştırma.** Modelleri aynı seri, başlangıç ve ufuk üçlülerinde eşleştirin. Aynı bilgiyle çalışan mevsimsel naive kullanın. MAE kazanımı $`1-\mathrm{MAE}_{\mathrm{model}}/\mathrm{MAE}_{\mathrm{referans}}`$ ile, MASE ise eğitim dönemindeki ölçekle ölçülür. Birden çok başlangıcı değerlendirirken ufukları ayrı raporlayın. Örtüşen ufuklardan çıkan hatalar bağımlı olabileceğinden sıradan bağımsız örneklem güven aralığı yanıltıcı olabilir. İlk adım eşleşmiş kayıp farklarını başlangıç bazında incelemektir. Yeterli sayıda başlangıç varsa farkların seri bağımlılığını gözeten blok bootstrap (*block bootstrap*: tek tek gözlemleri değil, ardışık gözlem bloklarını yeniden örnekleyen yöntem) veya Diebold–Mariano testi (iki modelin kayıp farklarının ortalamasının sıfırdan farklı olup olmadığını sınar) uygulanabilir.
 
-**Kayıp ve hedef.** Beklenen mutlak kaybı koşullu medyan, beklenen karesel kaybı koşullu ortalama en aza indirir. Nokta tahmini raporunda dönüşüm sonrası hangi büyüklüğün hedeflendiğini yazın (7.6.7). Aralık tahmini için Bölüm 16.7, ortak uygulama için Bölüm 18.4'e bakın.
+**Kayıp ve hedef.** Beklenen mutlak kaybı koşullu medyan, beklenen karesel kaybı koşullu ortalama en aza indirir. Nokta tahmini raporunda dönüşüm sonrası hangi büyüklüğün hedeflendiğini yazın (7.6.7). Aralık tahmini için Bölüm 15.7, ortak uygulama için Bölüm 17.4'e bakın.
 
 Bu bölümde öğrendiğimiz araçlarla artık farklı modelleri adil biçimde karşılaştırabiliriz. Bir sonraki bölümde, trend ve mevsimselliği farklı bir yaklaşımla modelleyen **Facebook Prophet**'ı inceleyecek ve sonuçlarını buradaki SARIMA değerleriyle kıyaslayacağız.
 

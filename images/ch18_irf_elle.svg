@@ -84,5 +84,5 @@
 <text x="652.0" y="316.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2937" text-anchor="start" font-weight="normal">A₁ × [0.126, 0.09] ≈ [0.081, 0.049]</text>
 <text x="652.0" y="332.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#6b7280" text-anchor="start" font-weight="normal">[enflasyon, faiz] sırasıyla</text>
 <text x="450.0" y="404.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6b7280" text-anchor="middle" font-weight="normal" font-style="italic">Enflasyon önce yükselir (h = 1'de 0.2), sonra söner: en büyük öz değer 0.6 olduğu için tepki uzun vadede her adımda yaklaşık %60'ına iner.</text>
-<text x="450.0" y="424.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6b7280" text-anchor="middle" font-weight="normal" font-style="italic">Gerçek bir uygulamada aynı hesabı results.irf() yapar (Bölüm 10.9).</text>
+<text x="450.0" y="424.0" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6b7280" text-anchor="middle" font-weight="normal" font-style="italic">Gerçek bir uygulamada aynı hesabı results.irf() yapar (Bölüm 18.9).</text>
 </svg>

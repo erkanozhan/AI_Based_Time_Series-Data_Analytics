@@ -1171,7 +1171,7 @@ Gri alanların zamanla genişlemesi dikkat çekicidir: Ne kadar uzağı tahmin e
 > Bu bölümdeki kodların tamamı bu dosyada. Dosya, depo kök dizininde `python Codes/python/ch07_sarima_airpassengers.py` komutuyla ya da VS Code'da hücre hücre çalıştırılabilir. Kurulum yapmadan denemek için Colab bağlantısı kullanılabilir.
 
 
-Aynı `AirPassengers` analizini şimdi Python ile, `statsmodels` ve `pmdarima` kütüphanelerini kullanarak yapalım. Burada tanımlayacağımız `data`, `train_data`, `test_data`, `predictions_arima` ve `rmse_arima` değişkenlerini sonraki bölümlerde, özellikle Bölüm 8.4'te ve Bölüm 15'teki model karşılaştırmasında, yeniden kullanacağız.
+Aynı `AirPassengers` analizini şimdi Python ile, `statsmodels` ve `pmdarima` kütüphanelerini kullanarak yapalım. Burada tanımlayacağımız `data`, `train_data`, `test_data`, `predictions_arima` ve `rmse_arima` değişkenlerini sonraki bölümlerde, özellikle Bölüm 8.4'te ve Bölüm 14'teki model karşılaştırmasında, yeniden kullanacağız.
 
 #### 7.7.1. Veri Setinin Yüklenmesi ve Hazırlanması
 
@@ -1321,7 +1321,7 @@ Test:   1956-01 - 1960-12 (60 ay)
 
 Köşeli parantez içindeki iki nokta (`:`) bir aralık seçer ve eksi sayılar sondan sayar: `data[:-60]` "baştan, sondan 60. elemana kadar (o hariç)", `data[-60:]` ise "sondan 60. elemandan sona kadar" demektir. `train_data.index[0]` ilk tarihi, `index[-1]` son tarihi verir; f-dizesindeki `:%Y-%m` tarihi "yıl-ay" biçiminde yazar.
 
-**Not —** R uygulamasında (Bölüm 8.3) test seti olarak yalnızca 1960 yılını (12 ay) kullanacağız. Burada 60 ay seçmemizin nedeni, Bölüm 15'teki derin öğrenme modelleriyle (LSTM, GRU, 1D-CNN) aynı test dönemi üzerinde karşılaştırma yapabilmektir. Test ufku uzadıkça hata büyür; iki uygulamanın hata değerleri bu yüzden doğrudan karşılaştırılamaz.
+**Not —** R uygulamasında (Bölüm 8.3) test seti olarak yalnızca 1960 yılını (12 ay) kullanacağız. Burada 60 ay seçmemizin nedeni, Bölüm 14'teki derin öğrenme modelleriyle (LSTM, GRU, 1D-CNN) aynı test dönemi üzerinde karşılaştırma yapabilmektir. Test ufku uzadıkça hata büyür; iki uygulamanın hata değerleri bu yüzden doğrudan karşılaştırılamaz.
 
 #### 7.7.4. `auto_arima` ile En Uygun Modeli Bulma
 
@@ -1449,7 +1449,7 @@ ARIMA Modeli RMSE Değeri: 47.87
 
 ### 7.8. Üstel Düzeltme (ETS) ve Theta
 
-ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasyon yapısıyla anlatır. Bu bölümde aynı probleme başka bir kapıdan gireceğiz: Seriyi Bölüm 2.2'deki bileşenlerine (düzey, trend, mevsimsellik) ayırıp her yeni gözlem geldiğinde bu bileşenleri **biraz** güncellemek. Bu fikre **üstel düzeltme** (*exponential smoothing*) denir. 1950'lerin sonunda Brown, Holt ve Winters'ın çalışmalarıyla doğan bu yöntemlerin hesabı çok basittir, ama tahmin yarışmalarında ARIMA ile omuz omuza yarışırlar (M4 yarışması için bkz. Bölüm 16.6'daki kaynaklar). Bölüm 5.3'teki tabloda adı geçen `HoltWinters` da bu ailedendir. 7.8.1–7.8.3'te yöntemi parça parça kuracağız (yalnızca düzey; düzey ve trend; düzey, trend ve mevsim), 7.8.4'te hepsini tek bir istatistiksel çerçevede (ETS) toplayacağız, 7.8.5'te yakın akrabası Theta yöntemini tanıyacağız ve 7.8.6'da hepsini `AirPassengers` üzerinde SARIMA ile karşılaştıracağız.
+ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasyon yapısıyla anlatır. Bu bölümde aynı probleme başka bir kapıdan gireceğiz: Seriyi Bölüm 2.2'deki bileşenlerine (düzey, trend, mevsimsellik) ayırıp her yeni gözlem geldiğinde bu bileşenleri **biraz** güncellemek. Bu fikre **üstel düzeltme** (*exponential smoothing*) denir. 1950'lerin sonunda Brown, Holt ve Winters'ın çalışmalarıyla doğan bu yöntemlerin hesabı çok basittir, ama tahmin yarışmalarında ARIMA ile omuz omuza yarışırlar (M4 yarışması için bkz. Bölüm 15.6'daki kaynaklar). Bölüm 5.3'teki tabloda adı geçen `HoltWinters` da bu ailedendir. 7.8.1–7.8.3'te yöntemi parça parça kuracağız (yalnızca düzey; düzey ve trend; düzey, trend ve mevsim), 7.8.4'te hepsini tek bir istatistiksel çerçevede (ETS) toplayacağız, 7.8.5'te yakın akrabası Theta yöntemini tanıyacağız ve 7.8.6'da hepsini `AirPassengers` üzerinde SARIMA ile karşılaştıracağız.
 
 #### 7.8.1. Basit Üstel Düzeltme (SES)
 
@@ -1744,7 +1744,7 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 - **AICc'nin seçtiği model testte geride kalmıştır.** ETS(M,Ad,M) eğitim verisinde AICc'ye göre en iyi ETS modeliydi, ama iki testte de SARIMA'nın ve Holt-Winters'ın gerisindedir. 1960'taki hataları çoğunlukla artıdır; en büyük artı hatalar yaz aylarındadır (Temmuz +52.1, Ağustos +38.4), tek büyük eksi hata ise diğer modellerdeki gibi Mart'tadır (−48.3): Model özellikle yaz tepesini düşük tahmin etmiştir. İki neden vardır: $\gamma \approx 0$ mevsim desenini bütün eğitim dönemi boyunca tek, sabit bir desen olarak dondurmuştur; $\phi = 0.98$ ise trendi kısmıştır (7.8.2'deki hesapla 60 ayda trendin yaklaşık %43'ü kaybolur: $1 - 34.42/60 \approx 0.43$). Yıllık hata tablosunda bu açıkça görülür: ETS'nin ortalama hatası 1956'da 8.2 iken 1960'ta 89.4'e çıkar; Holt-Winters'ta 8.8'den 53.4'e. Ders, 7.7.5'teki alıştırmanınkiyle aynıdır: Bilgi kriteri eğitim verisine uyumu ölçer, test başarısını garanti etmez.
 - **Theta bu seride en zayıf modeldir** (yine de mevsimsel naive'in çok önündedir). R'da kayma ayda yaklaşık 1.28 bin yolcudur (`fc_theta$model$drift`); oysa 1958 ve 1959 yıllık ortalamaları (381.0 ve 428.3) arasındaki fark ayda yaklaşık 3.94 bin yolcuya karşılık gelir. "Eğimin yarısı" kuralı ve doğrusal büyüme varsayımı, yüzde olarak büyüyen bu seride Theta'yı geride bırakır. Theta'yı log seride kurmak (7.6'daki dönüşüm) sorunu büyük ölçüde giderir: 1960 testinde RMSE 30.72'den 21.48'e iner (R dosyasında bu satır da vardır).
 - **60 ayda bütün modeller geride kalır.** Yıllık hata tablosunda dört modelin bütün yıllardaki ortalama hatası artıdır. 7.7.5'teki yorumda gördüğümüz gibi yıllık artış, yolcu cinsinden eğitim döneminde ortalama 26 dolayındayken test döneminde 38.4'tür; dört model de artışı yolcu cinsinden sabit (ya da sönümlü) bir eğimle sürdürdüğü için bu hızlanmayı eğitim verisinden göremez.
-- **Tek bir test dönemi küçük bir örneklemdir.** 12 aylık bir testte iki model arasındaki yaklaşık 2 bin yolculuk RMSE farkı şans eseri olabilir. Güvenilir bir karşılaştırma için modeller birden çok test döneminde denenmelidir (Bölüm 16). Genel ders: Hiçbir aile her seride kazanmaz; ETS'yi ve SARIMA'yı birlikte denemek ucuzdur ve çoğu zaman öğreticidir.
+- **Tek bir test dönemi küçük bir örneklemdir.** 12 aylık bir testte iki model arasındaki yaklaşık 2 bin yolculuk RMSE farkı şans eseri olabilir. Güvenilir bir karşılaştırma için modeller birden çok test döneminde denenmelidir (Bölüm 15). Genel ders: Hiçbir aile her seride kazanmaz; ETS'yi ve SARIMA'yı birlikte denemek ucuzdur ve çoğu zaman öğreticidir.
 
 > **Uygulama 7.8.6 · Sönümlü mü, sönümsüz mü?** (R, ~4 dk)
 >
@@ -1773,7 +1773,7 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 
 ---
 
-Klasik modellerin gücü yorumlanabilirliklerindedir: Her katsayının açık bir anlamı vardır ve tahmin aralıkları kuramsal olarak hesaplanır. Ancak ARIMA ailesi doğrusal ilişkiler varsayar; karmaşık, doğrusal olmayan desenleri yakalamakta zorlanabilir. Bu tür durumlarda Bölüm 12'den itibaren ele alacağımız yapay zeka tabanlı yöntemler daha etkili olabilir. Ama önce, farklı modelleri adil biçimde karşılaştırabilmek için **model değerlendirme** araçlarını öğrenmemiz gerekiyor.
+Klasik modellerin gücü yorumlanabilirliklerindedir: Her katsayının açık bir anlamı vardır ve tahmin aralıkları kuramsal olarak hesaplanır. Ancak ARIMA ailesi doğrusal ilişkiler varsayar; karmaşık, doğrusal olmayan desenleri yakalamakta zorlanabilir. Bu tür durumlarda Bölüm 11'den itibaren ele alacağımız yapay zeka tabanlı yöntemler daha etkili olabilir. Ama önce, farklı modelleri adil biçimde karşılaştırabilmek için **model değerlendirme** araçlarını öğrenmemiz gerekiyor.
 
 **Ek okuma.** [Hyndman ve Khandakar, otomatik ARIMA model seçimi](https://www.jstatsoft.org/article/view/v027i03).
 

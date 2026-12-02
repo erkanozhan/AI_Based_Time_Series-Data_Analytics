@@ -1,18 +1,18 @@
 # %% [markdown]
-# # Bölüm 15 — Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN
-# Ders notu: notlar/15_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md. Bu dosya bölümdeki Python kodlarının tamamını,
-# baştan sona çalışacak sırayla içerir (15.1 ortak veri → 15.2 LSTM → 15.3 GRU → 15.4 1D-CNN → 15.5 karşılaştırma).
-# Çalıştırma: depo kök dizininden `python Codes/python/ch15_derin_ogrenme.py`
+# # Bölüm 14 — Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN
+# Ders notu: notlar/14_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md. Bu dosya bölümdeki Python kodlarının tamamını,
+# baştan sona çalışacak sırayla içerir (14.1 ortak veri → 14.2 LSTM → 14.3 GRU → 14.4 1D-CNN → 14.5 karşılaştırma).
+# Çalıştırma: depo kök dizininden `python Codes/python/ch14_derin_ogrenme.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
 # Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, tensorflow, xgboost, pmdarima
 # (Colab'da tensorflow ve xgboost kurulu; pmdarima ilk hücrede kurulur).
 # Not: Eğitim CPU'da birkaç dakika sürebilir. Derin öğrenme sonuçları tohuma, işletim sistemine
-# ve TensorFlow sürümüne göre değişebilir (ders notu, Bölüm 15.3'teki tohum deneyi).
+# ve TensorFlow sürümüne göre değişebilir (ders notu, Bölüm 14.3'teki tohum deneyi).
 
 # %% [markdown]
-# ## 15.1 Ortak Veri Hazırlığı
-# ### 15.1.1 Veri, eğitim-test ayrımı ve ölçekleme
+# ## 14.1 Ortak Veri Hazırlığı
+# ### 14.1.1 Veri, eğitim-test ayrımı ve ölçekleme
 # Ölçekleyici yalnızca eğitim dönemiyle (ilk 84 ay) fit edilir; son 60 ay test dönemidir.
 
 # %%
@@ -53,8 +53,8 @@ print(f"Ölçeklenmiş eğitim aralığı: {dataset_scaled[:train_size].min():.2
 print(f"Ölçeklenmiş test üst değeri: {dataset_scaled[train_size:].max():.2f}")
 
 # %% [markdown]
-# ### 15.1.2 Kayan pencere: seriden girdi-hedef çiftlerine
-# `look_back = 12`; girdi tensörünün şekli [örnek, zaman adımı, özellik] (15.1.3).
+# ### 14.1.2 Kayan pencere: seriden girdi-hedef çiftlerine
+# `look_back = 12`; girdi tensörünün şekli [örnek, zaman adımı, özellik] (14.1.3).
 
 # %%
 def create_dataset(series, look_back=1):
@@ -91,10 +91,10 @@ testY_inv = scaler.inverse_transform(testY.reshape(-1, 1)).ravel()
 test_dates = dates[train_size:]
 
 # %% [markdown]
-# ## 15.2 LSTM ile Tahmin
+# ## 14.2 LSTM ile Tahmin
 
 # %%
-# 15.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
+# 14.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
 # testY_inv ve look_back değişkenlerini kullanır.
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Input, LSTM, Dense
@@ -136,11 +136,11 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# ## 15.3 GRU
+# ## 14.3 GRU
 # LSTM ile birebir aynı veri ve eğitim ayarları; fark yalnızca hücre yapısında.
 
 # %%
-# 15.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
+# 14.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
 # testY_inv ve look_back değişkenlerini kullanır.
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Input, GRU, Dense
@@ -181,12 +181,12 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# ## 15.4 1D-CNN: Desen Tabanlı Yaklaşım
-# ### 15.4.2 1D-CNN uygulaması
+# ## 14.4 1D-CNN: Desen Tabanlı Yaklaşım
+# ### 14.4.2 1D-CNN uygulaması
 # Eğitim kümesinin son 12 örneği doğrulama kümesi olur; erken durdurma uygulanır.
 
 # %%
-# 15.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
+# 14.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
 # dataset ve look_back değişkenlerini kullanır.
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import (
@@ -445,7 +445,7 @@ best = min(results, key=lambda r: r['val_rmse'])
 print(f"\nSeçilen yapılandırma (doğrulamaya göre): {best['config']}")
 
 # %% [markdown]
-# ## 15.5 Model Karşılaştırması
+# ## 14.5 Model Karşılaştırması
 # ### SARIMA: sabit katsayılarla ilerleyen tek adımlı tahmin
 
 # %%
@@ -472,7 +472,7 @@ print(f'Sabit başlangıç, mevsimsel naive RMSE: {mean_squared_error(test_data,
 # %%
 import xgboost as xgb
 
-# ---- XGBoost (Bölüm 13) aynı test dönemi için: 12 gecikme + ay bilgisi
+# ---- XGBoost (Bölüm 12) aynı test dönemi için: 12 gecikme + ay bilgisi
 s = pd.Series(dataset[:, 0], index=dates)
 feat = pd.DataFrame({'y': s})
 for lag in range(1, look_back + 1):
@@ -491,14 +491,14 @@ model_xgb.fit(train_f.drop(columns='y'), train_f['y'])
 pred_xgb = model_xgb.predict(test_f.drop(columns='y'))
 rmse_xgb = np.sqrt(mean_squared_error(test_f['y'], pred_xgb))
 
-# ---- Naive referanslar (Bölüm 8.1.2, 17.3): öğrenme yok, aynı 60 ay, tek adımlı
+# ---- Naive referanslar (Bölüm 8.1.2, 16.3): öğrenme yok, aynı 60 ay, tek adımlı
 test_mask = s.index >= test_dates[0]             # test ayı mı? (True/False)
 rmse_naive = np.sqrt(mean_squared_error(s[test_mask], s.shift(1)[test_mask]))    # tahmin = geçen ay
 rmse_snaive = np.sqrt(mean_squared_error(s[test_mask], s.shift(12)[test_mask]))  # tahmin = geçen yılın aynı ayı
 
 # ---- Karşılaştırma tablosu
 results_df = pd.DataFrame({
-    'Model': ['SARIMA (tek adım)', 'XGBoost (Bölüm 13)', 'LSTM', 'GRU', '1D-CNN',
+    'Model': ['SARIMA (tek adım)', 'XGBoost (Bölüm 12)', 'LSTM', 'GRU', '1D-CNN',
               'Naive (geçen ay)', 'Mevsimsel naive (geçen yıl)'],
     'RMSE': [rmse_arima, rmse_xgb, rmse_lstm, rmse_gru, rmse_cnn,
              rmse_naive, rmse_snaive],

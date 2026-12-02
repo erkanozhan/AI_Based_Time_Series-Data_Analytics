@@ -1,12 +1,12 @@
 # =============================================================
 # GRETL İLE AIRPASSENGERS: ARIMA MODELLEMESİ VE TAHMİN
 # =============================================================
-# Ders notu: notlar/11_gretl_ekonometrik_analiz_icin_gorsel_ortam.md, Bölüm 11.5 (Komut Dili ile Otomasyon: ARIMA Betiği)
+# Ders notu: notlar/19_gretl_ekonometrik_analiz_icin_gorsel_ortam.md, Bölüm 19.5 (Komut Dili ile Otomasyon: ARIMA Betiği)
 # Veri: 1949-1960 aylık uluslararası havayolu yolcu sayıları (bin kişi)
 #
 # ÇALIŞTIRMA
 #   Komut satırı (depo kök dizininden):
-#     gretlcli -b Codes/gretl/ch11_arima_airpassengers.inp
+#     gretlcli -b Codes/gretl/ch19_arima_airpassengers.inp
 #   Gretl arayüzü: File → Script files → User file… ile bu dosyayı
 #   açıp Run (dişli simgesi) düğmesine basın.
 #
@@ -23,7 +23,7 @@
 #     - Gretl arayüzünde grafikler ekranda ayrı pencerelerde açılır.
 #     - gretlcli ile (komut satırı) ekran penceresi betiği bekletebileceği için
 #       grafikler Codes/gretl/ klasörüne PNG dosyası olarak yazılır
-#       (ch11_grafik1_yolcu.png ... ch11_grafik6_tahmin_1961.png).
+#       (ch19_grafik1_yolcu.png ... ch19_grafik6_tahmin_1961.png).
 
 # -------------------------------------------------------------
 # 1) VERİYİ AÇMA VE ZAMAN SERİSİ YAPISINI TANIMLAMA
@@ -47,14 +47,14 @@ scalar EKRAN = $sysinfo.gui_mode
 # -------------------------------------------------------------
 # 2) GRAFİK, ÖZET İSTATİSTİK VE LOG DÖNÜŞÜMÜ
 # -------------------------------------------------------------
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik1_yolcu.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik1_yolcu.png"
 gnuplot passengers --time-series --with-lines --output="@G"
 summary passengers
 
 # Dalgalanmalar zamanla büyüdüğü için (çarpımsal yapı, Bölüm 2.4)
 # log dönüşümü ile varyansı sabitliyoruz.
 series lnpass = log(passengers)
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik2_log.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik2_log.png"
 gnuplot lnpass --time-series --with-lines --output="@G"
 
 # -------------------------------------------------------------
@@ -65,7 +65,7 @@ adf 12 lnpass --c --ct           # sabitli ve sabit+trendli sürümler
 
 series dlnpass  = diff(lnpass)          # birinci fark (trend için)
 series ddlnpass = diff(sdiff(lnpass))   # birinci + mevsimsel fark
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik3_fark.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik3_fark.png"
 gnuplot ddlnpass --time-series --with-lines --output="@G"
 
 adf 12 ddlnpass --c              # şimdi p-değeri küçük çıkmalı
@@ -122,12 +122,12 @@ arima 0 1 1 ; 0 1 1 ; lnpass --nc
 # Çıktıda theta_1: MA(1), Theta_1: mevsimsel MA(1) katsayısıdır.
 
 series uhat = $uhat
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik4_artik.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik4_artik.png"
 gnuplot uhat --time-series --with-lines --output="@G"
 corrgm uhat 36                   # tüm çubuklar güven bandı içinde olmalı
 modtest --autocorr               # Ljung-Box, H0: otokorelasyon yok (p > 0.05 istenir)
 modtest --normality              # artıkların normalliği
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik5_artik_dagilim.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik5_artik_dagilim.png"
 freq uhat --normal --plot="@G"
 
 # -------------------------------------------------------------
@@ -170,7 +170,7 @@ series pass_f = exp(lnpass_f)
 smpl 1961:01 1961:12
 print pass_f --byobs                  # 1961 tahminleri, yolcu (bin kişi) cinsinden
 smpl full
-string G = EKRAN ? "display" : "Codes/gretl/ch11_grafik6_tahmin_1961.png"
+string G = EKRAN ? "display" : "Codes/gretl/ch19_grafik6_tahmin_1961.png"
 gnuplot passengers pass_f --time-series --with-lines --output="@G"
 
 print "Analiz tamamlandı."

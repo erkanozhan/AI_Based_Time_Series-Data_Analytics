@@ -14,10 +14,10 @@ Zaman serilerini sınıflandırırken **dört bağımsız eksen** kullanırız. 
 >
 > | Serinin tipi | Tipik soru | Örnek yöntemler (bu derste) |
 > | --- | --- | --- |
-> | Tek değişkenli | "Bu serinin geçmişi geleceği hakkında ne söylüyor?" | ARIMA/SARIMA (Bölüm 7), Prophet (Bölüm 9), XGBoost (Bölüm 13), LSTM/GRU/1D-CNN (Bölüm 15) |
-> | Çok değişkenli | "Seriler birbirini nasıl etkiliyor?" | VAR (Bölüm 10, Gretl ile Bölüm 11), çok girdili LSTM/GRU (Bölüm 15) |
+> | Tek değişkenli | "Bu serinin geçmişi geleceği hakkında ne söylüyor?" | ARIMA/SARIMA (Bölüm 7), Prophet (Bölüm 9), XGBoost (Bölüm 12), LSTM/GRU/1D-CNN (Bölüm 14) |
+> | Çok değişkenli | "Seriler birbirini nasıl etkiliyor?" | VAR (Bölüm 18, Gretl ile Bölüm 19), çok girdili LSTM/GRU (Bölüm 14) |
 > | Durağan olmayan | "Seriyi nasıl durağan hâle getiririm?" | Fark alma, log dönüşümü (Bölüm 2.4, 3.2), ADF/KPSS testleri (Bölüm 3.2 ve 7.5) |
-> | Stokastik | "Tahminim ne kadar belirsiz?" | Tahmin aralıkları (Bölüm 7, 9), eğitim-test ayrımı ve hata metrikleri (Bölüm 8, 16) |
+> | Stokastik | "Tahminim ne kadar belirsiz?" | Tahmin aralıkları (Bölüm 7, 9), eğitim-test ayrımı ve hata metrikleri (Bölüm 8, 15) |
 
 ---
 
@@ -66,7 +66,7 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 | Güçlü yanı | Basit, az veri ister, yorumlaması kolay | Değişkenler arası etkileşimi yakalar |
 | Zayıf yanı | Dış etkenleri görmez | Parametre sayısı hızla artar, daha çok veri ister |
 
-> **Dikkat, sık yapılan bir karışıklık:** Bir hedef seriyi dış değişkenlerle birlikte tahmin etmek (ör. ARIMAX, Prophet'a regresör eklemek) *her zaman* tam çok değişkenli modelleme değildir. Orada ilişki **tek yönlüdür** (dış değişken → hedef). VAR gibi gerçek çok değişkenli modellerde ise tüm seriler **birbirini karşılıklı olarak** etkiler (ayrıntısı Bölüm 10'da).
+> **Dikkat, sık yapılan bir karışıklık:** Bir hedef seriyi dış değişkenlerle birlikte tahmin etmek (ör. ARIMAX, Prophet'a regresör eklemek) *her zaman* tam çok değişkenli modelleme değildir. Orada ilişki **tek yönlüdür** (dış değişken → hedef). VAR gibi gerçek çok değişkenli modellerde ise tüm seriler **birbirini karşılıklı olarak** etkiler (ayrıntısı Bölüm 18'de).
 
 > **Uygulama 3.1a · Çok değişkenli bir seri: dört borsa endeksi** (R, ~4 dk)
 >
@@ -86,13 +86,13 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 >
 > <details><summary>Cevap</summary>
 >
-> `EuStockMarkets[1860, ]` → `DAX 5473.72  SMI 7676.30  CAC 3995.00  FTSE 5455.00`. SMI 1678.1'den 7676.3'e, yani yaklaşık 4.6 katına çıkmıştır; en çok büyüyen odur (DAX yaklaşık 3.4, FTSE 2.2, CAC 2.3 kat). Bu yüksek korelasyonların bir kısmı "hepsinin aynı dönemde yükselmesinden", yani ortak trendden gelir; trendli serilerde korelasyon yanıltıcı olabilir (Bölüm 10).
+> `EuStockMarkets[1860, ]` → `DAX 5473.72  SMI 7676.30  CAC 3995.00  FTSE 5455.00`. SMI 1678.1'den 7676.3'e, yani yaklaşık 4.6 katına çıkmıştır; en çok büyüyen odur (DAX yaklaşık 3.4, FTSE 2.2, CAC 2.3 kat). Bu yüksek korelasyonların bir kısmı "hepsinin aynı dönemde yükselmesinden", yani ortak trendden gelir; trendli serilerde korelasyon yanıltıcı olabilir (Bölüm 18).
 >
 > </details>
 
 > **Uygulama 3.1b · Çok değişkenli seriyi Python'da okumak** (Python, ~3 dk)
 >
-> Depodaki `data/macro.csv` dosyası aylık enflasyon, faiz ve döviz kuru serilerini içerir (Bölüm 10 ve 11'de VAR için kullanılır). Depo kök dizininde çalıştırın:
+> Depodaki `data/macro.csv` dosyası aylık enflasyon, faiz ve döviz kuru serilerini içerir (Bölüm 18 ve 19'da VAR için kullanılır). Depo kök dizininde çalıştırın:
 >
 > ```python
 > import pandas as pd
@@ -333,7 +333,7 @@ Bu kural kaynaklarda çoğu zaman "**kökler birim çemberin dışında olmalıd
 
 > **Yan not — karmaşık kökler:** Daha uzun modellerde kökler karmaşık sayı çıkabilir (örneğin $`1.2 + 0.9i`$ gibi, gerçel ve sanal kısmı olan sayılar). Karmaşık sayılar bir doğruya değil bir düzleme yerleştirilir. O düzlemde sıfıra uzaklığı 1 olan noktalar bir çember oluşturur: **birim çember**. Kural aynıdır; örnekteki kökün sıfıra uzaklığı $`\sqrt{1.2^2 + 0.9^2} = \sqrt{2.25} = 1.5 > 1`$ olduğu için durağanlık koşulunu sağlar.
 
-VAR bölümünde (10.5) aynı koşul katsayılar üzerinden yazılır: "öz değerler birim çemberin içinde". Kök katsayının tersi olduğu için bu, "kökler dışarıda" cümlesiyle aynı şeydir.
+VAR bölümünde (18.5) aynı koşul katsayılar üzerinden yazılır: "öz değerler birim çemberin içinde". Kök katsayının tersi olduğu için bu, "kökler dışarıda" cümlesiyle aynı şeydir.
 
 **Daha uzun modellerde kökler.** AR(1)'de tek katsayı olduğu için kökü hesaplamadan doğrudan $\lvert \phi \rvert < 1$ koşuluna bakmak yeterlidir. Ama model birden fazla gecikme içerdiğinde (Bölüm 7.1.1'deki AR(p)) katsayılara tek tek bakmak yanıltır. Örneğin $x_t = 1.5\thinspace x_{t-1} - 0.5\thinspace x_{t-2} + \varepsilon_t$ modelinde ilk katsayı 1'den büyüktür ama seri patlamaz. Aynı adımlarla karakteristik denklem $1 - 1.5z + 0.5z^2 = 0$ olur. Bu ikinci dereceden polinom $(1 - z)(1 - 0.5z)$ biçiminde çarpanlarına ayrılır (çarpım açılarak kontrol edilebilir: $1 - 0.5z - z + 0.5z^2 = 1 - 1.5z + 0.5z^2$). Kökleri $z = 1$ ve $z = 2$'dir. Köklerden biri tam 1 olduğu için bu seri de **birim köklüdür**: Bir kez farkı alındığında, kalan kısım $\phi = 0.5$ olan durağan bir AR(1) gibi davranır. Karakteristik denklemin bütün kökleri birim çemberin dışındaysa seri durağandır; bu genel kural her model uzunluğunda geçerlidir. R'da polinom köklerini `polyroot()` bulur:
 

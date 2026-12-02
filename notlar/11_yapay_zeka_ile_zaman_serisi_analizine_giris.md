@@ -1,20 +1,20 @@
-[İçindekiler](../Course_notes.md) · [← 11. Gretl: Ekonometrik Analiz için Görsel Ortam](11_gretl_ekonometrik_analiz_icin_gorsel_ortam.md) · [13. XGBoost ile Zaman Serisi Tahmini →](13_xgboost_ile_zaman_serisi_tahmini.md)
+[İçindekiler](../Course_notes.md) · [← 10. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](10_anomali_tespiti_ve_optuna.md) · [12. XGBoost ile Zaman Serisi Tahmini →](12_xgboost_ile_zaman_serisi_tahmini.md)
 
-## 12. Yapay Zeka ile Zaman Serisi Analizine Giriş
+## 11. Yapay Zeka ile Zaman Serisi Analizine Giriş
 
-Şimdiye kadar gördüğümüz ARIMA/SARIMA (Bölüm 7), Prophet (Bölüm 9) ve VAR (Bölüm 10) gibi klasik modeller, verideki doğrusal yapıları ve düzenli kalıpları yakalamada oldukça başarılıdır. Ancak gerçek dünya verileri her zaman bu kadar düzenli değildir. Bazen serinin içindeki ilişkiler doğrusal değildir, birçok dışsal etken (hava durumu, kampanya, fiyat) aynı anda rol oynar ya da elimizde binlerce benzer seri vardır. Bu durumlarda istatistiksel modeller yetersiz kalabilir ve daha esnek araçlara, yani **makine öğrenmesi** ve **derin öğrenme** tabanlı modellere yöneliriz.
+Şimdiye kadar gördüğümüz ARIMA/SARIMA (Bölüm 7) ve Prophet (Bölüm 9) gibi klasik modeller (çok değişkenli karşılıkları VAR, tamamlayıcı okumalardaki Bölüm 18'dedir), verideki doğrusal yapıları ve düzenli kalıpları yakalamada oldukça başarılıdır. Ancak gerçek dünya verileri her zaman bu kadar düzenli değildir. Bazen serinin içindeki ilişkiler doğrusal değildir, birçok dışsal etken (hava durumu, kampanya, fiyat) aynı anda rol oynar ya da elimizde binlerce benzer seri vardır. Bu durumlarda istatistiksel modeller yetersiz kalabilir ve daha esnek araçlara, yani **makine öğrenmesi** ve **derin öğrenme** tabanlı modellere yöneliriz.
 
 Bu bölüm, sonraki bölümlerin ortak zeminini hazırlar:
 
-- **Bölüm 13 ve 14:** XGBoost ve Weka ile makine öğrenmesi yaklaşımı,
-- **Bölüm 15:** LSTM, GRU ve 1D-CNN ile derin öğrenme yaklaşımı,
-- **Bölüm 16:** Bu modellerin zaman serisine uygun biçimde doğrulanması (TimeSeriesSplit).
+- **Bölüm 12 ve 13:** XGBoost ve Weka ile makine öğrenmesi yaklaşımı,
+- **Bölüm 14:** LSTM, GRU ve 1D-CNN ile derin öğrenme yaklaşımı,
+- **Bölüm 15:** Bu modellerin zaman serisine uygun biçimde doğrulanması (TimeSeriesSplit).
 
 Burada önce bir zaman serisinin bu algoritmaların anlayacağı biçime nasıl dönüştürüleceğini, ardından derin öğrenme modellerinin "hafıza" fikrini kavramsal olarak ele alacağız.
 
 ---
 
-### 12.1. Problemi Yeniden Çerçevelemek: Denetimli Öğrenmeye Dönüştürme
+### 11.1. Problemi Yeniden Çerçevelemek: Denetimli Öğrenmeye Dönüştürme
 
 Makine öğrenmesi yaklaşımının temelinde basit ama güçlü bir fikir yatar: Zaman serisi problemini, bildiğimiz bir **denetimli öğrenme (supervised learning)** problemine dönüştürmek.
 
@@ -36,7 +36,7 @@ Bir dondurmacıyı düşünün: Bugünkü satışı tahmin etmek isteyen dükkâ
 
 Bölüm 7'deki AR($p$) modeli de aslında aynı şeyi yapar, ancak $f$'yi **doğrusal** bir fonksiyon olarak varsayar. Doğrusal, girdilerin sabit sayılarla (katsayılarla) çarpılıp toplanması demektir; örneğin $f = 0.8 \cdot y_{t-1} + 0.2 \cdot y_{t-12}$. Makine öğrenmesi ise $f$'yi Gradient Boosting, Random Forest, XGBoost ya da sinir ağları gibi esnek algoritmalarla, "önceki ay yüksekse **ve** yaz ayıysa" gibi doğrusal olmayan etkileşimleri de yakalayacak biçimde öğrenir.
 
-> **Uygulama 12.1 · "Geçen yılın aynı ayı + 10" kuralını bütün 1950 yılına uygulayın** (Python, ~4 dk)
+> **Uygulama 11.1 · "Geçen yılın aynı ayı + 10" kuralını bütün 1950 yılına uygulayın** (Python, ~4 dk)
 >
 > Yukarıda Ocak 1950 için elle yaptığımız hesabı (tahmin 122, hata −7) bütün bir yıla yayalım. Depo kök dizininde bir Python oturumu açın (VS Code, Jupyter ya da Colab) ve şu satırları çalıştırın:
 >
@@ -44,7 +44,7 @@ Bölüm 7'deki AR($p$) modeli de aslında aynı şeyi yapar, ancak $f$'yi **doğ
 > import pandas as pd
 > df = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")
 > seri = df["Passengers"]
-> # shift(12): her satırın yanına 12 ay önceki değeri getirir (ayrıntısı 12.1.2'de)
+> # shift(12): her satırın yanına 12 ay önceki değeri getirir (ayrıntısı 11.1.2'de)
 > tablo = pd.DataFrame({"gercek": seri, "tahmin": seri.shift(12) + 10})   # kural: geçen yılın aynı ayı + 10
 > tablo["hata"] = tablo["gercek"] - tablo["tahmin"]                       # epsilon = gerçek - tahmin
 > print(tablo.loc["1950"].head(4))                    # .loc["1950"]: yalnızca 1950 yılının satırları
@@ -73,7 +73,7 @@ Bölüm 7'deki AR($p$) modeli de aslında aynı şeyi yapar, ancak $f$'yi **doğ
 >
 > </details>
 
-#### 12.1.1. Kayan Pencere (Sliding Window)
+#### 11.1.1. Kayan Pencere (Sliding Window)
 
 Dönüşümün en temel yolu **kayan penceredir**: $p$ uzunluğunda bir pencere serinin başından itibaren birer adım kaydırılır. Her konumda pencerenin içindeki $p$ değer bir satırın girdilerini (`X`), pencereden hemen sonraki değer ise o satırın hedefini (`y`) oluşturur.
 
@@ -81,24 +81,24 @@ Dönüşümün en temel yolu **kayan penceredir**: $p$ uzunluğunda bir pencere 
 \underbrace{y_{t-p},\ \dots,\ y_{t-2},\ y_{t-1}}_{\substack{\text{girdiler (}X\text{):}\\\text{penceredeki }p\text{ değer}}} \;\longrightarrow\; \underbrace{y_t}_{\substack{\text{hedef (}y\text{):}\\\text{pencereden sonraki değer}}}, \qquad \overbrace{t = p+1,\ p+2,\ \dots,\ n}^{(n-p)\ \text{satır}}
 ```
 
-**Ne anlatıyor?** Penceredeki $p$ ardışık değer bir satırın girdilerini, pencereden hemen sonraki değer ise o satırın hedefini oluşturur. $t$'nin her değeri tablonun bir satırıdır; Şekil 12.1'de $p = 3$ ve $n = 10$ için $t = 4, 5, \dots, 10$ olur, yani 7 satır.
+**Ne anlatıyor?** Penceredeki $p$ ardışık değer bir satırın girdilerini, pencereden hemen sonraki değer ise o satırın hedefini oluşturur. $t$'nin her değeri tablonun bir satırıdır; Şekil 11.1'de $p = 3$ ve $n = 10$ için $t = 4, 5, \dots, 10$ olur, yani 7 satır.
 
-**Günlük hayattan bir örnek:** Bir spor yorumcusunun, bir takımın sonraki maçını yalnızca son üç maçının skoruna bakarak tahmin ettiğini düşünün. Her hafta yeni maç listeye eklenir, en eskisi listeden düşer; yorumcu hep "son üç maç"a bakar. Geçmiş haftaların her biri "üç maçlık geçmiş → sonraki maç" biçiminde bir örnek satır oluşturur. Benzetmenin sınırı: Yorumcu sakatlık haberlerini de duyar; kayan pencere ise dışsal değişken eklenmedikçe yalnızca serinin kendi geçmiş değerlerini görür (12.1.2).
+**Günlük hayattan bir örnek:** Bir spor yorumcusunun, bir takımın sonraki maçını yalnızca son üç maçının skoruna bakarak tahmin ettiğini düşünün. Her hafta yeni maç listeye eklenir, en eskisi listeden düşer; yorumcu hep "son üç maç"a bakar. Geçmiş haftaların her biri "üç maçlık geçmiş → sonraki maç" biçiminde bir örnek satır oluşturur. Benzetmenin sınırı: Yorumcu sakatlık haberlerini de duyar; kayan pencere ise dışsal değişken eklenmedikçe yalnızca serinin kendi geçmiş değerlerini görür (11.1.2).
 
-![Kayan pencere ile X/y tablosu oluşturma](../images/ch12_kayan_pencere.svg)
+![Kayan pencere ile X/y tablosu oluşturma](../images/ch11_kayan_pencere.svg)
 
-*Şekil 12.1 — Kayan pencere yöntemi: Pencere boyutu $`p = 3`$ iken her satırın girdisi son üç ay (mavi), hedefi bir sonraki ay (turuncu) olur. Pencere bir adım sağa kaydıkça tabloya yeni bir satır eklenir.*
+*Şekil 11.1 — Kayan pencere yöntemi: Pencere boyutu $`p = 3`$ iken her satırın girdisi son üç ay (mavi), hedefi bir sonraki ay (turuncu) olur. Pencere bir adım sağa kaydıkça tabloya yeni bir satır eklenir.*
 
 Şekilden iki önemli sonuç çıkar:
 
 - $n$ gözlemli bir seriden $n - p$ satırlık bir tablo elde edilir ($n$: serideki toplam gözlem sayısı). İlk $p$ gözlemin kendinden önce yeterli geçmişi olmadığı için hedef olamaz. Şekildeki 10 aylık örnekte $10 - 3 = 7$ satır, 144 aylık `AirPassengers` serisinin tamamında ise $144 - 3 = 141$ satır oluşur.
-- Satırlar arasında **zaman sırası korunur**. Tablo, sıradan bir veri seti gibi görünse de satırları **eğitim-test ayrımından önce** karıştırmak geleceğin bilgisini geçmişe taşır (bkz. 12.1.5).
+- Satırlar arasında **zaman sırası korunur**. Tablo, sıradan bir veri seti gibi görünse de satırları **eğitim-test ayrımından önce** karıştırmak geleceğin bilgisini geçmişe taşır (bkz. 11.1.5).
 
 Pencere boyutu $p$ bir hiperparametredir, yani modelin veriden öğrenmediği, bizim önceden seçtiğimiz bir ayardır. Bölüm 6'daki PACF grafiği hangi gecikmelerin anlamlı olduğu konusunda ipucu verir. Aylık mevsimsel verilerde $p = 12$ (bir tam yıl) iyi bir başlangıç noktasıdır.
 
-> **Uygulama 12.1.1 · Şekil 12.1'deki tabloyu `shift` ile kurun** (Python, ~3 dk)
+> **Uygulama 11.1.1 · Şekil 11.1'deki tabloyu `shift` ile kurun** (Python, ~3 dk)
 >
-> Şekil 12.1'deki tabloyu pandas ile tek komutta üretelim:
+> Şekil 11.1'deki tabloyu pandas ile tek komutta üretelim:
 >
 > ```python
 > import numpy as np
@@ -126,7 +126,7 @@ Pencere boyutu $p$ bir hiperparametredir, yani modelin veriden öğrenmediği, b
 > (7, 4)
 > ```
 >
-> Satırlar Şekil 12.1'deki tabloyla birebir aynıdır. Soldaki 3, 4, ... sayıları satırın serideki sıra numarasıdır (0'dan sayılır); ilk üç satır (0, 1, 2) `dropna()` ile atılmıştır.
+> Satırlar Şekil 11.1'deki tabloyla birebir aynıdır. Soldaki 3, 4, ... sayıları satırın serideki sıra numarasıdır (0'dan sayılır); ilk üç satır (0, 1, 2) `dropna()` ile atılmıştır.
 >
 > **Şimdi siz:** 10 gözlemlik bu seride $p = 12$ seçseydik kaç satır kalırdı? Önce tahmin edin, sonra sözlüğe `"y_t-4": s.shift(4)`, …, `"y_t-12": s.shift(12)` sütunlarını ekleyip `shape`'e bakın.
 >
@@ -136,11 +136,11 @@ Pencere boyutu $p$ bir hiperparametredir, yani modelin veriden öğrenmediği, b
 >
 > </details>
 
-#### 12.1.2. Gecikme ve Takvim Özellikleri
+#### 11.1.2. Gecikme ve Takvim Özellikleri
 
-> **Kod dosyası:** [`Codes/python/ch12_kayan_pencere.py`](../Codes/python/ch12_kayan_pencere.py) · [Notebook](../Codes/notebooks/ch12_kayan_pencere.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch12_kayan_pencere.ipynb)
+> **Kod dosyası:** [`Codes/python/ch11_kayan_pencere.py`](../Codes/python/ch11_kayan_pencere.py) · [Notebook](../Codes/notebooks/ch11_kayan_pencere.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch11_kayan_pencere.ipynb)
 >
-> Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch12_kayan_pencere.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz. Dosyadaki `veri_yolu()` yardımcı fonksiyonu, `data/` klasörü bulunamazsa (ör. Colab'da) veriyi doğrudan GitHub'dan okur; geri kalan kod aşağıdakiyle aynıdır.
+> Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch11_kayan_pencere.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz. Dosyadaki `veri_yolu()` yardımcı fonksiyonu, `data/` klasörü bulunamazsa (ör. Colab'da) veriyi doğrudan GitHub'dan okur; geri kalan kod aşağıdakiyle aynıdır.
 
 Kayan pencere yalnızca son $p$ gözlemi kullanır. Özellik mühendisliğiyle bu tabloyu zenginleştirebiliriz:
 
@@ -194,11 +194,11 @@ print(X_train.shape, X_test.shape)
 
 Kod üç bölümden oluşur. Önce satırlara yakından bakalım:
 
-1. **Kütüphaneler ve veri:** Kütüphaneleri kısa adlarla (`np`, `pd`) yüklemek (bkz. 6.4.3) ve `pd.read_csv(..., parse_dates=['Month'], index_col='Month')` ile tarihleri satır etiketi (indeks) yaparak okumak önceki bölümlerdekiyle aynıdır (bkz. 10.9). Tarih indeksi sayesinde 6. maddedeki takvim özelliklerini çıkarabiliriz. `df['Passengers']` köşeli parantezle tek bir sütunu seçer; sonuç, tarih etiketli tek sütunluk bir *Series*'tir.
+1. **Kütüphaneler ve veri:** Kütüphaneleri kısa adlarla (`np`, `pd`) yüklemek (bkz. 6.4.3) ve `pd.read_csv(..., parse_dates=['Month'], index_col='Month')` ile tarihleri satır etiketi (indeks) yaparak okumak önceki bölümlerdekiyle aynıdır (bkz. 18.9). Tarih indeksi sayesinde 6. maddedeki takvim özelliklerini çıkarabiliriz. `df['Passengers']` köşeli parantezle tek bir sütunu seçer; sonuç, tarih etiketli tek sütunluk bir *Series*'tir.
 2. **`kayan_pencere` fonksiyonu:** `def` ile kendi fonksiyonumuzu tanımlarız. `seri.values`, tarih etiketlerini bırakıp yalnızca 144 sayıyı düz bir NumPy dizisi olarak verir; böylece `dizi[i]` ile sıra numarasına göre erişebiliriz. Python'da sayma 0'dan başlar: `dizi[0]` Ocak 1949'dur (112). `range(len(dizi) - p)` döngüyü $i = 0, 1, \dots, 140$ için çalıştırır (141 tur). `dizi[i:i + p]` bir *dilimdir*: $i$. elemandan başlar, $i + p$. elemanı **dahil etmez**. Örneğin $i = 0$ iken `dizi[0:3]` = 112, 118, 132 (Ocak–Mart) ve hedef `dizi[3]` = 129 (Nisan) olur. `append` her turda listeye bir satır ekler, `np.array` de bu listeyi bir diziye çevirir.
 3. **Boyutlar (`shape`):** `X.shape` = `(141, 3)`, "141 satır, 3 sütun" demektir. `y.shape` = `(141,)` ise 141 elemanlı **tek boyutlu** bir dizidir; parantezin içindeki tek sayı ve virgül, tek boyut olduğunu gösterir. `X[:3]` dizinin ilk üç satırını seçer.
 4. **`shift(k)` ile gecikmeler:** `pd.DataFrame({'y': seri})` hedef sütunu `y` olan yeni bir tablo kurar. `for k in [1, 2, 3, 12]` döngüsü listedeki her sayı için bir sütun ekler. `f'lag_{k}'` (f-string, bkz. 7.7.2) `'lag_1'`, `'lag_2'` gibi sütun adları üretir. `seri.shift(k)` bütün değerleri $k$ satır aşağı kaydırır. Örneğin 112, 118, 132 dizisi `shift(1)` ile NaN, 112, 118 olur; yani her satırın yanına bir önceki ayın değeri gelir. Önünde geçmişi olmayan hücreler **NaN** (*Not a Number*, bilinmeyen değer) olur; NaN içeren sütunlar ondalık türde tutulduğu için çıktıda `118.0` gibi görünür.
-5. **`rolling` ile hareketli ortalama:** `seri.shift(1).rolling(window=3).mean()` önce seriyi bir ay kaydırır, ardından her satırda 3 satırlık bir pencerenin ortalamasını alır. Sonuçta her ayın yanına "kendisinden önceki üç ayın ortalaması" yazılır; `shift(1)` sızıntıyı önler (bkz. 12.1.5).
+5. **`rolling` ile hareketli ortalama:** `seri.shift(1).rolling(window=3).mean()` önce seriyi bir ay kaydırır, ardından her satırda 3 satırlık bir pencerenin ortalamasını alır. Sonuçta her ayın yanına "kendisinden önceki üç ayın ortalaması" yazılır; `shift(1)` sızıntıyı önler (bkz. 11.1.5).
 6. **Takvim özellikleri:** `tablo.index.month` tarih indeksinden ay numarasını (1–12), `tablo.index.quarter` çeyreği (1–4) çıkarır. Ağaç gibi modeller bu sayılar sayesinde "ay 7 ise değer yüksektir" türünden kurallar öğrenebilir. Takvim bilgisi geleceğin her ayı için önceden bilindiği için sızıntı riski taşımaz.
 7. **`dropna()`:** NaN içeren her satırı atar. En uzun gecikme `lag_12` olduğu için ilk 12 satır silinir; tablo 1950-01'den başlar ve $144 - 12 = 132$ satır kalır.
 8. **Zamansal ayrım:** `tablo.drop(columns='y')` hedef sütunu çıkarıp yedi girdi sütununu bırakır. `.iloc[:-12]` ve `.iloc[-12:]`, 9.3'teki gibi satırları sıra numarasına göre seçerek son 12 ayı teste ayırır. 132 satırın 120'si eğitime, 12'si teste gider; ikisinde de 7 özellik sütunu olduğu için boyutlar `(120, 7)` ve `(12, 7)` olur.
@@ -220,12 +220,12 @@ Month
 
 **Çıktının yorumu:**
 
-- `kayan_pencere` çıktısının ilk üç satırı, Şekil 12.1'deki tablonun aynısıdır: `[112, 118, 132] → 129`, `[118, 132, 129] → 121`, ...
+- `kayan_pencere` çıktısının ilk üç satırı, Şekil 11.1'deki tablonun aynısıdır: `[112, 118, 132] → 129`, `[118, 132, 129] → 121`, ...
 - `ort_3`, 1950-01 için Ekim–Aralık 1949 ortalamasıdır: (119 + 104 + 118) / 3 = 341 / 3 ≈ 113.67. Ocak 1950'nin kendi değeri (115) bu ortalamaya **girmez**.
 
-Bu tablo artık herhangi bir regresyon algoritmasına verilebilir. Bölüm 13'te aynı yaklaşımı daha fazla özellikle XGBoost üzerinde uygulayacağız.
+Bu tablo artık herhangi bir regresyon algoritmasına verilebilir. Bölüm 12'de aynı yaklaşımı daha fazla özellikle XGBoost üzerinde uygulayacağız.
 
-> **Uygulama 12.1.2 · Tabloya kendi özelliklerinizi ekleyin** (Python, ~5 dk)
+> **Uygulama 11.1.2 · Tabloya kendi özelliklerinizi ekleyin** (Python, ~5 dk)
 >
 > Yukarıdaki tabloya üç yeni özellik ekleyelim: iki yıl önceki aynı ay (`lag_24`), son üç ayın oynaklığı (`std_3`) ve bir "yaz ayı mı?" göstergesi (`yaz`).
 >
@@ -265,7 +265,7 @@ Bu tablo artık herhangi bir regresyon algoritmasına verilebilir. Bölüm 13'te
 >
 > </details>
 
-#### 12.1.3. Tek Adımlı ve Çok Adımlı Tahmin
+#### 11.1.3. Tek Adımlı ve Çok Adımlı Tahmin
 
 Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen geçmişle yalnızca bir sonraki ayı tahmin ederiz. Oysa pratikte çoğu zaman birkaç adım ilerisi gerekir (ör. önümüzdeki 12 ay). Buna **çok adımlı (multi-step)** tahmin denir ve iki temel stratejisi vardır. Aşağıdaki formüllerde şapkalı $\hat{y}$ "tahmin edilen değer", şapkasız $y$ ise "gözlenmiş gerçek değer" anlamına gelir:
 
@@ -296,7 +296,7 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 
 **Not —** Bölüm 7'deki ARIMA'nın `forecast(h = 24)` çağrısı da arka planda özyinelemeli çalışır: Her adımın tahmini bir sonrakinde girdi olarak kullanılır. Belirsizlik bu şekilde biriktiği için ARIMA'nın tahmin aralıkları ufuk uzadıkça genişler.
 
-> **Uygulama 12.1.3 · Özyinelemeli tahmini adım adım izleyin** (Python, ~5 dk)
+> **Uygulama 11.1.3 · Özyinelemeli tahmini adım adım izleyin** (Python, ~5 dk)
 >
 > Notun "son üç değerin ortalaması" modelini gerçek verilerle deneyelim: Ekim–Aralık 1959 değerlerinden (407, 362, 405) yola çıkıp Ocak–Mart 1960'ı tahmin edeceğiz. Bu ayların gerçek değerleri 417, 391 ve 419'dur. Her adımda tahmin pencereye eklenir ve bir sonraki adımın girdisi olur:
 >
@@ -325,7 +325,7 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 >
 > </details>
 
-> **Uygulama 12.1.3b · Doğrudan stratejiyi özyinelemeli stratejiyle karşılaştırın** (Python, ~5 dk)
+> **Uygulama 11.1.3b · Doğrudan stratejiyi özyinelemeli stratejiyle karşılaştırın** (Python, ~5 dk)
 >
 > Girdi olarak son üç ayı kullanan basit bir doğrusal regresyonla Ocak–Mart 1960'ı iki yolla tahmin edelim. Doğrudan stratejide her ufuk ($h$ = 1, 2, 3) için ayrı bir model eğitilir; özyinelemeli stratejide tek bir 1 adımlık model kendi tahminleriyle beslenir.
 >
@@ -358,18 +358,18 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 > | Şubat 1960 ($h$ = 2) | 391 | 427.03 | 418.54 |
 > | Mart 1960 ($h$ = 3) | 419 | 430.79 | 407.17 |
 >
-> Hedef `egitim.shift(-h)` ile yalnızca eğitim döneminden üretilir; `seri.shift(-h)` kullanılsaydı hedefi 1960'a düşen satırlar (ör. Aralık 1959 → Ocak 1960) eğitime girer ve tahmin edilen değerler eğitime sızardı (12.1.5). $h$ = 1'de iki strateji aynı modeli kullandığı için sonuçlar aynıdır. Sonraki ufuklarda tahminler ayrışır: Doğrudan modeller her ufuk için son bilinen gerçek değerlerden yola çıkar; özyinelemeli model ise kendi tahminlerini girdi olarak kullanır. Bu küçük örnekte hiçbir strateji her ayda üstün değildir; hangisinin daha iyi olduğu veriye ve modele bağlıdır ve doğrulama verisi üzerinde sınanarak seçilmelidir.
+> Hedef `egitim.shift(-h)` ile yalnızca eğitim döneminden üretilir; `seri.shift(-h)` kullanılsaydı hedefi 1960'a düşen satırlar (ör. Aralık 1959 → Ocak 1960) eğitime girer ve tahmin edilen değerler eğitime sızardı (11.1.5). $h$ = 1'de iki strateji aynı modeli kullandığı için sonuçlar aynıdır. Sonraki ufuklarda tahminler ayrışır: Doğrudan modeller her ufuk için son bilinen gerçek değerlerden yola çıkar; özyinelemeli model ise kendi tahminlerini girdi olarak kullanır. Bu küçük örnekte hiçbir strateji her ayda üstün değildir; hangisinin daha iyi olduğu veriye ve modele bağlıdır ve doğrulama verisi üzerinde sınanarak seçilmelidir.
 
-#### 12.1.4. Ölçekleme İhtiyacı
+#### 11.1.4. Ölçekleme İhtiyacı
 
 Farklı algoritmaların verinin ölçeğine (sayıların büyüklüğüne) duyarlılığı farklıdır:
 
-- **Sinir ağları (Bölüm 12.2 ve 15):** Ağırlıklarını küçük adımlarla öğrenir (ağırlık ve gradyan inişi kavramları 12.2.1'de anlatılıyor). İçlerindeki `sigmoid` ve `tanh` gibi sıkıştırma fonksiyonları (12.2.2, Şekil 12.3) yalnızca sıfıra yakın girdilerde ayırt edilebilir çıktılar üretir: $\tanh(1) \approx 0.76$ ile $\tanh(2) \approx 0.96$ farklıdır, ama $\tanh(400)$ ile $\tanh(500)$ ikisi de 1'e eşit çıkar; 400 ile 500 yolcu ağ için aynı görünür. Bu yüzden veri 0–1 aralığına ölçeklenir.
-- **Ağaç tabanlı modeller (XGBoost, Random Forest):** Veriyi "değer 300'den büyük mü?" gibi eşik sorularıyla böldükleri için ölçeklemeye ihtiyaç duymazlar, ama eğitimde görmedikleri düzeyin üstüne çıkamazlar (13.3; çözümü fark üzerinden tahmin, 13.4.2).
+- **Sinir ağları (Bölüm 11.2 ve 14):** Ağırlıklarını küçük adımlarla öğrenir (ağırlık ve gradyan inişi kavramları 11.2.1'de anlatılıyor). İçlerindeki `sigmoid` ve `tanh` gibi sıkıştırma fonksiyonları (11.2.2, Şekil 11.3) yalnızca sıfıra yakın girdilerde ayırt edilebilir çıktılar üretir: $\tanh(1) \approx 0.76$ ile $\tanh(2) \approx 0.96$ farklıdır, ama $\tanh(400)$ ile $\tanh(500)$ ikisi de 1'e eşit çıkar; 400 ile 500 yolcu ağ için aynı görünür. Bu yüzden veri 0–1 aralığına ölçeklenir.
+- **Ağaç tabanlı modeller (XGBoost, Random Forest):** Veriyi "değer 300'den büyük mü?" gibi eşik sorularıyla böldükleri için ölçeklemeye ihtiyaç duymazlar, ama eğitimde görmedikleri düzeyin üstüne çıkamazlar (12.3; çözümü fark üzerinden tahmin, 12.4.2).
 
 **Günlük hayattan bir örnek:** En fazla 120 km/s gösterebilen bir hız ibresi düşünün: Araç 150 ile de 200 ile de gitse ibre 120'ye dayanır ve aradaki fark okunamaz. tanh ve sigmoid de büyük girdilerde böyle dayanır. MinMax ölçekleme, değerleri ibrenin okunabildiği aralığa taşımaktır. Benzetmenin sınırı: İbre sınıra birden dayanır, tanh ise sınıra yumuşakça yaklaşır; yine de 3'ün üstündeki girdilerde fark pratikte okunamaz.
 
-Bölüm 15'te kullanacağımız `MinMaxScaler` ölçeklemeyi şu dönüşümle yapar:
+Bölüm 14'te kullanacağımız `MinMaxScaler` ölçeklemeyi şu dönüşümle yapar:
 
 ```math
 \underbrace{y'_t}_{\text{ölçeklenmiş değer}} = \frac{\overbrace{y_t - y_{\min}}^{\text{en küçükten uzaklık}}}{\underbrace{y_{\max} - y_{\min}}_{\substack{\text{aralığın genişliği}\\\text{(eğitim setinde)}}}}
@@ -397,7 +397,7 @@ Model 0–1 ölçeğinde tahmin üretir. Sonucu yolcu sayısı olarak okumak iç
 
 **Not —** Ölçekleyici (`scaler`) **yalnızca eğitim verisiyle** uydurulmalı (`fit`: en küçük ve en büyük değeri hesaplama), test verisine ise aynı parametrelerle yalnızca dönüştürme (`transform`: formülü uygulama) yapılmalıdır. Tüm veriyle uydurmak, test dönemindeki en büyük ve en küçük değerin bilgisini eğitime sızdırır. Örneğin ölçekleyici tüm seriyle uydurulsaydı en büyük değer 622 olurdu ve eğitimdeki tepe 559, 1 yerine $455 / 518 \approx 0.878$'e dönüşürdü; model, eğitim sırasında "ileride daha yüksek bir değer gelecek" bilgisini dolaylı olarak almış olurdu.
 
-> **Uygulama 12.1.4 · MinMax ölçeklemeyi elle hesaplayıp `MinMaxScaler` ile karşılaştırın** (Python, ~5 dk)
+> **Uygulama 11.1.4 · MinMax ölçeklemeyi elle hesaplayıp `MinMaxScaler` ile karşılaştırın** (Python, ~5 dk)
 >
 > ```python
 > import numpy as np, pandas as pd
@@ -427,11 +427,11 @@ Model 0–1 ölçeğinde tahmin üretir. Sonucu yolcu sayısı olarak okumak iç
 >
 > <details><summary>Cevap</summary>
 >
-> (1) `data_max_` 622 olur ve ikinci satır `[0.    0.378 0.878 1.   ]` gelir: Eğitimdeki tepe 559 artık 1 değil 0.878'dir. Model, test döneminin daha yüksek olacağını ölçekten "öğrenmiş" olur (12.1.5'teki sızıntı). (2) `[0.57203974 0.70154159]` (yaklaşık 0.572 ve 0.702): Ölçeklenmiş 400 ve 500'ün tanh değerleri artık birbirinden ayırt edilebilir.
+> (1) `data_max_` 622 olur ve ikinci satır `[0.    0.378 0.878 1.   ]` gelir: Eğitimdeki tepe 559 artık 1 değil 0.878'dir. Model, test döneminin daha yüksek olacağını ölçekten "öğrenmiş" olur (11.1.5'teki sızıntı). (2) `[0.57203974 0.70154159]` (yaklaşık 0.572 ve 0.702): Ölçeklenmiş 400 ve 500'ün tanh değerleri artık birbirinden ayırt edilebilir.
 >
 > </details>
 
-#### 12.1.5. Veri Sızıntısı Uyarısı
+#### 11.1.5. Veri Sızıntısı Uyarısı
 
 Bölüm 8.1.1'de tanımlanan **veri sızıntısı (data leakage)**, modelin eğitim sırasında, tahmin anında gerçekte bilinemeyecek bir bilgiye erişmesidir. Sızıntılı bir model eğitim ve test metriklerinde harika görünür, ancak gerçek kullanımda başarısız olur. Sınavdan önce cevap anahtarını görmüş bir öğrenci gibidir: Notu yüksektir, ama konuyu öğrenmemiştir.
 
@@ -439,13 +439,13 @@ Zaman serisinde sızıntının en sık görülen biçimleri:
 
 1. **Veriyi karıştırmak:** Rastgele ayırmak geleceğe ait satırları eğitime koyar; her zaman zamansal ayrım yapın (bkz. 8.1.1).
 2. **Hedefi içeren özellikler:** `rolling(3).mean()` başına `shift(1)` konmazsa hareketli ortalama o ayın kendi değerini de içerir; model hedefi "kopya çekerek" öğrenir. Ocak 1950 satırında `shift(1)` olmadan ortalama $(104 + 118 + 115) / 3 \approx 112.33$ çıkar ve tahmin etmeye çalıştığımız 115'i içerir; `shift(1)` ile ise $(119 + 104 + 118) / 3 \approx 113.67$ olur ve yalnızca geçmişi kullanır.
-3. **Tüm veriyle ölçekleme veya dönüştürme:** bkz. 12.1.4'teki not.
+3. **Tüm veriyle ölçekleme veya dönüştürme:** bkz. 11.1.4'teki not.
 4. **Tahmin anında bilinmeyen dışsal değişkenler:** Örneğin bir ayın günlük satışlarını tahmin ederken o ayın ortalama sıcaklığını kullanmak; ortalama ancak ay bitince bilinir.
-5. **Çapraz doğrulamada geleceği görmek:** Sıradan k-katlı çapraz doğrulama gelecekle eğitip geçmişi test eder; doğrusu Bölüm 16'daki TimeSeriesSplit'tir.
+5. **Çapraz doğrulamada geleceği görmek:** Sıradan k-katlı çapraz doğrulama gelecekle eğitip geçmişi test eder; doğrusu Bölüm 15'teki TimeSeriesSplit'tir.
 
 Pratik bir kontrol sorusu: *"Bu özelliğin değerini, tahmin yapacağım anda gerçekten bilebilir miyim?"* Cevap hayırsa özellik sızıntılıdır.
 
-> **Uygulama 12.1.5 · Sızıntının "mükemmel" sonucunu kendi gözünüzle görün** (Python, ~5 dk)
+> **Uygulama 11.1.5 · Sızıntının "mükemmel" sonucunu kendi gözünüzle görün** (Python, ~5 dk)
 >
 > Aynı doğrusal regresyon modelini iki kez kuracağız: Birinde hareketli ortalama `shift(1)` ile (temiz), diğerinde `shift(1)` olmadan (sızıntılı) hesaplanıyor. Test dönemi son 12 aydır (1960).
 >
@@ -484,15 +484,15 @@ Pratik bir kontrol sorusu: *"Bu özelliğin değerini, tahmin yapacağım anda g
 
 ---
 
-### 12.2. Derin Öğrenme Yaklaşımı: Serinin Hafızasını Modellemek
+### 11.2. Derin Öğrenme Yaklaşımı: Serinin Hafızasını Modellemek
 
 Makine öğrenmesi yaklaşımında geçmişi elle hazırladığımız sütunlarla (gecikmeler, hareketli ortalamalar) modele veriyoruz. Derin öğrenme ise farklı bir yol izler: Diziyi olduğu gibi, adım adım okuyup hangi geçmiş bilginin önemli olduğunu **kendisi** öğrenen özel sinir ağı mimarileri kullanır.
 
-Girdi yine kayan pencereyle hazırlanır (12.1.1), ancak her örnek artık düz bir satır değil, bir **dizidir**. Bu yüzden LSTM, GRU ve 1D-CNN gibi mimariler veriyi üç boyutlu biçimde bekler: `(örnek sayısı, zaman adımı sayısı, özellik sayısı)`. Örneğin yukarıdaki `X` dizisi `X.reshape(141, 3, 1)` ile "141 örnek, her biri 3 zaman adımı, her adımda 1 değer" biçimine getirilir; `reshape` sayıları değiştirmez, yalnızca yeniden yerleştirir. Bu adımı Bölüm 15.1.3'te ayrıntılı olarak uygulayacağız.
+Girdi yine kayan pencereyle hazırlanır (11.1.1), ancak her örnek artık düz bir satır değil, bir **dizidir**. Bu yüzden LSTM, GRU ve 1D-CNN gibi mimariler veriyi üç boyutlu biçimde bekler: `(örnek sayısı, zaman adımı sayısı, özellik sayısı)`. Örneğin yukarıdaki `X` dizisi `X.reshape(141, 3, 1)` ile "141 örnek, her biri 3 zaman adımı, her adımda 1 değer" biçimine getirilir; `reshape` sayıları değiştirmez, yalnızca yeniden yerleştirir. Bu adımı Bölüm 14.1.3'te ayrıntılı olarak uygulayacağız.
 
-#### 12.2.1. Sinir Ağının Yapı Taşları
+#### 11.2.1. Sinir Ağının Yapı Taşları
 
-Bu mimarilere geçmeden önce bir sinir ağının ne hesapladığını görelim. Bu bölümdeki ve Bölüm 15'teki bütün modeller aynı küçük yapı taşından, **nörondan** kurulur. Bir nöron üç şey yapar: (1) Gelen her sayıyı kendine ait bir **ağırlıkla** (katsayıyla) çarpar, (2) bu çarpımları toplayıp üzerine **yanlılık (bias)** adı verilen sabit bir sayı ekler, (3) sonucu bir **aktivasyon fonksiyonundan** geçirir. Örneğin girdiler 0.2 ve 0.5, ağırlıklar 0.4 ve −0.1, yanlılık 0.05 ise toplam $0.2 \cdot 0.4 + 0.5 \cdot (-0.1) + 0.05 = 0.08 - 0.05 + 0.05 = 0.08$ olur. Aktivasyon fonksiyonu bu ara sonucu belirli bir biçime sokar. Bölüm 12 ve 15'te üç tanesini kullanacağız (sigmoid ve tanh'in grafikleri: Şekil 12.3):
+Bu mimarilere geçmeden önce bir sinir ağının ne hesapladığını görelim. Bu bölümdeki ve Bölüm 14'teki bütün modeller aynı küçük yapı taşından, **nörondan** kurulur. Bir nöron üç şey yapar: (1) Gelen her sayıyı kendine ait bir **ağırlıkla** (katsayıyla) çarpar, (2) bu çarpımları toplayıp üzerine **yanlılık (bias)** adı verilen sabit bir sayı ekler, (3) sonucu bir **aktivasyon fonksiyonundan** geçirir. Örneğin girdiler 0.2 ve 0.5, ağırlıklar 0.4 ve −0.1, yanlılık 0.05 ise toplam $0.2 \cdot 0.4 + 0.5 \cdot (-0.1) + 0.05 = 0.08 - 0.05 + 0.05 = 0.08$ olur. Aktivasyon fonksiyonu bu ara sonucu belirli bir biçime sokar. Bölüm 11 ve 14'te üç tanesini kullanacağız (sigmoid ve tanh'in grafikleri: Şekil 11.3):
 
 | Aktivasyon | İşlevi | Örnek değerler |
 | --- | --- | --- |
@@ -510,9 +510,9 @@ Bu mimarilere geçmeden önce bir sinir ağının ne hesapladığını görelim.
 \mathrm{ReLU}(u) = \max(0, u), \qquad \underbrace{\sigma(u) = \frac{1}{1 + \overbrace{e^{-u}}^{e \,\approx\, 2.718}}}_{\text{sigmoid: 0 ile 1 arası}}, \qquad \underbrace{\tanh(u) = \frac{e^{u} - e^{-u}}{e^{u} + e^{-u}}}_{\text{tanh: }-1\text{ ile 1 arası}}
 ```
 
-**Ne anlatıyor?** ReLU negatif girdileri sıfırlar, pozitifleri olduğu gibi bırakır; sigmoid her girdiyi 0 ile 1, tanh ise −1 ile 1 arasına sıkıştırır. $u$ büyüdükçe $e^{-u}$ sıfıra yaklaşır; sigmoid de tanh de 1'e dayanır. $u$ çok küçüldükçe sigmoid 0'a, tanh −1'e dayanır. Şekil 12.3'teki düzleşme budur.
+**Ne anlatıyor?** ReLU negatif girdileri sıfırlar, pozitifleri olduğu gibi bırakır; sigmoid her girdiyi 0 ile 1, tanh ise −1 ile 1 arasına sıkıştırır. $u$ büyüdükçe $e^{-u}$ sıfıra yaklaşır; sigmoid de tanh de 1'e dayanır. $u$ çok küçüldükçe sigmoid 0'a, tanh −1'e dayanır. Şekil 11.3'teki düzleşme budur.
 
-Yan yana duran nöronların oluşturduğu gruba **katman (layer)** denir. Keras'taki `Dense` katmanı, her nöronun önceki katmanın bütün çıktılarına bağlı olduğu en basit katmandır. Ağırlıklar ve yanlılıklar başta rastgele küçük sayılardır. **Eğitim**, bu sayıları modelin tahmin hatası küçülecek biçimde adım adım düzeltme işidir. Hatayı ölçen formüle **kayıp fonksiyonu (loss)**, düzeltmeyi yapan yönteme **optimizasyon algoritması (optimizer)** denir. Bu ikisini 15.2'de kodla birlikte ayrıntılı göreceğiz.
+Yan yana duran nöronların oluşturduğu gruba **katman (layer)** denir. Keras'taki `Dense` katmanı, her nöronun önceki katmanın bütün çıktılarına bağlı olduğu en basit katmandır. Ağırlıklar ve yanlılıklar başta rastgele küçük sayılardır. **Eğitim**, bu sayıları modelin tahmin hatası küçülecek biçimde adım adım düzeltme işidir. Hatayı ölçen formüle **kayıp fonksiyonu (loss)**, düzeltmeyi yapan yönteme **optimizasyon algoritması (optimizer)** denir. Bu ikisini 14.2'de kodla birlikte ayrıntılı göreceğiz.
 
 ```math
 \underbrace{L(w)}_{\substack{\text{kayıp: ağırlıklara}\\\text{bağlı tek bir sayı}}} = \frac{1}{n}\sum_{i=1}^{n} \big(\overbrace{y_i - \hat{y}_i(w)}^{i\text{. örneğin hatası}}\big)^2
@@ -530,7 +530,7 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 
 **Günlük hayattan bir örnek:** Sisli bir dağda vadiye inmeye çalışan bir yürüyüşçü uzağı göremez. Yalnızca ayağının altındaki eğime bakıp en dik inen yöne küçük bir adım atar ve bunu tekrarlar. Gradyan bu eğimdir, öğrenme oranı adımın boyudur: Adım çok büyükse karşı yamaca sıçrar, çok küçükse iniş çok uzun sürer. Benzetmenin sınırı: Yürüyüşçü en derin vadiye değil, yakındaki bir çukura inebilir; gradyan inişi de en iyi ağırlıkları bulmayı garanti etmez.
 
-> **Uygulama 12.2.1 · Tek bir nöronu elle hesaplayın** (Python, ~3 dk)
+> **Uygulama 11.2.1 · Tek bir nöronu elle hesaplayın** (Python, ~3 dk)
 >
 > Yukarıdaki nöron örneğini (girdiler 0.2 ve 0.5, ağırlıklar 0.4 ve −0.1, yanlılık 0.05) NumPy ile hesaplayın ve sonucu üç aktivasyondan geçirin. VS Code, Jupyter ya da Colab'da yeni bir hücreye yazın:
 >
@@ -565,7 +565,7 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 >
 > </details>
 
-#### 12.2.2. Tekrarlayan Sinir Ağları (RNN) ve Kaybolan Gradyan Sorunu
+#### 11.2.2. Tekrarlayan Sinir Ağları (RNN) ve Kaybolan Gradyan Sorunu
 
 **Açıklama:** Tekrarlayan Sinir Ağları (Recurrent Neural Network, RNN), en temel hâliyle bir "hafızaya" sahip ağlardır. Diziyi her seferinde bir zaman adımı okur ve o ana kadar gördüklerinin bir özetini **gizli durum (hidden state)** adı verilen bir **vektörde** (sıralı bir sayı listesinde, ör. `[0.2, -0.5, 0.7]`) taşır. Her adımda bu özet, yeni gelen gözlemle birleştirilerek güncellenir: Ağ eski özeti bir ağırlıkla, yeni gözlemi başka bir ağırlıkla çarpar, ikisini toplayıp bir sabit ekler ve sonucu `tanh` fonksiyonuyla belirli bir aralığa sıkıştırır. Ardından bu yeni özetten bir tahmin üretir.
 
@@ -577,9 +577,9 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 
 **Ne anlatıyor?** Yeni gizli durum, eski özet ile yeni gözlemin ağırlıklı toplamına sabit eklenip sonuç tanh ile −1 ile 1 arasına sıkıştırılarak elde edilir. Tahmin ise bu yeni gizli durumdan bir ağırlık ve bir sabitle üretilir.
 
-> **Simge notu:** $`h_t`$ *(h t)*: t anındaki gizli durum (ağın "hafızası"); $`h_{t-1}`$: bir önceki adımdaki gizli durum · $`x_t`$: t anındaki girdi (ör. bu ayın ölçeklenmiş yolcu sayısı) · $`W_h, W_x, W_y`$ *(W h, W x, W y)*: öğrenilen ağırlıklar; buradaki alt indis zaman değil, ağırlığın neyle çarpıldığını gösteren bir etikettir · $`b, c`$: sabit (bias) terimleri · $`\tanh`$ *(tanjant hiperbolik, "tanh" diye okunur)*: girdisini −1 ile 1 arasına sıkıştıran aktivasyon fonksiyonu (Şekil 12.3) · $`\hat{y}_t`$ *(y şapka t)*: t anındaki tahmin
+> **Simge notu:** $`h_t`$ *(h t)*: t anındaki gizli durum (ağın "hafızası"); $`h_{t-1}`$: bir önceki adımdaki gizli durum · $`x_t`$: t anındaki girdi (ör. bu ayın ölçeklenmiş yolcu sayısı) · $`W_h, W_x, W_y`$ *(W h, W x, W y)*: öğrenilen ağırlıklar; buradaki alt indis zaman değil, ağırlığın neyle çarpıldığını gösteren bir etikettir · $`b, c`$: sabit (bias) terimleri · $`\tanh`$ *(tanjant hiperbolik, "tanh" diye okunur)*: girdisini −1 ile 1 arasına sıkıştıran aktivasyon fonksiyonu (Şekil 11.3) · $`\hat{y}_t`$ *(y şapka t)*: t anındaki tahmin
 
-**Günlük hayattan bir örnek:** Bir diziyi bölüm bölüm izlerken her bölümün sonunda aklınızda "şimdiye kadar neler oldu?" diye kısa bir özet tutarsınız; yeni bölümü bu özetle birleştirip özeti güncellersiniz. Gizli durum $h_t$ bu özettir; $W_h$ ağırlığı eski özete ne kadar tutunduğunuzu belirler. Benzetmenin sınırı: Basit RNN'de neyin özette kalıp neyin silineceğini seçen bir kapı yoktur; bu seçiciliği LSTM getirir (12.2.3).
+**Günlük hayattan bir örnek:** Bir diziyi bölüm bölüm izlerken her bölümün sonunda aklınızda "şimdiye kadar neler oldu?" diye kısa bir özet tutarsınız; yeni bölümü bu özetle birleştirip özeti güncellersiniz. Gizli durum $h_t$ bu özettir; $W_h$ ağırlığı eski özete ne kadar tutunduğunuzu belirler. Benzetmenin sınırı: Basit RNN'de neyin özette kalıp neyin silineceğini seçen bir kapı yoktur; bu seçiciliği LSTM getirir (11.2.3).
 
 Gerçek bir ağda $h_t$ onlarca sayıdan oluşan bir vektör, $W_h$ gibi ağırlıklar ise **matrislerdir** (sayılardan oluşan tablolar); $W_h h_{t-1}$ çarpımı, vektörün her elemanını tablodaki ağırlıklarla çarpıp toplamak demektir. Mantığı görmek için her şeyi tek bir sayı olarak düşünebiliriz. $W_h = 0.5$, $W_x = 1$, $b = 0$ ve başlangıç hafızası $h_0 = 0$ olsun; ağa sırayla $x_1 = 1$ ve $x_2 = 2$ gelsin:
 
@@ -588,7 +588,7 @@ Gerçek bir ağda $h_t$ onlarca sayıdan oluşan bir vektör, $W_h$ gibi ağırl
 
 $h_2$ hem $x_2$'yi hem de $h_1$ üzerinden $x_1$'i içerir: Hafıza, geçmişi bu zincirleme toplamla taşır.
 
-> **Uygulama 12.2.2 · Bir RNN'in hafızasını adım adım izleyin** (Python, ~4 dk)
+> **Uygulama 11.2.2 · Bir RNN'in hafızasını adım adım izleyin** (Python, ~4 dk)
 >
 > Nottaki iki adımlık örneği numpy ile hesaplayıp üç adım daha sürdürelim; bu üç adımda girdi 0'dır, yani ağa yeni bilgi gelmez.
 >
@@ -621,17 +621,17 @@ $h_2$ hem $x_2$'yi hem de $h_1$ üzerinden $x_1$'i içerir: Hafıza, geçmişi b
 >
 > </details>
 
-Bu yapının kilit noktası, **aynı ağırlıkların her zaman adımında yeniden kullanılmasıdır.** RNN'i zaman içinde "açarak" çizersek, aynı hücrenin her adım için bir kopyası yan yana dizilir (Şekil 12.2).
+Bu yapının kilit noktası, **aynı ağırlıkların her zaman adımında yeniden kullanılmasıdır.** RNN'i zaman içinde "açarak" çizersek, aynı hücrenin her adım için bir kopyası yan yana dizilir (Şekil 11.2).
 
-![RNN'in zaman içinde açılmış hâli](../images/ch12_rnn_acilim.svg)
+![RNN'in zaman içinde açılmış hâli](../images/ch11_rnn_acilim.svg)
 
-*Şekil 12.2 — Solda RNN'in katlanmış (kompakt) gösterimi, sağda zaman içinde açılmış hâli. Her adımda aynı ağırlıklar kullanılır. Eğitimde hata sinyali geriye doğru taşınırken her adımda zayıflar.*
+*Şekil 11.2 — Solda RNN'in katlanmış (kompakt) gösterimi, sağda zaman içinde açılmış hâli. Her adımda aynı ağırlıklar kullanılır. Eğitimde hata sinyali geriye doğru taşınırken her adımda zayıflar.*
 
-Denklemdeki `tanh` ile LSTM'de kullanacağımız `sigmoid`, girdiyi dar bir aralığa sıkıştıran iki fonksiyondur. Davranışlarını en iyi grafikleri anlatır (Şekil 12.3): Girdi sıfır civarındayken çıktı girdiyle birlikte hızla değişir, girdi çok büyüdükçe ya da küçüldükçe eğri düzleşir ve çıktı sınıra yapışır.
+Denklemdeki `tanh` ile LSTM'de kullanacağımız `sigmoid`, girdiyi dar bir aralığa sıkıştıran iki fonksiyondur. Davranışlarını en iyi grafikleri anlatır (Şekil 11.3): Girdi sıfır civarındayken çıktı girdiyle birlikte hızla değişir, girdi çok büyüdükçe ya da küçüldükçe eğri düzleşir ve çıktı sınıra yapışır.
 
-![tanh ve sigmoid fonksiyonları](../images/ch12_tanh_sigmoid.svg)
+![tanh ve sigmoid fonksiyonları](../images/ch11_tanh_sigmoid.svg)
 
-*Şekil 12.3 — İki sıkıştırma fonksiyonu. Solda tanh: girdi ne olursa olsun çıktı −1 ile 1 arasında kalır (tanh(1) ≈ 0.762, tanh(3) ≈ 0.995). Sağda sigmoid: çıktı 0 ile 1 arasındadır ve LSTM kapılarında "ne kadarı geçsin?" oranı olarak kullanılır (sigmoid(−4) ≈ 0.018 neredeyse kapalı, sigmoid(4) ≈ 0.982 neredeyse açık). Büyük girdilerde iki eğri de düzleşir; bu yüzden sinir ağlarında veri önce ölçeklenir (12.1.4).*
+*Şekil 11.3 — İki sıkıştırma fonksiyonu. Solda tanh: girdi ne olursa olsun çıktı −1 ile 1 arasında kalır (tanh(1) ≈ 0.762, tanh(3) ≈ 0.995). Sağda sigmoid: çıktı 0 ile 1 arasındadır ve LSTM kapılarında "ne kadarı geçsin?" oranı olarak kullanılır (sigmoid(−4) ≈ 0.018 neredeyse kapalı, sigmoid(4) ≈ 0.982 neredeyse açık). Büyük girdilerde iki eğri de düzleşir; bu yüzden sinir ağlarında veri önce ölçeklenir (11.1.4).*
 
 **Kaybolan gradyan (vanishing gradient) sorunu:** Ağ, yaptığı hatayı geriye doğru yayarak öğrenir: Son adımdaki hatadan başlayıp her ağırlığın bu hatadaki payını (gradyanını) hesaplar ve ağırlıkları buna göre düzeltir. Açılmış ağda bu, hatanın zaman adımları boyunca geriye taşınması demektir (zamanda geri yayılım, *backpropagation through time*, BPTT). Hata sinyali geriye doğru her adımda bir sayıyla çarpılır. Bu sayı, "bir önceki adımın hafızası çok az değişseydi bu adımın hafızası ne kadar değişirdi?" sorusunun cevabıdır. $k$ adım geriye gitmek, $k$ tane böyle sayıyı art arda çarpmak demektir:
 
@@ -656,11 +656,11 @@ Günlük hayattan bir benzetme: Kulaktan kulağa oyununda mesaj her kişide bira
 
 Zaman serisinde bunun anlamı şudur: Basit bir RNN, geçen ayın etkisini öğrenebilir ama 12 ay önceki mevsimsel etkiyi öğrenmekte zorlanır ($0.5^{12} \approx 0.00024$).
 
-#### 12.2.3. LSTM Hücresi
+#### 11.2.3. LSTM Hücresi
 
 **LSTM (Long Short-Term Memory, Uzun Kısa-Süreli Bellek)** mimarisi bu sorunu çözmek için geliştirilmiştir. LSTM'in sırrı, **kapı (gate)** adını verdiğimiz kontrol mekanizmalarıdır. Kapılar, hücrenin hafızasına hangi bilginin gireceğine, hangisinin kalacağına ve hangisinin çıkacağına karar verir. Böylece ağ, hangi bilgiyi uzun süre saklayacağını ve hangisini unutacağını veriden öğrenir.
 
-Kapıları bir musluğun vanası gibi düşünebilirsiniz. Her kapı **sigmoid** fonksiyonuyla 0 ile 1 arasında bir sayı üretir (Şekil 12.3, sağ): 0 "vana tamamen kapalı, hiçbir şey geçmesin", 1 "vana tamamen açık, hepsi geçsin", 0.9 ise "yüzde 90'ı geçsin" demektir. Bu sayı, geçirilecek bilgiyle çarpılır. Bir defter benzetmesiyle: Unutma kapısı eski notların üzerini çizer, giriş kapısı deftere yeni not ekler, çıkış kapısı da defterden o an gereken kısmı yüksek sesle okur.
+Kapıları bir musluğun vanası gibi düşünebilirsiniz. Her kapı **sigmoid** fonksiyonuyla 0 ile 1 arasında bir sayı üretir (Şekil 11.3, sağ): 0 "vana tamamen kapalı, hiçbir şey geçmesin", 1 "vana tamamen açık, hepsi geçsin", 0.9 ise "yüzde 90'ı geçsin" demektir. Bu sayı, geçirilecek bilgiyle çarpılır. Bir defter benzetmesiyle: Unutma kapısı eski notların üzerini çizer, giriş kapısı deftere yeni not ekler, çıkış kapısı da defterden o an gereken kısmı yüksek sesle okur.
 
 Bir LSTM hücresinin üç temel kapısı vardır:
 
@@ -670,9 +670,9 @@ Bir LSTM hücresinin üç temel kapısı vardır:
 
 Aşağıdaki şema, bir LSTM hücresinin içsel çalışma mekanizmasını kavramsal olarak göstermektedir. Hücre durumu ($C_t$), bilgiyi uzun süre taşıyan bir "hafıza bandı" gibidir ve kapılar bu bant üzerindeki bilgi akışını kontrol eder.
 
-![LSTM Hücresi Şeması](../images/ch12_lstm_hucre.svg)
+![LSTM Hücresi Şeması](../images/ch11_lstm_hucre.svg)
 
-*Şekil 12.4 — LSTM hücresinin iç yapısı: Üstteki turuncu bant hücre durumudur (uzun süreli hafıza). Unutma, giriş ve çıkış kapıları (σ) bu bant üzerindeki bilgi akışını 0–1 arası oranlarla düzenler. Şekildeki küçük sayılar, aşağıdaki sayısal örneği izler.*
+*Şekil 11.4 — LSTM hücresinin iç yapısı: Üstteki turuncu bant hücre durumudur (uzun süreli hafıza). Unutma, giriş ve çıkış kapıları (σ) bu bant üzerindeki bilgi akışını 0–1 arası oranlarla düzenler. Şekildeki küçük sayılar, aşağıdaki sayısal örneği izler.*
 
 **Tanım (LSTM denklemleri):** Her zaman adımında hücre, önceki gizli durum $h_{t-1}$ ile yeni girdi $x_t$'yi birleştirir ve şu hesapları yapar:
 
@@ -691,7 +691,7 @@ Aşağıdaki şema, bir LSTM hücresinin içsel çalışma mekanizmasını kavra
 
 > **Simge notu:** $`\sigma`$ *(küçük sigma)*: burada sigmoid fonksiyonudur; çıktıyı 0 ile 1 arasına sıkıştırır ve kapının "ne kadar açık" olduğunu gösterir. İstatistikteki standart sapma σ'sı ve toplam sembolü Σ (büyük sigma) ile karıştırmayın · $`W_f, W_i, W_C, W_o`$ ve $`b_f, b_i, b_C, b_o`$: her kapının kendi ağırlıkları ve sabit terimleri; alt indisteki f, i, C, o hangi kapıya ait olduklarını gösterir · $`[h_{t-1}, x_t]`$: iki vektörün uç uca eklenmesi (birleştirme); ör. $`[0.2, -0.1]`$ ile $`[0.5]`$ birleşince $`[0.2, -0.1, 0.5]`$ olur · $`\tilde{C}_t`$ *(C tilda t)*: hafızaya eklenmeye aday yeni bilgi · $`\odot`$ *(Hadamard çarpımı)*: iki vektörün eleman eleman çarpımı; ör. $`[0.9, 0.1] \odot [10, 20] = [0.9 \cdot 10,\ 0.1 \cdot 20] = [9, 2]`$ (sonuçlar toplanmaz) · $`f_t, i_t, o_t`$: unutma, giriş ve çıkış kapılarının değerleri · $`C_t`$: hücre durumu (uzun süreli hafıza) · $`h_t`$: bu adımın çıktısı (kısa süreli hafıza)
 
-$W_f [h_{t-1}, x_t]$ yazımı, $W_{f,h}\thinspace  h_{t-1} + W_{f,x}\thinspace  x_t$ ile aynı şeydir: Ağırlık tablosu, dünkü hafızayı çarpan parça ile bugünkü girdiyi çarpan parça olmak üzere ikiye bölünüp sonuçlar toplanır. Örneğin $h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$ ve $W_f = [0.4, 0.6, 1.0]$ ise birleşik yazımla $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) + 1.0 \cdot 0.5 = 0.08 - 0.06 + 0.5 = 0.52$ bulunur; ayrık yazımla da hafıza parçası $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) = 0.02$, girdi parçası $1.0 \cdot 0.5 = 0.5$ ve toplam yine $0.52$'dir. Bölüm 15.2 bu ikinci yazımı kullanır: Girdiyi çarpan ağırlığa $W$, önceki gizli durumu çarpan ağırlığa $U$ der ($W x_t + U h_{t-1} + b$).
+$W_f [h_{t-1}, x_t]$ yazımı, $W_{f,h}\thinspace  h_{t-1} + W_{f,x}\thinspace  x_t$ ile aynı şeydir: Ağırlık tablosu, dünkü hafızayı çarpan parça ile bugünkü girdiyi çarpan parça olmak üzere ikiye bölünüp sonuçlar toplanır. Örneğin $h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$ ve $W_f = [0.4, 0.6, 1.0]$ ise birleşik yazımla $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) + 1.0 \cdot 0.5 = 0.08 - 0.06 + 0.5 = 0.52$ bulunur; ayrık yazımla da hafıza parçası $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) = 0.02$, girdi parçası $1.0 \cdot 0.5 = 0.5$ ve toplam yine $0.52$'dir. Bölüm 14.2 bu ikinci yazımı kullanır: Girdiyi çarpan ağırlığa $W$, önceki gizli durumu çarpan ağırlığa $U$ der ($W x_t + U h_{t-1} + b$).
 
 **Sayısal örnek:** Hafızayı tek bir sayı olarak düşünelim. Önceki hafıza $C_{t-1} = 10$ olsun (ör. "yaz zirvesi yaklaşıyor" bilgisini taşıyan büyük bir değer). Kapılar bu adımda $f_t = 0.9$, $i_t = 0.2$ ve aday bilgi $\tilde{C}_ t = 0.5$ üretmiş olsun:
 
@@ -706,12 +706,12 @@ Unutma kapısı $f_t = 0$ üretseydi $C_t = 0 + 0.1 = 0.1$ olurdu, yani eski bil
 
 - $f_t$, $i_t$ ve $o_t$ kapılarının her elemanı 0 ile 1 arasındadır. 0 "tamamen kapalı", 1 "tamamen açık" demektir.
 - Dördüncü satır LSTM'in kalbidir: Yeni hafıza $C_t$, eski hafızanın unutma kapısından geçen kısmı ($f_t \odot C_{t-1}$) ile yeni aday bilginin giriş kapısından geçen kısmının ($i_t \odot \tilde{C}_ t$) **toplamıdır**.
-- Bu toplama yolu kaybolan gradyan sorununun çaresidir. Unutma kapısı 1'e yakın tutulduğunda bilgi (ve hata sinyali) hücre durumu boyunca neredeyse hiç zayıflamadan birçok adım taşınabilir (12.2.2'deki tablonun 0.99 sütunu). RNN'deki gibi her adımda bir `tanh` ile yeniden sıkıştırılmaz.
+- Bu toplama yolu kaybolan gradyan sorununun çaresidir. Unutma kapısı 1'e yakın tutulduğunda bilgi (ve hata sinyali) hücre durumu boyunca neredeyse hiç zayıflamadan birçok adım taşınabilir (11.2.2'deki tablonun 0.99 sütunu). RNN'deki gibi her adımda bir `tanh` ile yeniden sıkıştırılmaz.
 - Son satırda çıkış kapısı, hafızanın ne kadarının bu adımın çıktısı $h_t$ olarak dışarı verileceğini belirler.
 
-LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve giriş kapılarını tek bir "güncelleme kapısı"nda birleştirir ve ayrı bir hücre durumu tutmaz. GRU, LSTM ve 1D-CNN'in Python uygulamaları Bölüm 15'te ele alınmaktadır.
+LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve giriş kapılarını tek bir "güncelleme kapısı"nda birleştirir ve ayrı bir hücre durumu tutmaz. GRU, LSTM ve 1D-CNN'in Python uygulamaları Bölüm 14'te ele alınmaktadır.
 
-> **Uygulama 12.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
+> **Uygulama 11.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
 >
 > Nottaki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
 >
@@ -747,7 +747,7 @@ LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve g
 >
 > </details>
 
-#### 12.2.4. Transformer Modelleri ve Dikkat Mekanizması
+#### 11.2.4. Transformer Modelleri ve Dikkat Mekanizması
 
 Başlangıçta doğal dil işleme (NLP) için geliştirilen **Transformer** mimarisi, zaman serisi tahmininde de kullanılmaktadır. RNN ve LSTM'in aksine diziyi adım adım işlemez. Bunun yerine **dikkat mekanizması (attention mechanism)** sayesinde dizinin tüm adımlarına aynı anda bakar ve her adım için "geçmişteki hangi zaman noktaları şu an benim için önemli?" sorusunu yanıtlayan ağırlıklar öğrenir.
 
@@ -771,7 +771,7 @@ Fikri bir kütüphane benzetmesiyle anlatabiliriz: Aradığınız konuyu bir fi�
 
 En benzer adım (geçen yılın Temmuz'u) sonuca en çok katkıyı yapar, ama diğer adımlar da tamamen yok sayılmaz.
 
-> **Uygulama 12.2.4 · Softmax ve dikkat ağırlıklarını hesaplayın** (Python, ~3 dk)
+> **Uygulama 11.2.4 · Softmax ve dikkat ağırlıklarını hesaplayın** (Python, ~3 dk)
 >
 > ```python
 > import numpy as np
@@ -809,7 +809,7 @@ Bilinmesi gereken birkaç nokta:
 
 ---
 
-### 12.3. Klasik, Makine Öğrenmesi ve Derin Öğrenme Yaklaşımlarının Karşılaştırılması
+### 11.3. Klasik, Makine Öğrenmesi ve Derin Öğrenme Yaklaşımlarının Karşılaştırılması
 
 | Ölçüt | Klasik istatistiksel (ARIMA, SARIMA, Prophet, VAR) | Makine öğrenmesi (XGBoost, Random Forest) | Derin öğrenme (LSTM, GRU, 1D-CNN, Transformer) |
 | --- | --- | --- | --- |
@@ -820,15 +820,15 @@ Bilinmesi gereken birkaç nokta:
 | Ölçekleme | Genellikle gerekmez (log dönüşümü gerekebilir) | Ağaç modellerinde gerekmez | Gerekir (ör. 0–1 aralığına) |
 | Trendi geleceğe uzatma | İyi | Zayıf (ağaçlar eğitim aralığının dışına çıkamaz) | Orta; ölçekleme ve fark almaya bağlı |
 | Yorumlanabilirlik | Yüksek (katsayılar, bileşenler) | Orta (özellik önemleri) | Düşük ("kara kutu") |
-| Belirsizlik aralığı | Doğal olarak üretilir | Ek yöntem gerekir (ör. kantil regresyon, konformal tahmin; Bölüm 16.7) | Ek yöntem gerekir (Bölüm 16.7) |
+| Belirsizlik aralığı | Doğal olarak üretilir | Ek yöntem gerekir (ör. kantil regresyon, konformal tahmin; Bölüm 15.7) | Ek yöntem gerekir (Bölüm 15.7) |
 | Hesaplama maliyeti | Düşük | Düşük–orta | Yüksek (GPU gerekebilir) |
-| Bu derste | Bölüm 7, 9, 10, 11 | Bölüm 13, 14 | Bölüm 15 |
+| Bu derste | Bölüm 7, 9, 18, 19 | Bölüm 12, 13 | Bölüm 14 |
 
-**Hangisini seçmeliyim?** Tek bir kısa ve düzenli seride klasik modeller çoğu zaman yeterlidir, hatta daha iyidir. Çok sayıda dışsal değişken, doğrusal olmayan etkiler ya da takvim etkileri söz konusuysa makine öğrenmesi öne çıkar. Çok büyük veri setlerinde ve karmaşık ardışık desenlerde ise derin öğrenme avantaj sağlar. Hangi yaklaşım seçilirse seçilsin, modeller Bölüm 8'deki metriklerle, aynı test dönemi üzerinde ve basit bir referans modelle (naive) karşılaştırılarak değerlendirilmelidir. Bu ilkeler Bölüm 17'deki altın kurallarda da özetlenmektedir.
+**Hangisini seçmeliyim?** Tek bir kısa ve düzenli seride klasik modeller çoğu zaman yeterlidir, hatta daha iyidir. Çok sayıda dışsal değişken, doğrusal olmayan etkiler ya da takvim etkileri söz konusuysa makine öğrenmesi öne çıkar. Çok büyük veri setlerinde ve karmaşık ardışık desenlerde ise derin öğrenme avantaj sağlar. Hangi yaklaşım seçilirse seçilsin, modeller Bölüm 8'deki metriklerle, aynı test dönemi üzerinde ve basit bir referans modelle (naive) karşılaştırılarak değerlendirilmelidir. Bu ilkeler Bölüm 16'daki altın kurallarda da özetlenmektedir.
 
-> **Uygulama 12.3 · Her model için "geçilmesi gereken çıta"** (R, ~3 dk)
+> **Uygulama 11.3 · Her model için "geçilmesi gereken çıta"** (R, ~3 dk)
 >
-> Çıta: Bölüm 8.3'teki tabloya göre mevsimsel naive (her ay = geçen yılın aynı ayı) 1960'ta MAE 47.83 verir. Bir makine öğrenmesi modelinin bu çıtayı geçmesi gerekir; 13.4'teki XGBoost'un test MAE'si 27.49'dur. Mevsimsel naive trendi kaçırır: 1960'ın her ayı 1959'un aynı ayından yüksektir. Trendi kaba bir büyüme oranıyla ekleyen bir kural deneyelim. RStudio'da çalıştırın:
+> Çıta: Bölüm 8.3'teki tabloya göre mevsimsel naive (her ay = geçen yılın aynı ayı) 1960'ta MAE 47.83 verir. Bir makine öğrenmesi modelinin bu çıtayı geçmesi gerekir; 12.4'teki XGBoost'un test MAE'si 27.49'dur. Mevsimsel naive trendi kaçırır: 1960'ın her ayı 1959'un aynı ayından yüksektir. Trendi kaba bir büyüme oranıyla ekleyen bir kural deneyelim. RStudio'da çalıştırın:
 >
 > ```r
 > library(forecast)
@@ -842,10 +842,10 @@ Bilinmesi gereken birkaç nokta:
 >
 > <details><summary>Cevap</summary>
 >
-> Çıta satırı `[1] 47.83333`, yeni kural `[1] 14.91667` verir: Trendi kaba bir büyüme oranıyla ekleyen bu basit kural, 13.4'teki seviye XGBoost modelinden (27.49) daha iyidir. Karmaşık bir modeli her zaman basit referanslarla karşılaştırmanın nedeni budur.
+> Çıta satırı `[1] 47.83333`, yeni kural `[1] 14.91667` verir: Trendi kaba bir büyüme oranıyla ekleyen bu basit kural, 12.4'teki seviye XGBoost modelinden (27.49) daha iyidir. Karmaşık bir modeli her zaman basit referanslarla karşılaştırmanın nedeni budur.
 >
 > </details>
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 11. Gretl: Ekonometrik Analiz için Görsel Ortam](11_gretl_ekonometrik_analiz_icin_gorsel_ortam.md) · [13. XGBoost ile Zaman Serisi Tahmini →](13_xgboost_ile_zaman_serisi_tahmini.md)
+[İçindekiler](../Course_notes.md) · [← 10. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](10_anomali_tespiti_ve_optuna.md) · [12. XGBoost ile Zaman Serisi Tahmini →](12_xgboost_ile_zaman_serisi_tahmini.md)

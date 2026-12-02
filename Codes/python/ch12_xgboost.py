@@ -1,8 +1,8 @@
 # %% [markdown]
-# # Bölüm 13 — XGBoost ile Zaman Serisi Tahmini
-# Ders notu: notlar/13_xgboost_ile_zaman_serisi_tahmini.md (13.4 Python ile XGBoost Uygulaması ve 13.4.2 Fark Üzerinden Tahmin).
+# # Bölüm 12 — XGBoost ile Zaman Serisi Tahmini
+# Ders notu: notlar/12_xgboost_ile_zaman_serisi_tahmini.md (12.4 Python ile XGBoost Uygulaması ve 12.4.2 Fark Üzerinden Tahmin).
 # Bu dosya bölümdeki Python kodlarının tamamını içerir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch13_xgboost.py`
+# Çalıştırma: depo kök dizininden `python Codes/python/ch12_xgboost.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
 # Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, xgboost (Colab'da hepsi kurulu).
@@ -28,7 +28,7 @@ def veri_yolu(dosya):
     return DATA_URL + dosya
 
 # %% [markdown]
-# ## 13.4 Python ile XGBoost Uygulaması
+# ## 12.4 Python ile XGBoost Uygulaması
 # ### Tekrarlanabilirlik
 # Rastgele örnekleme içeren adımlar için tohum sabitlenir.
 
@@ -68,7 +68,7 @@ print(f"  Tarih aralığı: {df.index.min()} - {df.index.max()}")
 print(f"\n{df.head()}")
 
 # %% [markdown]
-# ### 2) Özellik mühendisliği (13.2)
+# ### 2) Özellik mühendisliği (12.2)
 # Gecikmeler, hareketli istatistikler, yıllık değişim ve takvim özellikleri. Her özellik yalnızca geçmiş bilgiden üretilir.
 
 # %%
@@ -77,7 +77,7 @@ print(f"\n{df.head()}")
 # =============================================================
 #
 # XGBoost zaman serisini doğrudan işleyemez. Veriyi şu formata
-# dönüştürmemiz gerekir (bkz. Bölüm 12):
+# dönüştürmemiz gerekir (bkz. Bölüm 11):
 #
 #   Özellikler (X)              →  Hedef (y)
 #   [lag_1, lag_2, ..., ay]     →  Passengers
@@ -135,7 +135,7 @@ df_features['quarter'] = df_features.index.quarter
 
 # Yıl bilgisini normalize edelim (trend için).
 # Not: Ağaçlar bu özelliğin eğitimde görmediği değerlerine
-# ekstrapolasyon yapamaz (bkz. 13.3).
+# ekstrapolasyon yapamaz (bkz. 12.3).
 df_features['year_normalized'] = (
     (df_features.index.year - df_features.index.year.min()) /
     (df_features.index.year.max() - df_features.index.year.min())
@@ -196,7 +196,7 @@ print(f"  Test: {len(X_test)} gözlem ({y_test.index.min()} - {y_test.index.max(
 # 4) XGBOOST MODELİNİN KURULMASI VE EĞİTİLMESİ
 # =============================================================
 #
-# Hiperparametrelerin anlamı için 13.1.4'teki tabloya bakınız.
+# Hiperparametrelerin anlamı için 12.1.4'teki tabloya bakınız.
 #
 # Adım 1: Doğrulama seti üzerinde erken durdurma ile uygun
 #         ağaç sayısını bul.
@@ -224,7 +224,7 @@ model = xgb.XGBRegressor(n_estimators=best_n, **params)
 model.fit(X_train, y_train)
 
 # %% [markdown]
-# ### 5) Tahmin ve performans değerlendirmesi (13.4.1)
+# ### 5) Tahmin ve performans değerlendirmesi (12.4.1)
 # Ekstrapolasyon kontrolü: testteki en büyük tahmin (552) eğitimdeki tavanın (559) bile altında kalır.
 
 # %%
@@ -351,7 +351,7 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# ### 8) Zaman serisi çapraz doğrulaması (TimeSeriesSplit, ayrıntısı Bölüm 16)
+# ### 8) Zaman serisi çapraz doğrulaması (TimeSeriesSplit, ayrıntısı Bölüm 15)
 
 # %%
 # =============================================================
@@ -361,7 +361,7 @@ plt.show()
 # Tek bir eğitim/test bölümü yanıltıcı olabilir; test dönemi
 # şanslı veya şanssız bir dönem olabilir. TimeSeriesSplit ile
 # birden fazla kronolojik bölüm oluşturup modelin tutarlılığını
-# ölçeriz (ayrıntısı Bölüm 16'da).
+# ölçeriz (ayrıntısı Bölüm 15'te).
 #
 # Katlarda erken durdurma yapmıyoruz; doğrulama katını model
 # seçiminde kullanmak skorları iyimser gösterir. Bunun yerine
@@ -399,7 +399,7 @@ print(f"  MAE:  {np.mean(cv_scores['mae']):.2f} ± {np.std(cv_scores['mae']):.2f
 print(f"  MAPE: {np.mean(cv_scores['mape']):.2f}% ± {np.std(cv_scores['mape']):.2f}%")
 
 # %% [markdown]
-# ## 13.4.2 Ekstrapolasyon Sorununa Çözüm: Fark Üzerinden Tahmin
+# ## 12.4.2 Ekstrapolasyon Sorununa Çözüm: Fark Üzerinden Tahmin
 # Hedef seviye yerine aylık değişim; tahmin `lag_1` ile toplanarak seviyeye döner.
 
 # %%

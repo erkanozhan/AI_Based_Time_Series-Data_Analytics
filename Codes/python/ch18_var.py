@@ -1,12 +1,12 @@
 # %% [markdown]
-# # Bölüm 10 — VAR: Çok Değişkenli Zaman Serisi Modeli (statsmodels)
-# Ders notu: notlar/10_var_cok_degiskenli_zaman_serisi_modeli.md, Bölüm 10.9. Bu dosya bölümdeki Python VAR uygulamasının tamamını içerir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch10_var.py`
+# # Bölüm 18 — VAR: Çok Değişkenli Zaman Serisi Modeli (statsmodels)
+# Ders notu: notlar/18_var_cok_degiskenli_zaman_serisi_modeli.md, Bölüm 18.9. Bu dosya bölümdeki Python VAR uygulamasının tamamını içerir.
+# Çalıştırma: depo kök dizininden `python Codes/python/ch18_var.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
 # Veri: `data/macro.csv` — aylık üç seri: `inflation` (enflasyon, %), `interest` (politika faizi, %),
 # `exchange` (döviz kuru, USD/TRY). Kendi verinizle değiştirebilirsiniz.
-# Çıktıların nasıl yorumlanacağı için notta Bölüm 10.9.1'deki tabloya bakın.
+# Çıktıların nasıl yorumlanacağı için notta Bölüm 18.9.1'deki tabloya bakın.
 
 # %%
 # statsmodels Colab'da kurulu gelir; ek kurulum gerekmez.
@@ -32,7 +32,7 @@ def veri_yolu(dosya):
 
 
 # %% [markdown]
-# ## 1) Veri setini okuma ve temel hazırlık (Bölüm 10.3)
+# ## 1) Veri setini okuma ve temel hazırlık (Bölüm 18.3)
 # Üç makroekonomik değişken birbirini etkiler: merkez bankası enflasyonu kontrol etmek için faizi
 # artırabilir, faiz artışı döviz kurunu, döviz kuru da ithal mallar üzerinden enflasyonu etkileyebilir.
 # VAR modeli bu karşılıklı etkileşimleri yakalamaya çalışır. VAR eksik veri kaldırmadığı için
@@ -71,7 +71,7 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# ## 3) Durağanlık testi — ADF (Bölüm 10.3.3)
+# ## 3) Durağanlık testi — ADF (Bölüm 18.3.3)
 # Durağan olmayan serilerle sahte (spurious) ilişkiler bulunabilir.
 # ADF testinde H0: seri durağan değildir (birim kök vardır); p < 0.05 ise H0 reddedilir.
 
@@ -122,10 +122,10 @@ for col in vars_selected:
 #   df_var["inflation_d"] = df_var["inflation"].diff()
 # Fark alınınca ilk gözlem NaN olur, dropna() ile temizlenir ve ADF tekrarlanır.
 # Bu örnekte eğitim amaçlı orijinal serilerle devam ediyoruz.
-# Gerçek bir çalışmada durağan olmayan seriler farkla dönüştürülmeli ya da eşbütünleşme varsa VECM kurulmalıdır (Bölüm 10.3.3).
+# Gerçek bir çalışmada durağan olmayan seriler farkla dönüştürülmeli ya da eşbütünleşme varsa VECM kurulmalıdır (Bölüm 18.3.3).
 
 # %% [markdown]
-# ## 4) VAR modelinin kurulması ve gecikme seçimi (Bölüm 10.4)
+# ## 4) VAR modelinin kurulması ve gecikme seçimi (Bölüm 18.4)
 # Bilgi kriterleri uyum ile parametre sayısı arasında denge kurar; düşük değer daha iyidir.
 # AIC daha esnektir (fazla gecikmeye izin verebilir), BIC tutucudur, HQIC ikisinin arasındadır.
 
@@ -171,7 +171,7 @@ print(results.summary())
 # bulunur. VAR katsayılarını tek tek yorumlamak zordur; IRF ve FEVD yorumu kolaylaştırır.
 
 # %% [markdown]
-# ## 5) Stabilite kontrolü (Bölüm 10.5)
+# ## 5) Stabilite kontrolü (Bölüm 18.5)
 # Sisteme verilen bir şokun etkisi zamanla sönmeli, patlamamalıdır. Stabil olmayan VAR ile
 # IRF, tahmin ve FEVD güvenilmez olur.
 
@@ -215,7 +215,7 @@ print("(Tüm |kök| değerleri 1'den büyük, yani tüm |öz değer| değerleri 
 # İyi bir modelde artıkların ortalaması sıfır, otokorelasyonu yok ve varyansı sabittir.
 # Durbin-Watson (DW) birinci derece otokorelasyonu ölçer: DW ≈ 2 ideal, 1.5–2.5 arası genellikle kabul edilebilir.
 # Ancak VAR denklemlerinde gecikmeli bağımlı değişkenler bulunduğu için DW 2'ye doğru yanlıdır;
-# asıl karar aşağıdaki çok değişkenli portmanteau testiyle verilir (Bölüm 10.9.1).
+# asıl karar aşağıdaki çok değişkenli portmanteau testiyle verilir (Bölüm 18.9.1).
 
 # %%
 print("\n" + "=" * 55)
@@ -313,7 +313,7 @@ plt.show()
 # mantıksız değerler (negatif enflasyon gibi) model sorunlarına işaret edebilir.
 
 # %% [markdown]
-# ## 8) Etki-tepki analizi — IRF (Bölüm 10.7)
+# ## 8) Etki-tepki analizi — IRF (Bölüm 18.7)
 # "Bir değişkene verilen şokun diğer değişkenler üzerindeki etkisi zamanla nasıl gelişir?"
 # Yatay eksen şoktan sonra geçen dönem, dikey eksen tepkinin büyüklüğüdür; geniş güven bandı
 # o dönemdeki tepkinin istatistiksel olarak belirsiz olduğunu gösterir.
@@ -352,7 +352,7 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# ## 9) Tahmin hatası varyans ayrıştırması — FEVD (Bölüm 10.8)
+# ## 9) Tahmin hatası varyans ayrıştırması — FEVD (Bölüm 18.8)
 # Bir değişkenin tahmin hatasının ne kadarı kendi şoklarından, ne kadarı diğer değişkenlerin
 # şoklarından kaynaklanıyor? Tabloda satırlar dönemler, sütunlar katkı paylarıdır (her satırın toplamı 1).
 
@@ -374,7 +374,7 @@ plt.show()
 # diğer değişkenlerin etkisi belirginleşir ve paylar sabitlenir.
 
 # %% [markdown]
-# ## 10) Granger nedensellik testleri (Bölüm 10.6)
+# ## 10) Granger nedensellik testleri (Bölüm 18.6)
 # "X, Y'nin Granger nedenidir" = X'in geçmiş değerleri Y'nin tahminini iyileştirir
 # (gerçek neden-sonuç ilişkisi olduğu anlamına gelmez).
 # H0: X'in geçmiş değerleri Y denklemine ek bilgi katmıyor; p < 0.05 ise H0 reddedilir.

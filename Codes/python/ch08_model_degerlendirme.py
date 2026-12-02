@@ -94,8 +94,8 @@ snaive_metrics = evaluate_model(test_data, snaive_pred, "Mevsimsel Naive")
 #    onları 8.3'teki 12 aylık sonuçlarla kıyaslayın. LSTM ise buradaki 60 aylık
 #    test dönemini (1956-1960) kullanır.
 # prophet_metrics = evaluate_model(test['y'], tahmin, "Prophet")          # Bölüm 9.3 (12 ay)
-# xgb_metrics     = evaluate_model(y_test, y_test_pred, "XGBoost")        # Bölüm 13.4 (12 ay)
-# lstm_metrics    = evaluate_model(testY_inv, test_predict[:, 0], "LSTM") # Bölüm 15 (60 ay)
+# xgb_metrics     = evaluate_model(y_test, y_test_pred, "XGBoost")        # Bölüm 12.4 (12 ay)
+# lstm_metrics    = evaluate_model(testY_inv, test_predict[:, 0], "LSTM") # Bölüm 14 (60 ay)
 
 # 4) Sonuçları tek bir tabloda toplayalım
 sonuclar = pd.DataFrame({"SARIMA": arima_metrics,

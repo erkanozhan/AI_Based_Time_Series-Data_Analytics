@@ -14,19 +14,22 @@ Bu dersi tamamlayan öğrenci:
 - bir zaman serisinin durağan olup olmadığını ve hangi dönemsel yapıları taşıdığını teşhis eder,
 - tahmin yapılırken hangi verinin gerçekten elde olduğunu belirler ve veri sızıntısından kaçınır,
 - klasik istatistiksel modelleri ve makine öğrenmesi modellerini ortak bir protokolle karşılaştırır,
-- tahminin belirsizliğini tahmin aralıklarıyla raporlar.
+- tahminin belirsizliğini tahmin aralıklarıyla raporlar,
+- ağ trafiği ve makine sensörü gibi serilerde anomali dedektörü kurar, dedektörü precision, recall ve F1 ile değerlendirir ve ayarlarını test verisine bakmadan Optuna ile seçer.
 
 **Ön koşullar:** doğrusal cebir, temel olasılık ve istatistik, R ya da Python ile temel programlama.
 
 **Önerilen okuma sırası:**
 
 1. Bölüm 1–3 ve 6: temel kavramlar, durağanlık, ACF/PACF.
-2. Bölüm 8 ile Bölüm 16'nın 16.1–16.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
-3. Bölüm 7, 9 ve 10: klasik modeller.
-4. Bölüm 12, 13 ve 15: makine öğrenmesi ve derin öğrenme modelleri.
-5. Bölüm 17 ve 18: altın kurallar ve dönem projesi.
+2. Bölüm 8 ile Bölüm 15'in 15.1–15.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
+3. Bölüm 7 ve 9: klasik modeller.
+4. Bölüm 10: anomali tespiti ve Optuna ile hiperparametre optimizasyonu. Bölüm 9'dan hemen sonra okunur.
+5. Bölüm 11, 12 ve 14: makine öğrenmesi ve derin öğrenme modelleri.
+6. Bölüm 16 ve 17: altın kurallar ve dönem projesi.
+7. İsteğe bağlı: Bölüm 18 (VAR) ve Bölüm 19 (Gretl), tamamlayıcı okumalar.
 
-Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A ile Bölüm 4–5, Gretl için Ek B ile Bölüm 11, Weka için Bölüm 14.
+Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A ile Bölüm 4–5, Gretl için Ek B ile Bölüm 19, Weka için Bölüm 13.
 
 ## İçindekiler
 
@@ -39,20 +42,26 @@ Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A i
 7. [Klasik İstatistiksel Modeller: ARIMA, SARIMA ve Üstel Düzeltme](notlar/07_klasik_istatistiksel_modeller_arima_ve_sarima.md)
 8. [Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](notlar/08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md)
 9. [Facebook Prophet](notlar/09_facebook_prophet.md)
-10. [VAR: Çok Değişkenli Zaman Serisi Modeli](notlar/10_var_cok_degiskenli_zaman_serisi_modeli.md)
-11. [Gretl: Ekonometrik Analiz için Görsel Ortam](notlar/11_gretl_ekonometrik_analiz_icin_gorsel_ortam.md)
-12. [Yapay Zeka ile Zaman Serisi Analizine Giriş](notlar/12_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
-13. [XGBoost ile Zaman Serisi Tahmini](notlar/13_xgboost_ile_zaman_serisi_tahmini.md)
-14. [Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](notlar/14_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md)
-15. [Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](notlar/15_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
-16. [TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](notlar/16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
-17. [Zaman Serisi Tahmininde 10 Altın Kural](notlar/17_zaman_serisi_tahmininde_10_altin_kural.md)
-18. [İleri Konular ve Dönem Projesi](notlar/18_ileri_konular_ve_donem_projesi.md)
+10. [Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](notlar/10_anomali_tespiti_ve_optuna.md)
+11. [Yapay Zeka ile Zaman Serisi Analizine Giriş](notlar/11_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
+12. [XGBoost ile Zaman Serisi Tahmini](notlar/12_xgboost_ile_zaman_serisi_tahmini.md)
+13. [Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](notlar/13_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md)
+14. [Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](notlar/14_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
+15. [TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](notlar/15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
+16. [Zaman Serisi Tahmininde 10 Altın Kural](notlar/16_zaman_serisi_tahmininde_10_altin_kural.md)
+17. [İleri Konular ve Dönem Projesi](notlar/17_ileri_konular_ve_donem_projesi.md)
+
+### Tamamlayıcı Okumalar
+
+Dersin ana akışının dışında kalan, isteğe bağlı bölümler:
+
+18. [VAR: Çok Değişkenli Zaman Serisi Modeli](notlar/18_var_cok_degiskenli_zaman_serisi_modeli.md)
+19. [Gretl: Ekonometrik Analiz için Görsel Ortam](notlar/19_gretl_ekonometrik_analiz_icin_gorsel_ortam.md)
 
 ### Ekler
 
 - [Ek A. R'a Giriş](R_Giris.md): R'ın temel yapıları, veri okuma ve temel grafikler (Bölüm 4'ten önce okunması önerilir)
-- [Ek B. Gretl'e Giriş](Gretl.md): Gretl menüleriyle SARIMA, öngörü ve artıklara dayalı anomali tespiti (Bölüm 11'e hazırlık)
+- [Ek B. Gretl'e Giriş](Gretl.md): Gretl menüleriyle SARIMA, öngörü ve artıklara dayalı anomali tespiti (Bölüm 19'a hazırlık)
 
 > **Kodlar ve veri:** Kısa kodlar metnin içindedir. Her bölümün kodlarının tamamı, çalıştırılabilir dosyalar olarak [`Codes/`](Codes/README.md) klasöründedir: R betikleri, Python betikleri ve kurulum gerektirmeden Colab'da açılabilen notebook'lar. Nasıl çalıştırılacakları [`Codes/README.md`](Codes/README.md) dosyasında anlatılır. Veri setleri [`data/`](data) klasöründedir.
 >

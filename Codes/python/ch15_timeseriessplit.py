@@ -1,14 +1,14 @@
 # %% [markdown]
-# # Bölüm 16 — TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama
-# Ders notu: notlar/16_timeseriessplit_zaman_serisinde_capraz_dogrulama.md (16.3 parametre demosu, 16.4 fold içinde ön işleme,
-# 16.5 kapsamlı örnek, 16.6 tahminleri birleştirmek, 16.7 tahmin aralığı).
+# # Bölüm 15 — TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama
+# Ders notu: notlar/15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md (15.3 parametre demosu, 15.4 fold içinde ön işleme,
+# 15.5 kapsamlı örnek, 15.6 tahminleri birleştirmek, 15.7 tahmin aralığı).
 # Bu dosya bölümdeki Python kodlarının tamamını içerir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch16_timeseriessplit.py`
+# Çalıştırma: depo kök dizininden `python Codes/python/ch15_timeseriessplit.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
 # Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, statsmodels, tensorflow, xgboost (Colab'da hepsi kurulu).
-# Not: 16.4 ve 16.5'te her biri 5 fold'luk GRU eğitimleri yapılır; CPU'da birkaç dakika sürebilir.
-# 16.6 ve 16.7 GRU sonuçlarını kullanmaz; 16.5'teki XGBoost ve mevsimsel naive tahminleri (6. adım) yeterlidir.
+# Not: 15.4 ve 15.5'te her biri 5 fold'luk GRU eğitimleri yapılır; CPU'da birkaç dakika sürebilir.
+# 15.6 ve 15.7 GRU sonuçlarını kullanmaz; 15.5'teki XGBoost ve mevsimsel naive tahminleri (6. adım) yeterlidir.
 
 # %%
 # Veri yükleme yardımcısı (tüm bölüm dosyalarında aynı)
@@ -24,8 +24,8 @@ def veri_yolu(dosya):
     return DATA_URL + dosya
 
 # %% [markdown]
-# ## 16.3 `TimeSeriesSplit` Parametreleri
-# 24 gözlemlik bir dizide üç farklı ayarın fold'ları (Şekil 16.1).
+# ## 15.3 `TimeSeriesSplit` Parametreleri
+# 24 gözlemlik bir dizide üç farklı ayarın fold'ları (Şekil 15.1).
 
 # %%
 import numpy as np
@@ -45,8 +45,8 @@ show_folds(TimeSeriesSplit(n_splits=4, test_size=4, max_train_size=6, gap=2),
            "Kayan pencere (max_train_size=6) + gap=2:")
 
 # %% [markdown]
-# ## 16.4 Her Fold'da Ön İşleme Yalnızca Eğitim Verisiyle Fit Edilmeli
-# GRU (Bölüm 15.3) ile 5 fold'lu çapraz doğrulama; her fold'da `MinMaxScaler` yalnızca o fold'un eğitim gözlemleriyle fit edilir ve model sıfırdan kurulur.
+# ## 15.4 Her Fold'da Ön İşleme Yalnızca Eğitim Verisiyle Fit Edilmeli
+# GRU (Bölüm 14.3) ile 5 fold'lu çapraz doğrulama; her fold'da `MinMaxScaler` yalnızca o fold'un eğitim gözlemleriyle fit edilir ve model sıfırdan kurulur.
 
 # %%
 import numpy as np
@@ -69,7 +69,7 @@ values = df['Passengers'].values.astype('float32').reshape(-1, 1)
 look_back = 12
 
 def create_dataset(sequence, look_back=1):
-    """Kayan pencere (Bölüm 15.1): look_back geçmiş değer girdi, sonraki değer hedef."""
+    """Kayan pencere (Bölüm 14.1): look_back geçmiş değer girdi, sonraki değer hedef."""
     X, y = [], []
     for i in range(len(sequence) - look_back):
         X.append(sequence[i:(i + look_back), 0])
@@ -110,8 +110,8 @@ for k, (train_idx, val_idx) in enumerate(tscv.split(values), 1):
 print(f"\nGRU çapraz doğrulama RMSE: {np.mean(fold_rmse):.2f} ± {np.std(fold_rmse):.2f}")
 
 # %% [markdown]
-# ## 16.5 Uygulama: GRU ve XGBoost'u Aynı Fold'larda Karşılaştırmak
-# İki model ve bir referans (mevsimsel naive) 16.4'teki beş fold'da (1956-1960'ın her yılı) değerlendirilir.
+# ## 15.5 Uygulama: GRU ve XGBoost'u Aynı Fold'larda Karşılaştırmak
+# İki model ve bir referans (mevsimsel naive) 15.4'teki beş fold'da (1956-1960'ın her yılı) değerlendirilir.
 
 # %%
 import numpy as np
@@ -186,7 +186,7 @@ plt.show()
 
 # %%
 # =============================================================
-# 3) ORTAK FOLD'LAR (16.4 ile aynı)
+# 3) ORTAK FOLD'LAR (15.4 ile aynı)
 # =============================================================
 tscv = TimeSeriesSplit(n_splits=5, test_size=12)
 folds = list(tscv.split(values))          # [(train_idx, val_idx), ...] ay numaraları
@@ -204,7 +204,7 @@ def calculate_metrics(y_true, y_pred):
 
 # %% [markdown]
 # ### 4) GRU: her fold'da en iyi epoch'u bul, sonra yeniden eğit
-# Erken durdurma, fold'un EĞİTİM kısmının son 12 ayıyla yapılır; fold'un doğrulama yılı hiç kullanılmaz (16.4, Not).
+# Erken durdurma, fold'un EĞİTİM kısmının son 12 ayıyla yapılır; fold'un doğrulama yılı hiç kullanılmaz (15.4, Not).
 
 # %%
 # =============================================================
@@ -214,7 +214,7 @@ look_back = 12     # bir tam mevsimsel döngü
 inner_val = 12     # erken durdurma için fold eğitiminin son 12 ayı
 
 def create_dataset(sequence, look_back=1):
-    """Kayan pencere (Bölüm 15.1): look_back geçmiş değer girdi, sonraki değer hedef."""
+    """Kayan pencere (Bölüm 14.1): look_back geçmiş değer girdi, sonraki değer hedef."""
     X, y = [], []
     for i in range(len(sequence) - look_back):
         X.append(sequence[i:(i + look_back), 0])
@@ -251,7 +251,7 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
     best_epochs.append(best_epoch)
 
     # c) Aynı mimari SIFIRDAN, fold'un bütün eğitim verisiyle best_epoch kadar eğitilir
-    # a) Ölçekleyici YALNIZCA bu fold'un eğitim aylarıyla fit edilir (16.4)
+    # a) Ölçekleyici YALNIZCA bu fold'un eğitim aylarıyla fit edilir (15.4)
     scaler = MinMaxScaler(feature_range=(0, 1))
     scaler.fit(values[train_idx])
     X_all, y_all = create_dataset(scaler.transform(values), look_back)
@@ -271,11 +271,11 @@ for k, (train_idx, val_idx) in enumerate(folds, 1):
           f"{len(history.history['loss'])} epoch sürdü, en iyi epoch {best_epoch}")
 
 # %% [markdown]
-# ### 5) XGBoost için özellik mühendisliği (Bölüm 13)
+# ### 5) XGBoost için özellik mühendisliği (Bölüm 12)
 
 # %%
 # =============================================================
-# 5) XGBOOST İÇİN ÖZELLİK MÜHENDİSLİĞİ (Bölüm 13)
+# 5) XGBOOST İÇİN ÖZELLİK MÜHENDİSLİĞİ (Bölüm 12)
 # =============================================================
 # Ağaç modelleri seriyi doğrudan işleyemez; geçmişi özelliklere çeviririz.
 # KURAL: t anındaki satırın özellikleri yalnızca t-1 ve öncesinden gelmelidir.
@@ -423,13 +423,13 @@ print("\nEn önemli 5 özellik:")
 print(feature_importance.iloc[::-1].head(5).to_string(index=False))  # en önemliden başlayarak
 
 # %% [markdown]
-# ## 16.6 Tahminleri Birleştirmek
+# ## 15.6 Tahminleri Birleştirmek
 # XGBoost (yukarıdaki 6. adım), mevsimsel naive ve Holt-Winters aynı beş fold'da; ardından basit ortalama ve medyan birleşimleri.
 # Her bileşen fold başında 12 ayı birden tahmin eder.
 
 # %%
 # =============================================================
-# 16.6 TAHMİNLERİ BİRLEŞTİRMEK
+# 15.6 TAHMİNLERİ BİRLEŞTİRMEK
 # =============================================================
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
@@ -475,14 +475,14 @@ print(f"\nXGBoost ve HW hatalarının ters işaretli olduğu ay: {np.sum(np.sign
 print(f"Ortalama hata (yanlılık): XGBoost {e_xgb.mean():.2f}, HW {e_hw.mean():.2f}")
 
 # %% [markdown]
-# ## 16.7 Makine Öğrenmesi Modellerinde Tahmin Aralığı
+# ## 15.7 Makine Öğrenmesi Modellerinde Tahmin Aralığı
 # ### a) Bölünmüş konformal tahmin
 # Kalibrasyon kümesi: 1956-1959 fold'larının fold dışı hataları (her ay, onu görmemiş bir modelle tahmin edildi).
 # Test: 1960 (Fold 5'in modeli, eğitim 1950-02 - 1959-12).
 
 # %%
 # =============================================================
-# 16.7a BÖLÜNMÜŞ KONFORMAL TAHMİN
+# 15.7a BÖLÜNMÜŞ KONFORMAL TAHMİN
 # =============================================================
 y_val = {k: values[val_idx].ravel() for k, (_, val_idx) in enumerate(folds, 1)}
 
@@ -547,11 +547,11 @@ print(f"\nEğitim artıklarıyla (YANLIŞ) %80: q = {q_ic:.2f}  1960 kapsama {ka
 
 # %% [markdown]
 # ### b) Kantil (pinball) kaybıyla aralık: %10 ve %90 kantilleri için iki ayrı model
-# scikit-learn `GradientBoostingRegressor(loss='quantile')`; ayarlar 16.5'teki XGBoost ile aynı. Eğitim 1950-02 - 1959-12, test 1960.
+# scikit-learn `GradientBoostingRegressor(loss='quantile')`; ayarlar 15.5'teki XGBoost ile aynı. Eğitim 1950-02 - 1959-12, test 1960.
 
 # %%
 # =============================================================
-# 16.7b KANTİL REGRESYONU
+# 15.7b KANTİL REGRESYONU
 # =============================================================
 from sklearn.ensemble import GradientBoostingRegressor
 
