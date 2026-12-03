@@ -23,7 +23,7 @@ Bu dersi tamamlayan öğrenci:
 
 1. Bölüm 1–3 ve 6: temel kavramlar, durağanlık, ACF/PACF.
 2. Bölüm 8 ile Bölüm 14'ün 14.1–14.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
-3. Bölüm 7 ve 9: klasik modeller.
+3. Bölüm 7 ve 9: istatistiksel modeller.
 4. Bölüm 10, 11 ve 13: makine öğrenmesi ve derin öğrenme modelleri.
 5. Bölüm 15: anomali tespiti ve Optuna ile hiperparametre optimizasyonu. Prophet'ı (Bölüm 9), ağaç modellerini (Bölüm 11) ve zaman serisinde doğrulamayı (Bölüm 14) bir arada kullanır.
 6. Bölüm 16 ve 17: altın kurallar ve dönem projesi.

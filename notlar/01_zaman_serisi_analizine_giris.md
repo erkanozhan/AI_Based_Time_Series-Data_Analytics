@@ -266,7 +266,7 @@ Ders 17 ana bölüm ve 2 tamamlayıcı okumadan oluşur; ana bölümler beş aş
 
 **2. R ile veri hazırlığı (Bölüm 4–6):** R'da tarih ve zaman nesneleriyle (`Date`, `POSIXct`, `lubridate`), zaman serisi nesneleriyle (`ts`, `xts`) çalışmayı öğreniriz. Ardından serileri görselleştirir, ayrıştırır ve ACF/PACF grafikleriyle serinin geçmişine ne kadar "bağlı" olduğunu okuruz.
 
-**3. Klasik modeller ve değerlendirme (Bölüm 7–9):** Box-Jenkins yaklaşımıyla ARIMA ve SARIMA modellerini, ardından üstel düzeltme (ETS) ve Theta yöntemlerini R ve Python'da kurarız. Bölüm 8'de modellerin başarısını ölçmek için hata metriklerini ve eğitim-test ayrımını öğreniriz; bu araçları sonraki tüm bölümlerde kullanacağız. Ardından Facebook Prophet'i inceleriz.
+**3. İstatistiksel modeller ve değerlendirme (Bölüm 7–9):** Box-Jenkins yaklaşımıyla ARIMA ve SARIMA modellerini, ardından üstel düzeltme (ETS) ve Theta yöntemlerini R ve Python'da kurarız. Bölüm 8'de modellerin başarısını ölçmek için hata metriklerini ve eğitim-test ayrımını öğreniriz; bu araçları sonraki tüm bölümlerde kullanacağız. Ardından Facebook Prophet'i inceleriz.
 
 **4. Yapay zeka yöntemleri ve anomali tespiti (Bölüm 10–15):** Bir zaman serisini denetimli öğrenme problemine dönüştürmeyi ve derin öğrenme yaklaşımının temel fikirlerini (LSTM hücresi, Transformer) öğreniriz. Ardından XGBoost'u Python ve Weka ile, Weka'nın zaman serisi tahmin modülünü ve LSTM, GRU, 1D-CNN gibi derin öğrenme modellerini uygularız. Bölüm 14'te zaman sırasını bozmadan çapraz doğrulama yapmayı sağlayan `TimeSeriesSplit` ele alınır. Bölüm 15'te öğrendiklerimizi bir araya getiririz: Tahmin modellerini tersinden kullanarak ağ trafiğinde saldırıları ve bir makinede yaklaşan arızayı tespit eder, modellerin ayarlarını Optuna ile seçeriz.
 

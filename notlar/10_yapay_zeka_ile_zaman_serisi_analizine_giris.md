@@ -2,7 +2,7 @@
 
 ## 10. Yapay Zeka ile Zaman Serisi Analizine Giriş
 
-Şimdiye kadar gördüğümüz ARIMA/SARIMA (Bölüm 7) ve Prophet (Bölüm 9) gibi klasik modeller (çok değişkenli karşılıkları VAR, tamamlayıcı okumalardaki Bölüm 18'dedir), verideki doğrusal yapıları ve düzenli kalıpları yakalamada oldukça başarılıdır. Ancak gerçek dünya verileri her zaman bu kadar düzenli değildir. Bazen serinin içindeki ilişkiler doğrusal değildir, birçok dışsal etken (hava durumu, kampanya, fiyat) aynı anda rol oynar ya da elimizde binlerce benzer seri vardır. Bu durumlarda istatistiksel modeller yetersiz kalabilir ve daha esnek araçlara, yani **makine öğrenmesi** ve **derin öğrenme** tabanlı modellere yöneliriz.
+Şimdiye kadar gördüğümüz ARIMA/SARIMA (Bölüm 7) ve Prophet (Bölüm 9) gibi istatistiksel modeller (çok değişkenli karşılıkları VAR, tamamlayıcı okumalardaki Bölüm 18'dedir), verideki doğrusal yapıları ve düzenli kalıpları yakalamada oldukça başarılıdır. Ancak gerçek dünya verileri her zaman bu kadar düzenli değildir. Bazen serinin içindeki ilişkiler doğrusal değildir, birçok dışsal etken (hava durumu, kampanya, fiyat) aynı anda rol oynar ya da elimizde binlerce benzer seri vardır. Bu durumlarda istatistiksel modeller yetersiz kalabilir ve daha esnek araçlara, yani **makine öğrenmesi** ve **derin öğrenme** tabanlı modellere yöneliriz.
 
 Bu bölüm, sonraki bölümlerin ortak zeminini hazırlar:
 

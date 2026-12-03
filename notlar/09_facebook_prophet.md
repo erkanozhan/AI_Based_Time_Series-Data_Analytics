@@ -28,6 +28,8 @@ Küçük bir örnek: Bir ayda trend 450 bin yolcuyu, mevsim etkisi +60'ı, tatil
 
 Her bileşen ayrı bir fonksiyonla ifade edilir; ama katsayılar tek bir uydurma işleminde birlikte kestirilir ve katkılar toplanır. Model teknik olarak bir **eğri uydurma (curve fitting)** ya da regresyon problemidir; yani girdiden (zaman) çıktıyı (gözlem) veren bir denklemin katsayıları veriden bulunur. Zaman, modelin tek girdisidir. Bu yüzden ARIMA'dan farklı olarak gözlemlerin eşit aralıklı olması veya eksiksiz olması gerekmez.
 
+**Not — Prophet bir yapay zekâ algoritması mı?** Prophet sık sık "makine öğrenmesi aracı" diye tanıtılır, ama bu derste istatistiksel modellerle birlikte ele alınır. Belirleyici soru şudur: **Modelin biçimini kim kuruyor?** Prophet'ta formül baştan bellidir (trend + mevsimsellik + tatil); veriden yalnızca bu formülün katsayıları bulunur. ARIMA da böyle çalışır. Bölüm 10'dan itibaren göreceğimiz XGBoost ve LSTM'de ise seriden üretilen özelliklerle (ör. son 12 ayın değerleri) gelecek arasındaki ilişkinin **biçimi de** veriden öğrenilir. İki aile arasındaki sınır kesin değildir; ama "formülü ben mi kuruyorum, model mi öğreniyor?" sorusu onları ayırmanın pratik bir yoludur.
+
 ![Prophet bileşen yapısı](../images/ch09_prophet_bilesenleri.svg)
 
 *Şekil 9.1 — Prophet'ın bileşen yapısı: Trend, mevsimsellik ve tatil etkileri ayrı ayrı modellenir, hata terimiyle birlikte toplanarak gözlenen seriyi oluşturur.*
