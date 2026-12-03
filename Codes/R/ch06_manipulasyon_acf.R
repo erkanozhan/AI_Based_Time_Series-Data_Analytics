@@ -1,7 +1,7 @@
 # =============================================================================
 # Bölüm 6 — Veri Manipülasyonu, Görselleştirme ve ACF/PACF
 # Ders notu: notlar/06_veri_manipulasyonu_gorsellestirme_ve_acf_pacf.md, Bölüm 6 (plot, ggplot2, aggregate, lag, decompose,
-#            ACF, PACF, USgas korelogramları, AR/MA imzaları)
+#            ACF, PACF, USgas korelogramları, AR/MA imzaları, 6.8 gizemli seriler laboratuvarı)
 #
 # Çalıştırma: depo kök dizininden  Rscript Codes/R/ch06_manipulasyon_acf.R
 #             ya da RStudio'da dosyayı açıp satır satır (Ctrl+Enter) çalıştırın.
@@ -165,3 +165,38 @@ par(mfrow = c(1, 1))
 # Lag-1 örneklem otokorelasyonları (teorik: AR(1) 0.7, MA(1) 0.49)
 cat("AR(1) lag-1 ACF:", round(acf(ar1, plot = FALSE)$acf[2], 2), "\n")
 cat("MA(1) lag-1 ACF:", round(acf(ma1, plot = FALSE)$acf[2], 2), "\n")
+
+# ---- 6.8 Laboratuvar: Gizemli seriler ----
+giz <- read.csv("data/gizemli_seriler.csv")
+par(mfrow = c(3, 3))                       # 3 seri x (grafik, ACF, PACF)
+for (ad in names(giz)) {
+  x <- giz[[ad]]
+  plot(x, type = "l", main = ad)
+  acf(x, lag.max = 20, main = "ACF")
+  pacf(x, lag.max = 20, main = "PACF")
+}
+par(mfrow = c(1, 1))
+
+ozet <- function(x) round(c(ACF  = acf(x, lag.max = 4, plot = FALSE)$acf[2:5],
+                            PACF = pacf(x, lag.max = 4, plot = FALSE)$acf[1:4]), 2)
+t(sapply(giz, ozet))
+#>         ACF1 ACF2  ACF3 ACF4 PACF1 PACF2 PACF3 PACF4
+#> seri_1  0.97 0.94  0.91 0.88  0.97  0.04  0.04 -0.06
+#> seri_2 -0.49 0.03 -0.02 0.01 -0.49 -0.28 -0.20 -0.13
+#> seri_3  0.66 0.60  0.49 0.42  0.66  0.29  0.02  0.02
+
+if (requireNamespace("forecast", quietly = TRUE)) {
+  print(sapply(giz, function(x) as.character(forecast::auto.arima(x))))
+}
+#> seri_1 "ARIMA(0,1,0)"   seri_2 "ARIMA(0,0,1) with zero mean"   seri_3 "ARIMA(2,0,0) with zero mean"
+
+# ---- 6.8 Veri üretimi (CEVAP ANAHTARI: laboratuvarı yaptıktan sonra okuyun) ----
+# Aşağıdaki kod data/gizemli_seriler.csv dosyasını yeniden üretir. Çalıştırmak için
+# yorum işaretlerini kaldırın.
+# set.seed(5)
+# A <- arima.sim(model = list(ar = c(0.5, 0.3)), n = 300)   # AR(2)
+# B <- arima.sim(model = list(ma = -0.7), n = 300)          # MA(1)
+# C <- cumsum(rnorm(300))                                   # rastgele yürüyüş
+# giz <- data.frame(seri_1 = round(as.numeric(C), 3), seri_2 = round(as.numeric(B), 3),
+#                   seri_3 = round(as.numeric(A), 3))
+# write.csv(giz, "data/gizemli_seriler.csv", row.names = FALSE)

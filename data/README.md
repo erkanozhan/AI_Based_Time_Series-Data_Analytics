@@ -53,3 +53,11 @@ Bölüm 15.8'de kullanılan **sentetik** pompa ölçümleri: 6 Ocak – 5 Mart 2
 | sicaklik_c | Gövde sıcaklığı, °C |
 | titresim_mm_s | Titreşim hızı (RMS), mm/s |
 | durum | `normal`, `sensor_hatasi`, `bozulma`, `ariza` |
+
+## gizemli_seriler.csv
+
+Bölüm 6.8'deki laboratuvarda kullanılan **sentetik** üç seri (300'er gözlem). Her biri Bölüm 6.7'deki modellerden biriyle üretilmiştir; hangisinin hangi model olduğu laboratuvarın sorusudur. Üretim kodu (ve dolayısıyla cevap) [`Codes/R/ch06_manipulasyon_acf.R`](../Codes/R/ch06_manipulasyon_acf.R) dosyasının sonundadır.
+
+| Sütun | Tanım |
+| --- | --- |
+| seri_1, seri_2, seri_3 | Gizemli seriler (üç ondalığa yuvarlanmış) |

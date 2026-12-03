@@ -10,6 +10,23 @@ Elimizde artık bir `ts` nesnesi var (Bölüm 5). Bu bölümde üç soruyu yanı
 
 Üçüncü sorunun cevabı, Bölüm 7'deki ARIMA modellerinin derecelerini seçerken kullanacağımız temel araçtır. Bölüm boyunca `TSstudio` paketindeki `USgas` serisini (ABD aylık doğal gaz tüketimi, milyar kübik fit) kullanacağız.
 
+**Önce sonucu görelim.** Bölümün hedefi, aşağıdaki dört satırın ürettiği iki grafiği okuyabilmektir:
+
+```r
+library(TSstudio)
+data(USgas)
+plot(USgas)                                 # 1. seriyi çiz
+acf(as.numeric(USgas), lag.max = 36)        # 2. serinin "hafızası": korelogram
+```
+
+Birinci grafik seriyi, ikincisi her gecikmedeki otokorelasyonu dikey bir çubukla gösterir (Şekil 6.9'un üst paneli). Bölümün sonunda bu korelogramdan üç sonucu kendiniz çıkarabileceksiniz:
+
+1. 12, 24 ve 36. gecikmelerdeki tepeler **12 aylık güçlü bir mevsimselliğin** işaretidir (6.4).
+2. Çubukların çok yavaş sönmesi serinin **durağan olmadığını**, yani modellemeden önce fark alınması gerektiğini söyler (6.4.2, 6.7.5).
+3. Fark alınmış serinin ACF ve PACF grafikleri, Bölüm 7'deki ARIMA modelinin **derecelerini** önerir (6.7).
+
+6.8'deki laboratuvarda üç gizemli serinin hangi modelden geldiğini yalnızca bu iki grafiğe bakarak bulacaksınız. Formüllerin ayrıntısı **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır.
+
 > **Not —** Bu bölümdeki çıktılar `TSstudio`'nun güncel sürümüyle (0.1.7; 238 gözlem) üretilmiştir. Eski sürümlerde seri daha kısadır (bkz. 5.2.2'deki not); sayılar biraz farklı çıkar ama yorumlar değişmez.
 
 ### 6.1. Temel Görselleştirme
@@ -250,12 +267,6 @@ Zaman serisi analizinin en temel fikirlerinden biri **gecikmeli değer (lagged v
 
 **Tanım:** $h$ adım gecikmeli seri, orijinal serinin zaman ekseninde $h$ dönem sağa (ileri tarihlere) kaydırılmış hâlidir. Böylece her tarihte, $h$ dönem önceki değer okunur. Bölüm 2.1'deki B operatörüyle $B^h x_t = x_{t-h}$ yazılır. Bir örnekle: $t$ = Mart 2000 ise $x_t = 2050.6$, $x_{t-1}$ = Şubat 2000 değeri = 2330.7, $x_{t-2}$ = Ocak 2000 değeri = 2510.5'tir.
 
-```math
-\underbrace{B^h}_{\substack{h\text{ adım geri}\\\text{kaydır}}} \overbrace{x_t}^{\text{bugünkü değer}} = \underbrace{x_{t-h}}_{\substack{h\text{ dönem önceki değer}\\\text{(lag-}h\text{)}}}
-```
-
-**Ne anlatıyor?** Gecikme operatörü $h$ kez uygulandığında seri $h$ dönem kaydırılır ve her tarihe $h$ dönem önceki değer getirilir. Böylece geçmiş değerler bugünkü değerlerle aynı hizaya gelir.
-
 `lag()` fonksiyonu seriyi zamanda kaydırarak geçmiş değerleri bugünkü değerlerle aynı hizaya getirir. Amaç, geçmişin bugünü nasıl etkilediğini görmek ve bu bilgiyi modele bir **özellik (feature)** olarak sunmaktır. Aylık veride lag-1 "geçen ay", lag-12 ise "geçen yılın aynı ayı" demektir; lag-12 özellikle mevsimsel etkileri yakalamak için kullanılır. Bu fikir, Bölüm 10.1'de zaman serisini denetimli öğrenme problemine dönüştürürken yeniden karşımıza çıkacak.
 
 ```r
@@ -437,6 +448,8 @@ Sayının **işareti** ilişkinin yönünü, **büyüklüğü** ise gücünü g�
 4. **Kovaryans:** Bu toplamın ortalamasına **kovaryans** (birlikte değişim) denir: $8/4 = 2$. (R'daki `cov()` gibi yazılımlar gözlem sayısı yerine bir eksiğine böler ve $8/3 \approx 2.67$ verir; korelasyonda bu fark sadeleşir.) Kovaryansın işareti yönü gösterir, ama büyüklüğü birimlere bağlıdır: Satışı yüz adet yerine adet olarak yazsaydık aynı ilişki için kovaryans 100 kat büyük çıkardı. Bu yüzden kovaryans tek başına "ilişki ne kadar güçlü?" sorusunu yanıtlayamaz.
 5. **Korelasyon:** Birimlerden kurtulmak için çarpımlar toplamını, iki değişkenin kareli sapma toplamlarının çarpımının kareköküne böleriz. Bir sayının karesi kendisiyle çarpımıdır ($(-2)^2 = 4$); kare almak negatif sapmaları da pozitif yapar. Sonuç: $r = 8/\sqrt{10 \times 10} = 8/10 = 0.8$.
 
+<details><summary>Matematiğini merak edenler için: korelasyon formülü</summary>
+
 Bu beş adımın formül hâli şudur:
 
 ```math
@@ -447,7 +460,9 @@ Bu beş adımın formül hâli şudur:
 
 > **Simge notu:** $`r`$: korelasyon katsayısı · $`\bar{x}`$ *(x bar)*: x'in ortalaması · $`\sum`$ *(büyük sigma, toplam)*: "yanındaki ifadeyi her gözlem için hesapla ve hepsini topla" · $`\sqrt{\thickspace}`$ *(karekök)*: karesi içindeki sayıyı veren sayı; $`\sqrt{100} = 10`$ · $`(\cdot)^2`$ *(kare)*: sayının kendisiyle çarpımı
 
-Payın büyüklüğü, işareti ne olursa olsun, hiçbir zaman paydayı aşamaz (bu matematiksel bir kuraldır); bu yüzden $r$ her zaman −1 ile +1 arasında kalır. Sonuç olan 0.8 güçlü ve pozitif bir ilişkidir. R'da `cor(c(18, 19, 21, 22), c(9, 8, 12, 11))` komutu aynı 0.8 değerini verir.
+</details>
+
+5. adımdaki bölmenin payı, işareti ne olursa olsun, hiçbir zaman paydayı aşamaz (bu matematiksel bir kuraldır); bu yüzden $r$ her zaman −1 ile +1 arasında kalır. Sonuç olan 0.8 güçlü ve pozitif bir ilişkidir. R'da `cor(c(18, 19, 21, 22), c(9, 8, 12, 11))` komutu aynı 0.8 değerini verir.
 
 ##### Sezgi: serinin hafızası
 
@@ -459,7 +474,7 @@ Mekanizma çok basittir: Seriyi $h$ adım kaydırırız (Bölüm 6.2.2'deki `Lag
 
 *Şekil 6.3 — ACF'nin anlamı: `USgas` serisi (mavi) ve $`h`$ ay kaydırılmış kopyası (turuncu). Kaydırma bir ay olduğunda eğriler hâlâ örtüşür ($`\hat{\rho}_1 = 0.78`$); altı ay kaydırıldığında kış ile yaz üst üste gelir ve ilişki negatife döner ($`\hat{\rho}_6 = -0.17`$); on iki ay kaydırıldığında aynı takvim ayları hizalanır ve korelasyon en yüksek değerine ulaşır ($`\hat{\rho}_{12} = 0.87`$).*
 
-> **Simge notu:** $`h`$: gecikme, yani kaç adım geriye bakıldığı · $`\rho`$ *(ro)*: Yunan alfabesindeki "r" harfi; korelasyonu gösterir (Latin "p" harfi değildir) · $`\hat{\rho}_h`$ *(ro şapka h)*: h gecikmedeki örneklem otokorelasyonu; şapka, değerin veriden **kestirildiğini** gösterir
+Şekildeki $\hat{\rho}_h$ ("ro şapka h"), $h$ gecikmedeki otokorelasyonun veriden hesaplanan değeridir. $\rho$ Yunan alfabesindeki "r" harfidir; şapka, değerin veriden **kestirildiğini** gösterir.
 
 "Hafıza" benzetmesi buradan gelir: ACF'nin yavaş sönmesi, serinin geçmişini kolay kolay unutmadığını; hızla sıfıra inmesi ise geçmişin bugüne çok az bilgi taşıdığını gösterir.
 
@@ -486,8 +501,6 @@ Grafik okunurken bilinmesi gereken üç ayrıntı:
 - **Uzak gecikmeler daha az güvenilirdir.** $h$ büyüdükçe eşleşen çift sayısı ($T - h$) azalır ve kestirim zayıflar. Bu yüzden genellikle en fazla $T/4$ gecikmeye bakılır; aylık veride 24–36 gecikme yaygındır. R ve Python, gecikme sayısı belirtilmezse yaklaşık $10 \log_{10} T$ gecikme çizer: `USgas` için $10 \times \log_{10} 238 = 10 \times 2.377 = 23.77$, aşağı yuvarlanınca R'da 23 (Python grafiğinde sürüme göre 23–24). `ts` nesnesinde R'ın ekseni yıl cinsindendir: 23 gecikme ≈ 1.9 (bkz. 6.4.1'deki not).
 - **Bu hesap elle yapılmaz.** Grafiği yazılım tek komutla çizer (Bölüm 6.4.3); adımları bilmek, grafikte görüleni anlamayı sağlar.
 
-> **Simge notu:** $`T`$: serideki gözlem sayısı · $`\log_{10}`$ *(on tabanında logaritma)*: bir sayının 10'un kaçıncı kuvveti olduğu; $`\log_{10} 100 = 2`$ çünkü $`10^2 = 100`$, $`\log_{10} 238 \approx 2.377`$ çünkü 238, 100 ile 1000 arasındadır
-
 > **Uygulama 6.3.2 · Bir ACF çubuğunu dört adımda kurun** (R, ~5 dk)
 >
 > `AirPassengers` için lag-1 çubuğunu adım adım üretip `acf()` ile karşılaştırın:
@@ -512,7 +525,11 @@ Grafik okunurken bilinmesi gereken üç ayrıntı:
 >
 > </details>
 
-#### 6.3.3. Formel Tanım
+#### 6.3.3. Yazılım ACF'yi Nasıl Hesaplar?
+
+R'daki `acf()` ve Python'daki `statsmodels` `acf()`, 6.3.1'deki korelasyon tarifini seriye uygular: Her gözlemin ve $h$ adım önceki gözlemin ortalamadan sapmalarını çarpar, toplar ve serinin toplam değişkenliğine böler. 6.3.4'te bu hesabı beş sayılık bir seride elle yapacağız. Bu hesabın sıradan korelasyondan iki küçük farkı vardır (aşağıdaki not).
+
+<details><summary>Matematiğini merak edenler için: teorik ve örneklem otokorelasyonu</summary>
 
 Aşağıdaki iki tanım, Bölüm 6.3.1'deki korelasyon tarifinin (sapmaları bul, çiftler hâlinde çarp, topla, ölçekle) matematik dilindeki karşılığıdır. Birincisi, sonsuz uzunlukta bir veride ortaya çıkacak "gerçek" değeri (teorik otokorelasyon), ikincisi elimizdeki sonlu veriden hesapladığımız kestirimi (örneklem otokorelasyonu) tanımlar.
 
@@ -546,17 +563,15 @@ Durağanlık sayesinde $\gamma(h)$ yalnızca aradaki mesafeye ($h$) bağlıdır,
 
 Formülü şöyle okuyabiliriz: Pay, "bugünün ortalamadan sapması" ile "$`h`$ adım önceki değerin ortalamadan sapması"nın çarpımlarının toplamıdır (Bölüm 6.3.1'deki tablonun "çarpım" sütunu). Toplam $t = h + 1$'den başlar, çünkü ilk $h$ gözlemin $h$ adım öncesi yoktur (Bölüm 6.2.2'deki `NA` hücreleri). İki sapma çoğunlukla aynı yönde ise pay pozitif, zıt yönde ise negatif olur. Payda ise serinin toplam değişkenliğidir (tablonun "kare" sütunu) ve sonucu $[-1, 1]$ aralığına ölçekler. Bölüm 6.3.4'te bu formülü beş sayılık bir seriye elle uygulayacağız.
 
-> **Not —** Bu formül, `Lag` sütunlarıyla hesaplanan sıradan (Pearson) korelasyonla neredeyse aynıdır ama iki farkı vardır: (1) her iki sütun için de **tüm serinin** ortalaması $`\bar{x}`$ kullanılır; (2) paydada her zaman $`T`$ terimli toplam bulunur, paydaki terim sayısı ise $`T - h`$'dir. Bu yüzden büyük gecikmelerde $`\hat{\rho}_h`$ biraz sıfıra doğru çekilir. Uzun serilerde fark küçüktür, çok kısa serilerde belirgindir (Bölüm 6.3.4'teki örnekte −0.324'e karşı −0.448). R'daki `acf()` ve Python'daki `statsmodels.tsa.stattools.acf()` bu formülü kullanır.
+</details>
+
+> **Not —** ACF hesabı, `Lag` sütunlarıyla hesaplanan sıradan (Pearson) korelasyonla neredeyse aynıdır ama iki farkı vardır: (1) her iki sütun için de **tüm serinin** ortalaması $`\bar{x}`$ kullanılır; (2) paydada her zaman $`T`$ terimli toplam bulunur, paydaki terim sayısı ise $`T - h`$'dir. Bu yüzden büyük gecikmelerde $`\hat{\rho}_h`$ biraz sıfıra doğru çekilir. Uzun serilerde fark küçüktür, çok kısa serilerde belirgindir (Bölüm 6.3.4'teki örnekte −0.324'e karşı −0.448). R'daki `acf()` ve Python'daki `statsmodels.tsa.stattools.acf()` bu formülü kullanır.
 
 #### 6.3.4. Elle Hesaplama Örneği
 
 Formülü küçük bir örnekle adım adım uygulayalım. Elimizde beş günlük sıcaklık verisi olsun: $x = [10, 12, 15, 11, 17]$. Lag-1 otokorelasyonu, yani dünkü sıcaklık ile bugünkü sıcaklık arasındaki ilişki nedir? Burada $T = 5$, $h = 1$'dir; $x_1 = 10$ birinci günün, $x_5 = 17$ beşinci günün sıcaklığıdır.
 
-**1. Ortalamayı bulalım:**
-
-$$
-\bar{x} = \frac{10 + 12 + 15 + 11 + 17}{5} = \frac{65}{5} = 13
-$$
+**1. Ortalamayı bulalım:** $\bar{x} = (10 + 12 + 15 + 11 + 17)/5 = 65/5 = 13$.
 
 **2. Hesaplama tablosu:** Bugünkü değerin sapması ile dünkü değerin sapmasını çarpıyoruz. 1. günün "dünü" veride olmadığı için o satırda çarpım yoktur (–).
 
@@ -571,17 +586,9 @@ $$
 
 Pay: $3 + (-2) + (-4) + (-8) = -11$. Payda: $9 + 1 + 4 + 4 + 16 = 34$.
 
-**3. Sonucu bulalım:**
+**3. Sonucu bulalım:** $\hat{\rho}_1 = \text{pay}/\text{payda} = -11/34 \approx -0.324$.
 
-```math
-\begin{aligned}
-\hat{\rho}_1 &= \frac{\sum_{t=2}^{5} (x_t - \bar{x})(x_{t-1} - \bar{x})}{\sum_{t=1}^{5} (x_t - \bar{x})^2} \\
-             &= \frac{-11}{34} \\
-             &\approx -0.324
-\end{aligned}
-```
-
-Pay 4 terimden ($t = 2, \dots, 5$), payda 5 terimden oluşur; bu, Tanım 2'deki toplam sınırlarının doğrudan uygulamasıdır. R'da `acf(c(10, 12, 15, 11, 17), plot = FALSE)$acf[2]` aynı sonucu (−0.3235) verir: `plot = FALSE` grafik çizmeden yalnızca değerleri döndürür, `$acf` sonuç listesinin korelasyon değerlerini tutan parçasıdır; R saymaya 1'den başladığı ve 1. eleman lag-0 olduğu için lag-1 değeri `[2]`'dedir (Bölüm 6.5.3'teki **İndeks tuzağı** notu).
+Pay 4 terimden ($t = 2, \dots, 5$), payda 5 terimden oluşur (6.3.3'teki notun ikinci maddesi). R'da `acf(c(10, 12, 15, 11, 17), plot = FALSE)$acf[2]` aynı sonucu (−0.3235) verir: `plot = FALSE` grafik çizmeden yalnızca değerleri döndürür, `$acf` sonuç listesinin korelasyon değerlerini tutan parçasıdır; R saymaya 1'den başladığı ve 1. eleman lag-0 olduğu için lag-1 değeri `[2]`'dedir (Bölüm 6.5.3'teki **İndeks tuzağı** notu).
 
 Aynı dört çiftin (12, 10), (15, 12), (11, 15), (17, 11) sıradan Pearson korelasyonu ise −0.448'dir (R'da `cor(c(12, 15, 11, 17), c(10, 12, 15, 11))`). Fark, Bölüm 6.3.3'teki notta anlatılan iki ayrıntıdan gelir: ACF formülü her iki sütun için de beş günün ortalamasını (13) kullanır ve paydada beş terim toplar. Bu kadar kısa bir seride fark büyüktür; yüzlerce gözlemde önemsizleşir.
 
@@ -591,7 +598,7 @@ Ancak bu sonuç yalnızca 5 gözleme dayanıyor. Bu örnek hesaplamanın mekaniz
 
 > **Uygulama 6.3.4 · Formülü kendiniz yazın** (Python, ~5 dk)
 >
-> Tanım 2'deki formülü dört satırlık bir Python fonksiyonuna çevirip `statsmodels` ile karşılaştıralım:
+> 6.3.3'teki ACF hesabını dört satırlık bir Python fonksiyonuna çevirip `statsmodels` ile karşılaştıralım:
 >
 > ```python
 > import numpy as np
@@ -631,15 +638,7 @@ Ancak bu sonuç yalnızca 5 gözleme dayanıyor. Bu örnek hesaplamanın mekaniz
 
 Bu çan biçimli dağılıma **normal dağılım** denir. Bir normal dağılım iki sayıyla tarif edilir: ortası (burada 0) ve **standart sapması**, yani değerlerin ortadan tipik uzaklığı (varyansın karekökü). İstatistikte iyi bilinen bir kural vardır: Normal dağılımda değerlerin %95'i, ortanın 1.96 standart sapma solu ile 1.96 standart sapma sağı arasında kalır. 1.96 sayısı buradan gelir; "%95" ile "1.96" birbirine bağlıdır (%99'luk bir bant isteseydik 2.58 kullanırdık).
 
-Geriye standart sapmayı bulmak kalır. Rastgele bir seride $\hat{\rho}_ h$'nin standart sapması yaklaşık $1/\sqrt{T}$'dir: Gözlem sayısı arttıkça şans dalgalanması küçülür. İkisini birleştirince %95 güven sınırları:
-
-```math
-\pm \underbrace{1.96}_{\substack{\text{yüzde 95 için}\\\text{normal dağılım sınırı}}} \times \underbrace{\frac{1}{\sqrt{T}}}_{\substack{\text{beyaz gürültüde}\\\hat{\rho}_h\text{'nin standart sapması}}} = \pm \frac{1.96}{\sqrt{T}}
-```
-
-**Ne anlatıyor?** Rastgele bir seride örneklem otokorelasyonunun standart sapması yaklaşık $1/\sqrt{T}$ olduğundan, bu değerin 1.96 katı %95 güven sınırını verir. Bandın dışına taşan bir çubuk şansla açıklanması güç bir ilişkiye işaret eder; gözlem sayısı arttıkça bant daralır.
-
-> **Simge notu:** $`\pm`$ *(artı eksi)*: hem pozitif hem negatif sınır · $`\sqrt{T}`$ *(karekök T)*: gözlem sayısının karekökü
+Geriye standart sapmayı bulmak kalır. Rastgele bir seride $\hat{\rho}_ h$'nin standart sapması yaklaşık $1/\sqrt{T}$'dir: Gözlem sayısı arttıkça şans dalgalanması küçülür. İkisini birleştirince %95 güven sınırları **$\pm 1.96/\sqrt{T}$** olur.
 
 `USgas` için adım adım: $\sqrt{238} \approx 15.43$, $1/15.43 \approx 0.0648$ ve $1.96 \times 0.0648 \approx 0.127$. Sınırlar $\pm 0.127$'dir. Şekil 6.5'teki deneyde 5000 korelasyonun standart sapması 0.063 çıkmıştır (formül 0.065 diyor) ve değerlerin %95.7'si gerçekten −0.127 ile +0.127 arasında kalmıştır; %2.3'ü alttan, %2.0'ı üstten şans eseri dışarı taşmıştır.
 
@@ -863,7 +862,9 @@ Bunu bir AR(1) süreciyle (Bölüm 3.2) sayılarla görelim: $\phi = 0.5$ (okunu
 
 PACF'in birinci tanımı **regresyon** kavramını kullanır. Regresyon, bir değişkeni başka değişkenlerin ağırlıklı toplamıyla açıklamaya çalışmaktır; bu ağırlıklara **katsayı** denir. Örneğin $x_t = 0.6\thinspace x_{t-1} + 0.2\thinspace x_{t-2}$ eşitliği "bugün = dünün 0.6'sı + evvelsi günün 0.2'si" demektir. Katsayılar, açıklamanın veriye en iyi uyduğu değerler seçilerek bulunur.
 
-**Tanım 1 (Regresyon katsayısı olarak PACF):** $h$ gecikmedeki kısmi otokorelasyon $\phi_{hh}$, $x_t$'nin ilk $h$ gecikmesine regresyonundaki **son** katsayıdır (seriden ortalaması çıkarılmış kabul edilir):
+**Tanım 1 (Regresyon katsayısı olarak PACF):** $h$ gecikmedeki kısmi otokorelasyon $\phi_{hh}$ ("fi h h"), bugünkü değerin ilk $h$ gecikmesiyle açıklandığı regresyondaki **son** katsayıdır.
+
+<details><summary>Matematiğini merak edenler için: regresyon denklemi</summary>
 
 ```math
 \underbrace{x_t}_{\text{bugün}} = \overbrace{\phi_{h1} x_{t-1} + \phi_{h2} x_{t-2} + \dots}^{\substack{\text{aradaki gecikmeler}\\\text{(kontrol değişkenleri)}}} + \underbrace{\phi_{hh}}_{\substack{\text{son katsayı:}\\\text{lag-}h\text{ PACF}}} x_{t-h} + \underbrace{e_t}_{\text{hata terimi}}
@@ -873,15 +874,11 @@ PACF'in birinci tanımı **regresyon** kavramını kullanır. Regresyon, bir de�
 
 > **Simge notu:** $`\phi`$ *(fi)*: Yunan harfi; π (pi) ile karıştırılmamalıdır · $`\phi_{hh}`$ *(fi h h)*: h gecikmedeki kısmi otokorelasyon; ilk alt indis regresyonda kaç gecikme kullanıldığını, ikincisi hangi gecikmenin katsayısı olduğunu söyler · $`\phi_{hj}`$ *(fi h j)*: aynı regresyondaki j. gecikmenin katsayısı · $`e_t`$ *(e alt t)*: regresyonun hata terimi, yani geçmişle açıklanamayan kısım
 
+</details>
+
 Somut olarak: Lag-1 PACF için tek gecikmeli regresyon $x_t = \phi_{11} x_{t-1} + e_t$ kurulur ve $\phi_{11}$ okunur. Lag-2 PACF için iki gecikmeli regresyon $x_t = \phi_{21} x_{t-1} + \phi_{22} x_{t-2} + e_t$ kurulur ve **yalnızca** son katsayı $\phi_{22}$ okunur. Aradaki $x_{t-1}, \dots, x_{t-h+1}$ değişkenleri regresyonda "kontrol değişkeni" olarak yer aldığı için $\phi_{hh}$, onların etkisi sabit tutulduğunda $x_{t-h}$'nin $x_t$'ye **ek** katkısını ölçer.
 
-**Tanım 2 (Arındırılmış korelasyon olarak PACF):** Eşdeğer olarak $\phi_{hh}$, aradaki gecikmelerle açıklanabilen kısım çıkarıldıktan sonra $x_t$ ve $x_{t-h}$'nin **artıkları** (*residuals*; açıklanamayan kısımları) arasındaki korelasyondur. $h = 1$ için arada gecikme olmadığından $\phi_{11} = \rho_1$'dir. $h = 2$ için kapalı formül:
-
-```math
-\underbrace{\phi_{22}}_{\text{lag-2 PACF}} = \frac{\overbrace{\rho_2}^{\substack{\text{gözlenen lag-2}\\\text{korelasyonu}}} - \overbrace{\rho_1^2}^{\substack{\text{zincirin ürettiği}\\\text{dolaylı kısım}}}}{\underbrace{1 - \rho_1^2}_{\text{ölçekleme}}}
-```
-
-**Ne anlatıyor?** Lag-2 PACF, gözlenen lag-2 korelasyonunun, dün üzerinden aktarılan dolaylı kısımdan arındırılmış hâlidir.
+**Tanım 2 (Arındırılmış korelasyon olarak PACF):** Eşdeğer olarak $\phi_{hh}$, aradaki gecikmelerle açıklanabilen kısım çıkarıldıktan sonra $x_t$ ve $x_{t-h}$'nin **artıkları** (*residuals*; açıklanamayan kısımları) arasındaki korelasyondur. $h = 1$ için arada gecikme olmadığından $\phi_{11} = \rho_1$'dir. $h = 2$ için formül kısadır: **$\phi_{22} = (\rho_2 - \rho_1^2)/(1 - \rho_1^2)$**.
 
 Formülün sezgisi: $\rho_1^2 = \rho_1 \times \rho_1$ ("ro bir kare"), "$`x_{t-2} \to x_{t-1} \to x_t`$" zincirinin, yani iki adet lag-1 ilişkisinin art arda bağlanmasının üreteceği dolaylı korelasyondur. Pay, gözlenen lag-2 korelasyonundan bu dolaylı kısmı çıkarır; payda ($1 - \rho_1^2$) sonucu yine −1 ile +1 arasına ölçekler. İki küçük örnek:
 
@@ -1020,7 +1017,9 @@ ACF ve PACF grafiklerinin asıl gücü, **durağan** bir seri için uygun model 
 
 #### 6.7.1. Beyaz Gürültü, AR ve MA Modelleri: Kısa Tanımlar
 
-**Tanım 1 (Beyaz gürültü):** Ortalaması sıfır, varyansı sabit ve farklı zamanlardaki değerleri birbiriyle ilişkisiz olan seriye beyaz gürültü denir:
+**Tanım 1 (Beyaz gürültü):** Ortalaması sıfır, varyansı sabit ve farklı zamanlardaki değerleri birbiriyle ilişkisiz olan seriye beyaz gürültü denir ve $\varepsilon_t \sim WN(0, \sigma^2)$ diye yazılır.
+
+<details><summary>Matematiğini merak edenler için: beyaz gürültünün koşulları</summary>
 
 ```math
 \underbrace{\varepsilon_t \sim WN(0, \sigma^2)}_{\text{beyaz gürültü}}: \quad \underbrace{E[\varepsilon_t] = 0}_{\text{ortalama sıfır}}, \quad \overbrace{\mathrm{Var}(\varepsilon_t) = \sigma^2}^{\text{varyans sabit}}, \quad \underbrace{\mathrm{Cov}(\varepsilon_t, \varepsilon_s) = 0 \quad (t \neq s)}_{\substack{\text{farklı zamanlardaki}\\\text{değerler ilişkisiz}}}
@@ -1030,29 +1029,15 @@ ACF ve PACF grafiklerinin asıl gücü, **durağan** bir seri için uygun model 
 
 > **Simge notu:** $`\varepsilon_t`$ *(epsilon t)*: t anındaki rastgele şok (beyaz gürültü terimi); Yunan "e" harfidir, kümelerdeki "elemanıdır" işareti ∈ ile karıştırılmamalıdır · $`\sim`$ *(tilde)*: "dağılımına sahiptir" · $`WN`$ *(white noise)*: beyaz gürültü · $`\sigma^2`$ *(sigma kare)*: şokların varyansı · $`s`$: t'den farklı başka bir zaman · $`\neq`$ *(eşit değil)*
 
-Formüldeki üç koşul sözle şöyledir: Şokların uzun vadeli ortalaması sıfırdır (ne yukarı ne aşağı yönde sistematik bir eğilim vardır); şokların yayılımı her dönem aynıdır; farklı dönemlerin şokları birbirinden habersizdir (kovaryansları sıfırdır). Beyaz gürültü "hafızası olmayan" seridir; geçmişi bilmek geleceği tahmin etmeye **doğrusal** olarak yardımcı olmaz. Bu nedenle iyi kurulmuş bir modelin **artıklarının** (*residuals*) beyaz gürültü olması beklenir. Bölüm 2.2'de düzensiz bileşen için kullanılan $\text{iid}(0, \sigma^2)$ varsayımı bu tanımdan daha güçlüdür: Bağımsız şoklar her zaman ilişkisizdir, ama ilişkisiz şoklar bağımsız olmayabilir. Şoklar birlikte (ortak) normal dağılıyorsa (Gauss beyaz gürültü) iki tanım çakışır.
+</details>
 
-**Tanım 2 (Otoregresif model, AR(p)):** Bugünkü değer, kendi son $p$ değerinin doğrusal bir bileşimi (her birinin bir katsayıyla çarpılıp toplanması) ile yeni bir şokun toplamıdır:
+Üç koşul sözle şöyledir: Şokların uzun vadeli ortalaması sıfırdır (ne yukarı ne aşağı yönde sistematik bir eğilim vardır); şokların yayılımı her dönem aynıdır; farklı dönemlerin şokları birbirinden habersizdir (kovaryansları sıfırdır). Beyaz gürültü "hafızası olmayan" seridir; geçmişi bilmek geleceği tahmin etmeye **doğrusal** olarak yardımcı olmaz. Bu nedenle iyi kurulmuş bir modelin **artıklarının** (*residuals*) beyaz gürültü olması beklenir. Bölüm 2.2'de düzensiz bileşen için kullanılan $\text{iid}(0, \sigma^2)$ varsayımı bu tanımdan daha güçlüdür: Bağımsız şoklar her zaman ilişkisizdir, ama ilişkisiz şoklar bağımsız olmayabilir. Şoklar birlikte (ortak) normal dağılıyorsa (Gauss beyaz gürültü) iki tanım çakışır.
 
-```math
-\underbrace{x_t}_{\text{bugünkü değer}} = \overbrace{c}^{\text{sabit}} + \underbrace{\phi_1 x_{t-1} + \phi_2 x_{t-2} + \dots + \phi_p x_{t-p}}_{\substack{\text{son }p\text{ değerin}\\\text{doğrusal bileşimi}}} + \overbrace{\varepsilon_t}^{\text{yeni şok}}
-```
-
-**Ne anlatıyor?** Bugünkü değer, serinin kendi son $p$ değerinin katsayılarla ağırlıklandırılmış toplamı ile yeni bir şokun toplamıdır; seri kendi geçmişiyle açıklanır.
-
-> **Simge notu:** $`\phi_i`$: i. gecikmenin AR katsayısı · $`c`$: sabit terim · $`p`$: modelin derecesi · $`\lvert \phi \rvert`$: mutlak değer (ayrıntı Bölüm 7.1)
+**Tanım 2 (Otoregresif model, AR(p)):** Bugünkü değer, kendi son $p$ değerinin doğrusal bir bileşimi (her birinin bir katsayıyla çarpılıp toplanması) ile yeni bir şokun toplamıdır: $x_t = c + \phi_1 x_{t-1} + \dots + \phi_p x_{t-p} + \varepsilon_t$. Simgelerin ayrıntısı Bölüm 7.1.1'dedir.
 
 Sezgi: "Bugün, dünün (ve önceki $p - 1$ günün) bir kısmıdır, üstüne yeni bir sürpriz eklenir." En basit örnek AR(1): $x_t = \phi x_{t-1} + \varepsilon_t$. Bölüm 3.2'de gördüğümüz gibi $\phi = 0.5$ için 100 birimlik bir şok 100 → 50 → 25 → 12.5 diye söner. $\lvert \phi \rvert < 1$ olduğunda süreç durağandır ve bir şokun etkisi her adımda $\phi$ ile çarpılarak geometrik biçimde (her adımda aynı oranda) azalır, ama hiçbir zaman tam sıfıra inmez.
 
-**Tanım 3 (Hareketli ortalama modeli, MA(q)):** Bugünkü değer, bugünkü şok ile son $q$ şokun ağırlıklı toplamıdır:
-
-```math
-\underbrace{x_t}_{\text{bugünkü değer}} = \underbrace{\mu}_{\text{ortalama}} + \overbrace{\varepsilon_t}^{\text{bugünkü şok}} + \underbrace{\theta_1 \varepsilon_{t-1} + \dots + \theta_q \varepsilon_{t-q}}_{\substack{\text{son }q\text{ şokun}\\\text{ağırlıklı toplamı}}}
-```
-
-**Ne anlatıyor?** Bugünkü değer, ortalamanın üzerine bugünkü şok ile son $q$ şokun ağırlıklı toplamı eklenerek oluşur; $q$ dönemden eski şokların etkisi kalmaz.
-
-> **Simge notu:** $`\mu`$: serinin ortalaması · $`\theta_j`$ *(teta j)*: j. gecikmeli şokun MA katsayısı · $`q`$: modelin derecesi (ayrıntı Bölüm 7.1)
+**Tanım 3 (Hareketli ortalama modeli, MA(q)):** Bugünkü değer, ortalamanın üzerine bugünkü şok ile son $q$ şokun ağırlıklı toplamı eklenerek oluşur: $x_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \dots + \theta_q \varepsilon_{t-q}$ ($\theta$, "teta"). Ayrıntısı Bölüm 7.1.2'dedir.
 
 Sezgi: "Bugün, son $q$ dönemde yaşanan sürprizlerin yankısıdır." Bir şok tam $q$ dönem boyunca etkisini sürdürür, sonra tamamen kaybolur: MA(1) ve $\theta = 0.8$ için 100 birimlik bir şok seriyi geldiği gün 100, ertesi gün 80 birim etkiler, sonraki günlerde hiç etkilemez. (Buradaki "hareketli ortalama", `decompose()`'daki trend yumuşatması ile karıştırılmamalıdır; burada ortalaması alınan şeyler gözlemler değil, geçmiş şoklardır.)
 
@@ -1078,21 +1063,9 @@ x_{t-2} &= \varepsilon_{t-2} + 0.8\,\varepsilon_{t-3}
 
 $x_t$ ile $x_{t-1}$'in ortak bir parçası vardır: dünkü şok $\varepsilon_{t-1}$ (birinde 0.8 ağırlıkla, ötekinde 1 ağırlıkla). Bu yüzden ilişkilidirler. $x_t$ ile $x_{t-2}$'nin ise hiç ortak şoku yoktur: Biri $\varepsilon_t$ ve $\varepsilon_{t-1}$'den, öteki $\varepsilon_{t-2}$ ve $\varepsilon_{t-3}$'ten oluşur. Şoklar birbirinden habersiz olduğu için korelasyon **tam olarak sıfırdır**. Genel olarak $h > q$ olduğunda iki değerin ortak şoku kalmaz.
 
-Lag-1 korelasyonunun büyüklüğünü de hesaplayabiliriz. Şokların varyansını 1 kabul edelim. Ortak parçanın katkısı (kovaryans) iki ağırlığın çarpımıdır: $0.8 \times 1 = 0.8$. $x_t$'nin varyansı ise içindeki bağımsız şokların ağırlıklarının karelerinin toplamıdır: $1^2 + 0.8^2 = 1 + 0.64 = 1.64$. Korelasyon = kovaryans / varyans = $0.8/1.64 \approx 0.49$. Genel formül:
+Lag-1 korelasyonunun büyüklüğünü de hesaplayabiliriz. Şokların varyansını 1 kabul edelim. Ortak parçanın katkısı (kovaryans) iki ağırlığın çarpımıdır: $0.8 \times 1 = 0.8$. $x_t$'nin varyansı ise içindeki bağımsız şokların ağırlıklarının karelerinin toplamıdır: $1^2 + 0.8^2 = 1.64$. Korelasyon = kovaryans / varyans = $0.8/1.64 \approx 0.49$. Genel kural: MA(1)'de **$\rho_1 = \theta/(1 + \theta^2)$**, 2. gecikmeden itibaren ise ACF tam olarak sıfırdır.
 
-```math
-\underbrace{\rho_1}_{\text{lag-1 ACF}} = \frac{\overbrace{\theta}^{\substack{\text{ortak şokun katkısı}\\\text{(kovaryans)}}}}{\underbrace{1 + \theta^2}_{x_t\text{'nin varyansı}}}, \qquad \underbrace{\rho_h = 0 \quad (h \ge 2)}_{\substack{\text{ortak şok yok:}\\\text{ACF kesilir}}}
-```
-
-**Ne anlatıyor?** MA(1) sürecinde lag-1 otokorelasyonu, ortak şokun katkısının ($\theta$) sürecin varyansına ($1 + \theta^2$) bölünmesiyle bulunur. İki ve daha fazla dönem arayla duran değerlerin ise ortak şoku kalmaz.
-
-Yani 2. gecikmeden itibaren ACF tam olarak sıfırdır.
-
-PACF ise sıfıra hemen inmez; genellikle işaret değiştirerek (ya da geometrik olarak) yavaşça söner. Nedeni şudur: Bugünü etkileyen dünkü şok $\varepsilon_{t-1}$ doğrudan gözlenemez; elimizde yalnızca $x$ değerleri vardır. Dünkü şoku tahmin etmek için $x_{t-1}$'e bakarız, ama $x_{t-1}$ içinde evvelsi günün şoku da vardır; onu ayıklamak için $x_{t-2}$'ye, onun içindeki şoku ayıklamak için $x_{t-3}$'e ihtiyaç duyarız ve bu böyle sürer:
-
-```math
-\varepsilon_{t-1} = x_{t-1} - 0.8\,x_{t-2} + 0.64\,x_{t-3} - 0.512\,x_{t-4} + \dots
-```
+PACF ise sıfıra hemen inmez; genellikle işaret değiştirerek (ya da geometrik olarak) yavaşça söner. Nedeni şudur: Bugünü etkileyen dünkü şok $\varepsilon_{t-1}$ doğrudan gözlenemez; elimizde yalnızca $x$ değerleri vardır. Dünkü şoku tahmin etmek için $x_{t-1}$'e bakarız, ama $x_{t-1}$ içinde evvelsi günün şoku da vardır; onu ayıklamak için $x_{t-2}$'ye, onun içindeki şoku ayıklamak için $x_{t-3}$'e ihtiyaç duyarız ve bu böyle sürer: $\varepsilon_{t-1} = x_{t-1} - 0.8\,x_{t-2} + 0.64\,x_{t-3} - 0.512\,x_{t-4} + \dots$
 
 Her eski değer, giderek küçülen ve işaret değiştiren bir **ek** bilgi taşır. PACF tam da bu ek bilgiyi ölçtüğü için $0.49, -0.31, 0.22, -0.17, \dots$ şeklinde işaret değiştirerek söner (Şekil 6.10, sağ alt).
 
@@ -1129,13 +1102,7 @@ Her eski değer, giderek küçülen ve işaret değiştiren bir **ek** bilgi ta�
 
 #### 6.7.3. AR(p) Süreci: PACF Kesilir
 
-AR(p) sürecinde bir şokun etkisi, geri besleme yoluyla sonsuza kadar (azalarak) aktarılır: Bugünün bir kısmı yarına, yarının bir kısmı öbür güne geçer. Bu yüzden ACF sıfıra aniden inmez, **kuyruk** yaparak söner. AR(1) için teorik ACF:
-
-```math
-\underbrace{\rho_h}_{\substack{\text{AR(1) sürecinin}\\\text{teorik ACF'si}}} = \overbrace{\phi^h}^{\substack{\text{her adımda aynı}\\\text{oranda sönme}}}, \qquad h = 0, 1, 2, \dots
-```
-
-**Ne anlatıyor?** AR(1) sürecinde $h$ gecikmedeki otokorelasyon, $\phi$ katsayısının $h$ kez kendisiyle çarpılmasıyla bulunur. Her ek gecikmede korelasyon aynı oranda küçüldüğü için ACF geometrik olarak söner.
+AR(p) sürecinde bir şokun etkisi, geri besleme yoluyla sonsuza kadar (azalarak) aktarılır: Bugünün bir kısmı yarına, yarının bir kısmı öbür güne geçer. Bu yüzden ACF sıfıra aniden inmez, **kuyruk** yaparak söner. AR(1) için teorik ACF **$\rho_h = \phi^h$**'dir: Her ek gecikmede korelasyon aynı oranda küçülür.
 
 $\phi^h$, "$`\phi`$'yi $h$ kez kendisiyle çarp" demektir. $\phi = 0.5$ için (Şekil 6.10) $\rho_1 = 0.5$, $\rho_2 = 0.25$, $\rho_3 = 0.125$; $\phi = 0.7$ için $\rho_1 = 0.7$, $\rho_2 = 0.7 \times 0.7 = 0.49$, $\rho_3 = 0.49 \times 0.7 \approx 0.34$, … şeklinde geometrik olarak azalır. $\phi$ negatifse ACF işaret değiştirerek söner (ör. $\phi = -0.5$ için $-0.5, 0.25, -0.125, \dots$).
 
@@ -1309,6 +1276,57 @@ Bu kurallar model seçiminde güçlü bir başlangıç noktasıdır, ancak uygul
 > <details><summary>Cevap</summary>
 >
 > AR katsayısı $\phi = 0.5$'ten. MA kısmı yalnızca lag-1'i etkiler (0.692 değeri saf AR(1)'in 0.5'inden büyüktür); sonrasında sönmeyi AR kısmı yönetir. Bölüm 7.1.3'te göreceğimiz "önce ek itme, sonra yarılanma" deseninin korelogramdaki karşılığı budur.
+>
+> </details>
+
+---
+
+### 6.8. Laboratuvar: Gizemli Seriler
+
+ACF ve PACF'in asıl işi, bir seriye bakıp "bu hangi modelden gelmiş olabilir?" sorusunu cevaplamaktır. [`data/gizemli_seriler.csv`](../data/gizemli_seriler.csv) dosyasında 300'er gözlemlik üç seri var: `seri_1`, `seri_2` ve `seri_3`. Her biri bu bölümde gördüğümüz modellerden birinden üretildi: beyaz gürültü, AR(p), MA(q) ya da durağan olmayan bir seri. Hangisinin hangisi olduğunu 6.7.5'teki tabloyla bulacaksınız.
+
+> **Uygulama 6.8 · Üç gizemli seriyi tanıyın** (R, ~10 dk)
+>
+> ```r
+> giz <- read.csv("data/gizemli_seriler.csv")
+> par(mfrow = c(3, 3))                       # 3 seri x (grafik, ACF, PACF)
+> for (ad in names(giz)) {
+>   x <- giz[[ad]]
+>   plot(x, type = "l", main = ad)
+>   acf(x, lag.max = 20, main = "ACF")
+>   pacf(x, lag.max = 20, main = "PACF")
+> }
+> par(mfrow = c(1, 1))
+>
+> ozet <- function(x) round(c(ACF  = acf(x, lag.max = 4, plot = FALSE)$acf[2:5],
+>                             PACF = pacf(x, lag.max = 4, plot = FALSE)$acf[1:4]), 2)
+> t(sapply(giz, ozet))                       # her seri için ilk 4 ACF ve PACF değeri
+> ```
+>
+> `for (ad in names(giz))` döngüsü üç sütunu sırayla dolaşır; `giz[[ad]]` sütunu adıyla çeker. `sapply()` `ozet()` fonksiyonunu her sütuna uygular, `t()` tabloyu çevirip her seriyi bir satıra koyar. Güven sınırı $\pm 1.96/\sqrt{300} \approx \pm 0.113$'tür.
+>
+> **Ne göreceksiniz:** Dokuz panelli bir grafik ve şu tablo:
+>
+> ```text
+>         ACF1 ACF2  ACF3 ACF4 PACF1 PACF2 PACF3 PACF4
+> seri_1  0.97 0.94  0.91 0.88  0.97  0.04  0.04 -0.06
+> seri_2 -0.49 0.03 -0.02 0.01 -0.49 -0.28 -0.20 -0.13
+> seri_3  0.66 0.60  0.49 0.42  0.66  0.29  0.02  0.02
+> ```
+>
+> **Şimdi siz:**
+>
+> 1. Her seri için tahmininizi yazın: Hangi model, kaçıncı derece? Hangi çubuğun nerede kesildiğine ya da söndüğüne bakın.
+> 2. Tahmininizi `auto.arima()` ile sınayın (`library(forecast)` gerekir): `sapply(giz, function(x) as.character(auto.arima(x)))`.
+> 3. Durağan olmadığını düşündüğünüz serinin farkını alıp (`diff()`) ACF ve PACF'ine yeniden bakın. Geriye ne kalıyor?
+>
+> <details><summary>Cevap</summary>
+>
+> 1. **`seri_1` durağan değildir:** ACF çok yavaş, neredeyse doğrusal azalır (0.97, 0.94, 0.91, …), PACF lag-1'de yaklaşık 1'dir, sonrası bandın içindedir (6.7.5'teki tablonun son satırı). Bir **rastgele yürüyüştür**. **`seri_2` MA(1)'dir:** ACF lag-1'den sonra kesilir (−0.49, sonra 0'a yakın), PACF işaret değiştirmeden, negatif kalarak söner (6.7.2'deki $\theta = -0.5$ örneğine benzer). **`seri_3` AR(2)'dir:** ACF yavaş söner, PACF lag-2'den sonra kesilir (0.66 ve 0.29 bandın dışında, sonrası 0.02).
+> 2. `auto.arima()` sırasıyla `ARIMA(0,1,0)`, `ARIMA(0,0,1)` ve `ARIMA(2,0,0)` seçer. Seriler gerçekten rastgele yürüyüş, $\theta = -0.7$ olan MA(1) ve $\phi_1 = 0.5$, $\phi_2 = 0.3$ olan AR(2) modellerinden üretilmiştir; `auto.arima()`'nın kestirdiği katsayılar −0.70 ile 0.47 ve 0.29'dur.
+> 3. `diff(giz$seri_1)` için ACF ve PACF'in ilk dört değeri −0.08 ile 0.09 arasındadır; hepsi bandın içindedir. Farkı alınmış seri **beyaz gürültüdür**: Rastgele yürüyüşün değişimleri birbirinden bağımsız şoklardır. `ARIMA(0,1,0)` tam olarak bunu söyler: bir kez fark al, geriye yalnızca gürültü kalır.
+>
+> Not: Aynı modellerden farklı rastgele tohumla üretilen serilerde `auto.arima()` bazen denk ama farklı görünen modeller seçer (ör. AR(2) yerine ARMA(1,2)). Bu yüzden grafiklere bakmak ve otomatik aracı birlikte kullanmak gerekir (6.7.5'teki son madde).
 >
 > </details>
 
