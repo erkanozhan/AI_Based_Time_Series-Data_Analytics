@@ -1,6 +1,6 @@
 # =============================================================================
 # Bölüm 7 — Klasik İstatistiksel Modeller: ARIMA, SARIMA ve Üstel Düzeltme
-# Ders notu: notlar/07_klasik_istatistiksel_modeller_arima_ve_sarima.md, Bölüm 7.2 (karakteristik kökler), 7.6 (R Uygulaması: AirPassengers ile SARIMA) ve 7.8 (ETS ve Theta)
+# Ders notu: notlar/07_klasik_istatistiksel_modeller_arima_ve_sarima.md, giriş (önce sonucu görelim), Bölüm 7.2 (karakteristik kökler), 7.6 (R Uygulaması: AirPassengers ile SARIMA), 7.8 (ETS ve Theta) ve 7.9 (laboratuvar: USAccDeaths)
 #
 # Çalıştırma: depo kök dizininden  Rscript Codes/R/ch07_sarima_airpassengers.R
 #             ya da RStudio'da dosyayı açıp satır satır (Ctrl+Enter) çalıştırın.
@@ -12,6 +12,15 @@
 
 library(forecast)
 library(tseries)
+
+# ---- Giriş: Önce sonucu görelim ----
+model <- auto.arima(log(AirPassengers))   # modeli R seçsin (log ölçekte)
+model                                     # seçilen model ve katsayıları
+#> ARIMA(0,1,1)(0,1,1)[12]   ma1 = -0.4018   sma1 = -0.5569
+tahmin <- forecast(model, h = 24)         # 1961-1962 için 24 aylık tahmin
+round(exp(tahmin$mean[1:6]))              # Ocak-Haziran 1961, yolcu sayısına çevrilmiş
+#> [1] 450 426 479 492 509 583
+plot(tahmin)                              # geçmiş, tahmin ve tahmin aralıkları
 
 # ---- 7.2 Karakteristik denklemin kökleri ----
 # Katsayılar küçük üsten büyüğe: 1 - 0.6z - 0.16z^2 = 0
@@ -188,3 +197,33 @@ print(fit_log)
 round(metrikler(a, as.numeric(exp(forecast(fit_log, h = h)$mean))), 2)
 #>   MAE  RMSE  MAPE
 #> 16.11 23.49  3.57
+
+# ---- 7.9 Laboratuvar: USAccDeaths ile Box-Jenkins ----
+plot(USAccDeaths)                                    # 0. Hazırlık: seriye bakın
+egitim <- window(USAccDeaths, end = c(1977, 12))     # 1973-1977 (60 ay)
+test   <- window(USAccDeaths, start = c(1978, 1))    # 1978 (12 ay)
+
+fit <- auto.arima(egitim)                            # 1-2. Tanımlama ve kestirim
+fit
+#> ARIMA(0,1,1)(0,1,1)[12]   ma1 = -0.4316   sma1 = -0.4506
+Box.test(residuals(fit), lag = 12, type = "Ljung-Box",
+         fitdf = length(coef(fit)))$p.value          # 3. Teşhis
+#> [1] 0.5690899
+
+fc_sarima <- forecast(fit, h = 12)                   # 4. Öngörü
+fc_ets    <- forecast(ets(egitim), h = 12)           # karşılaştırma: ETS (7.8)
+fc_snaive <- snaive(egitim, h = 12)                  # referans: mevsimsel naive
+hata <- function(fc) round(accuracy(fc, test)["Test set", c("MAE", "RMSE", "MAPE")], 1)
+rbind(SARIMA = hata(fc_sarima), ETS = hata(fc_ets), `Mevsimsel naive` = hata(fc_snaive))
+#>                   MAE  RMSE MAPE
+#> SARIMA          231.6 288.8  2.7
+#> ETS             230.8 289.6  2.7
+#> Mevsimsel naive 259.5 341.2  2.9
+
+# Şimdi siz (4): log ölçekte
+fit_log_lab <- auto.arima(log(egitim))
+fit_log_lab
+#> ARIMA(0,1,1)(0,1,1)[12]   ma1 = -0.4752   sma1 = -0.4983
+fc_log_lab <- exp(forecast(fit_log_lab, h = 12)$mean)
+round(sqrt(mean((test - fc_log_lab)^2)), 1)          # RMSE
+#> [1] 294.3

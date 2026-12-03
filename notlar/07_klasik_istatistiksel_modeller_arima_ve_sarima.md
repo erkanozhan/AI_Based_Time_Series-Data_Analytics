@@ -6,16 +6,38 @@
 
 Bu bölümde zaman serisi analizinin "klasik" temelini oluşturan **ARIMA** ailesini ve bölümün sonunda (7.8) onun güçlü bir alternatifi olan **üstel düzeltme (ETS)** ailesini inceleyeceğiz. Bu modellerin ortak fikri basittir: Bir serinin geleceğini, **yalnızca serinin kendi geçmişini** (geçmiş değerlerini ve geçmişte yapılan tahmin hatalarını) kullanarak tahmin etmek. Dışarıdan ek bir değişkene ihtiyaç duymazlar.
 
-Bölümün yol haritası şöyledir:
+**Önce sonucu görelim.** Teoriye girmeden önce, ARIMA ailesinin neler yapabildiğini altı satırlık bir R koduyla görelim. `AirPassengers` için modeli R'a seçtirip 1961–1962 yıllarını tahmin ediyoruz:
 
-1. Yapı taşları: AR, MA, ARMA ve fark alma (I) (7.1)
-2. Bu parçaların birleşimi olan ARIMA(p,d,q) ve gecikme operatörüyle yazımı (7.2)
-3. Mevsimsel seriler için SARIMA(p,d,q)(P,D,Q)[s] (7.3)
-4. Model kurma yöntemi: Box-Jenkins döngüsü (7.4)
-5. Durağanlık testleri: ADF ve KPSS (7.5)
-6. R ile `AirPassengers` uygulaması (7.6)
-7. Aynı analizin Python ile yapılması (7.7)
-8. Üstel düzeltme (ETS) ve Theta yöntemi; `AirPassengers` üzerinde SARIMA ile karşılaştırma (7.8)
+```r
+library(forecast)
+model <- auto.arima(log(AirPassengers))   # modeli R seçsin (log ölçekte)
+model                                     # seçilen model ve katsayıları
+tahmin <- forecast(model, h = 24)         # 1961-1962 için 24 aylık tahmin
+round(exp(tahmin$mean[1:6]))              # Ocak-Haziran 1961, yolcu sayısına çevrilmiş
+plot(tahmin)                              # geçmiş, tahmin ve tahmin aralıkları
+```
+
+```text
+ARIMA(0,1,1)(0,1,1)[12]
+
+Coefficients:
+          ma1     sma1
+      -0.4018  -0.5569
+s.e.   0.0896   0.0731
+
+sigma^2 = 0.001371:  log likelihood = 244.7
+AIC=-483.4   AICc=-483.21   BIC=-474.77
+[1] 450 426 479 492 509 583
+```
+
+R, 1961'in ilk altı ayı için 450, 426, 479, 492, 509 ve 583 bin yolcu tahmin ediyor; grafik bu tahminlerin çevresine belirsizlik aralıkları da çiziyor. Bu altı satırın içinde dört soru gizli. Bölüm bu soruları sırayla cevaplar:
+
+1. **Neden `log()`?** Dönüşüm ve fark alma, seriyi modellenebilir hâle getirir (7.1.4).
+2. **`ARIMA(0,1,1)(0,1,1)[12]` ne demek, `ma1` ve `sma1` neyin katsayısı?** AR, MA ve fark alma parçaları (7.1–7.2) ve bunların mevsimsel karşılıkları (7.3).
+3. **`auto.arima()` bu modeli nasıl seçti, `AIC` ne işe yarıyor?** Box-Jenkins yöntemi ve bilgi kriterleri (7.4), durağanlık testleri (7.5).
+4. **Bu modele güvenebilir miyiz?** Artıkların teşhisi (7.4, 7.6.6) ve test verisiyle karşılaştırma (7.7, 7.8).
+
+Ardından aynı analizi adım adım R (7.6) ve Python (7.7) ile yapacağız. 7.8'de modeli üstel düzeltme (ETS) ve Theta yöntemleriyle karşılaştıracağız. 7.9'daki laboratuvarda ise bütün adımları başka bir seride kendiniz uygulayacaksınız. Formüllerin türetilişi **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır; kodu çalıştırıp çıktıyı yorumlamak için bu kutuları okumak gerekmez.
 
 **Not —** Bu bölüm, Bölüm 3.2'deki temellerin üzerine kurulur: AR(1) denklemi $x_t = \phi x_{t-1} + \varepsilon_t$'nin nasıl okunduğu (alt indisler $t$ ve $t-1$, $\phi$ "fi" ve $\varepsilon$ "epsilon"), bir şokun $\phi$'nin değerine göre sönmesi ya da kalıcı olması, bir denklemin kökünün ne olduğu, gecikme operatörü $B$, birim kök kavramı, ADF testinin hipotezleri ve p-değerinin okunması. Bu konular için önce o bölüme başvurulması önerilir. Burada aynı fikirleri birer adım ileri taşıyacağız.
 
@@ -34,7 +56,7 @@ Zaman serisinde de benzer bir "geri adım" atarız: Bugünü anlamak için zaman
 **Tanım:** Bir AR(p) modeli, bugünkü değerin geçmişteki $p$ adet değerin ağırlıklı toplamı ile rastgele bir şokun toplamı olduğunu söyler:
 
 ```math
-\underbrace{x_t}_{\text{bugünkü değer}} = \underbrace{c}_{\text{sabit}} + \underbrace{\overbrace{\phi_1 x_{t-1}}^{\text{dünkü değerin payı}} + \phi_2 x_{t-2} + \dots + \phi_p x_{t-p}}_{\substack{\text{geçmiş }p\text{ değerin}\\\text{ağırlıklı toplamı}}} + \underbrace{\varepsilon_t}_{\text{rastgele şok}}
+x_t = c + \phi_1 x_{t-1} + \phi_2 x_{t-2} + \dots + \phi_p x_{t-p} + \varepsilon_t
 ```
 
 **Ne anlatıyor?** Bugünkü değer; bir sabit, geçmiş $p$ değerin kendi katsayılarıyla çarpılarak elde edilen ağırlıklı toplamı ve öngörülemeyen bir şokun toplamıdır. Katsayılar, geçmişteki her değerin bugüne ne kadar taşındığını belirler.
@@ -43,28 +65,15 @@ Zaman serisinde de benzer bir "geri adım" atarız: Bugünü anlamak için zaman
 
 Formülü kelime kelime okuyalım. Alt indisler zamanı gösterir: $x_t$ bu dönemin (örneğin bugünün) değeri, $x_{t-1}$ bir önceki dönemin, $x_{t-2}$ iki dönem öncesinin değeridir; $x_{t-p}$ ise $p$ dönem geriye kadar gidildiğini söyler. $\phi$'nin alt indisi de hangi gecikmeye ait olduğunu gösterir: $\phi_1$ dünkü değerin, $\phi_2$ evvelsi günkü değerin katsayısıdır. **Katsayı**, bir değerin önünde duran ve onu çarpan sayıdır; $0.6\thinspace  x_{t-1}$ ifadesinde katsayı 0.6'dır ve "dünkü değerin %60'ı bugüne taşınır" anlamına gelir. AR(1) denkleminin sözcük sözcük okunuşu ve $\phi$'ye göre şokların nasıl söndüğü Bölüm 3.2'de anlatılmıştı; AR(p) aynı fikri birden çok geçmiş değere genişletir.
 
-Burada:
+Burada $c$ **sabit terimdir** (*constant*): Serinin hangi seviye etrafında dalgalanacağını belirler, ama ortalamanın kendisi değildir. $\varepsilon_t$ ise modelin açıklayamadığı rastgele şoktur, yani Bölüm 6.7.1'deki beyaz gürültü (ortalaması 0, varyansı $\sigma^2$).
 
-- $c$ **sabit terimdir** (*constant*): Her dönem değişmeden eklenen bir sayıdır ve serinin hangi seviye etrafında dalgalanacağını belirler. Durağan bir AR(p) sürecinin uzun dönem ortalaması $\mu = c / (1 - \phi_1 - \dots - \phi_p)$'dir. Bunu görmek için serinin hiç şok almadan hep aynı $\mu$ değerinde durduğunu düşünelim: AR(2) için $\mu = c + \phi_1 \mu + \phi_2 \mu$ olur; $\mu$'lü terimleri sola toplayınca $\mu (1 - \phi_1 - \phi_2) = c$ bulunur. Yani $c$ ortalamanın kendisi değil, ortalamayı belirleyen bir sayıdır; $c = 0$ ise seri sıfır etrafında dalgalanır.
-- $\varepsilon_t$ modelin açıklayamadığı, öngörülemeyen rastgele şoktur: Bölüm 6.7.1'de tanımladığımız beyaz gürültü, $\varepsilon_t \sim \mathrm{WN}(0, \sigma^2)$.
+<details><summary>Matematiğini merak edenler için: sabit terim ve ortalama</summary>
 
-> **Simge notu:** $`\sim`$ *(tilda)*: "… dağılımına sahiptir" · $`\mathrm{WN}(0, \sigma^2)`$: ortalaması 0, varyansı $`\sigma^2`$ *(sigma kare)* olan beyaz gürültü (white noise) · $`\mu`$ *(mü)*: serinin uzun dönem ortalaması · $`\cdot`$: çarpma işareti
+Durağan bir AR(p) sürecinin uzun dönem ortalaması $\mu = c / (1 - \phi_1 - \dots - \phi_p)$'dir. Bunu görmek için serinin hiç şok almadan hep aynı $\mu$ değerinde durduğunu düşünelim: AR(2) için $\mu = c + \phi_1 \mu + \phi_2 \mu$ olur; $\mu$'lü terimleri sola toplayınca $\mu (1 - \phi_1 - \phi_2) = c$ bulunur. $c = 0$ ise seri sıfır etrafında dalgalanır. Beyaz gürültü kısaca $\varepsilon_t \sim \mathrm{WN}(0, \sigma^2)$ diye yazılır; $\sim$ "… dağılımına sahiptir" diye okunur.
 
-**Sayısal örnek (AR(2)).** Bir kafede günlük satılan çay sayısını $x_t$ ile gösterelim ve modelin şu olduğunu varsayalım ($c = 12$, $\phi_1 = 0.6$, $\phi_2 = 0.16$):
+</details>
 
-```math
-x_t = 12 + 0.6\, x_{t-1} + 0.16\, x_{t-2} + \varepsilon_t
-```
-
-Önce ortalamayı bulalım: $\mu = 12 / (1 - 0.6 - 0.16) = 12 / 0.24 = 50$ çay. Dün 50, evvelsi gün 40 çay satılmış ($x_{t-1} = 50$, $x_{t-2} = 40$) ve bugün beklenmedik bir kalabalık 3 çaylık sürpriz getirmiş olsun ($\varepsilon_t = 3$):
-
-```math
-\begin{aligned}
-x_t &= 12 + 0.6 \cdot 50 + 0.16 \cdot 40 + 3 \\
-    &= 12 + 30 + 6.4 + 3 \\
-    &= 51.4
-\end{aligned}
-```
+**Sayısal örnek (AR(2)).** Bir kafede günlük satılan çay sayısını $x_t$ ile gösterelim ve modelin $x_t = 12 + 0.6\, x_{t-1} + 0.16\, x_{t-2} + \varepsilon_t$ olduğunu varsayalım. Bu modelin ortalaması $\mu = 12 / (1 - 0.6 - 0.16) = 50$ çaydır. Dün 50, evvelsi gün 40 çay satılmış ve bugün beklenmedik bir kalabalık 3 çaylık sürpriz getirmiş olsun ($\varepsilon_t = 3$). Bugünkü satış $12 + 0.6 \cdot 50 + 0.16 \cdot 40 + 3 = 12 + 30 + 6.4 + 3 = 51.4$ çaydır.
 
 Ertesi gün her şey bir adım kayar: "dün" artık 51.4, "evvelsi gün" 50 olur. Sürpriz bu kez −1 ise $x_{t+1} = 12 + 0.6 \cdot 51.4 + 0.16 \cdot 50 - 1 = 12 + 30.84 + 8 - 1 = 49.84$ bulunur. Seri 50'lik ortalamanın çevresinde dolaşır: Şoklar onu biraz yukarı ya da aşağı iter, geçmiş değerlerin ağırlıklı toplamı ise ortalamaya doğru geri çeker. Tahmin yaparken geleceğin şokunu bilemeyiz; onun yerine şokların ortalaması olan 0'ı koyarız. Bugün için tahmin $12 + 30 + 6.4 = 48.4$ olurdu; gerçekleşen 51.4 ile arasındaki 3'lük fark tam da o günün şokudur.
 
@@ -81,7 +90,7 @@ $p$ değeri modelin "hafızasının" ne kadar geriye gittiğini belirtir. Örne�
 **Tanım:** Bir MA(q) süreci, bugünkü değerin serinin ortalaması, bugünkü şok ve geçmişteki $q$ adet şokun ağırlıklı toplamından oluştuğunu söyler:
 
 ```math
-\underbrace{x_t}_{\text{bugünkü değer}} = \underbrace{\mu}_{\text{ortalama}} + \underbrace{\varepsilon_t}_{\text{bugünkü şok}} + \underbrace{\overbrace{\theta_1 \varepsilon_{t-1}}^{\text{dünkü şokun yankısı}} + \theta_2 \varepsilon_{t-2} + \dots + \theta_q \varepsilon_{t-q}}_{\substack{\text{geçmiş }q\text{ şokun}\\\text{ağırlıklı toplamı}}}
+x_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \theta_2 \varepsilon_{t-2} + \dots + \theta_q \varepsilon_{t-q}
 ```
 
 **Ne anlatıyor?** Bugünkü değer, ortalamanın üstüne bugünkü şokun ve son $q$ şokun zayıflamış yankılarının eklenmesiyle oluşur. $q$ dönemden daha eski şoklar bugünkü değeri etkilemez.
@@ -136,26 +145,17 @@ $\theta$ katsayıları geçmiş şokların bugünkü değeri ne kadar etkilediğ
 
 **Açıklama:** Gerçek serilerde çoğu zaman hem "geçmiş değerlerin" hem de "geçmiş şokların" etkisi bir aradadır. ARMA modeli bu iki fikri tek denklemde birleştirir. Böylece saf AR ya da saf MA ile çok sayıda terim gerektirecek bir yapı, az sayıda parametreyle ifade edilebilir.
 
-**Tanım:**
+**Tanım:** ARMA(p, q), 7.1.1'deki AR(p) ile 7.1.2'deki MA(q) denklemlerinin sağ taraflarının yan yana yazılmasıdır: önce geçmiş **değerler** ($\phi$'li terimler), sonra bugünkü ve geçmiş **şoklar** ($\varepsilon$ ve $\theta$'lı terimler).
+
+<details><summary>Matematiğini merak edenler için: ARMA denklemi</summary>
 
 ```math
-x_t = c + \underbrace{\phi_1 x_{t-1} + \dots + \phi_p x_{t-p}}_{\substack{\text{AR kısmı:}\\\text{geçmiş değerler}}} + \overbrace{\varepsilon_t}^{\text{bugünkü şok}} + \underbrace{\theta_1 \varepsilon_{t-1} + \dots + \theta_q \varepsilon_{t-q}}_{\substack{\text{MA kısmı:}\\\text{geçmiş şoklar}}}
+x_t = c + \underbrace{\phi_1 x_{t-1} + \dots + \phi_p x_{t-p}}_{\text{AR kısmı: geçmiş değerler}} + \varepsilon_t + \underbrace{\theta_1 \varepsilon_{t-1} + \dots + \theta_q \varepsilon_{t-q}}_{\text{MA kısmı: geçmiş şoklar}}
 ```
 
-**Ne anlatıyor?** Bugünkü değer hem geçmiş $p$ değerin hem de bugünkü ve geçmiş $q$ şokun ağırlıklı toplamıyla açıklanır; AR ve MA yapıları tek denklemde birleşir.
+</details>
 
-Bu denklem, 7.1.1'deki AR(p) ile 7.1.2'deki MA(q) denklemlerinin sağ taraflarının yan yana yazılmasıdır: önce geçmiş **değerler** ($\phi$'li terimler), sonra bugünkü ve geçmiş **şoklar** ($\varepsilon$ ve $\theta$'lı terimler).
-
-**Sayısal örnek (ARMA(1,1)).** Basitlik için $c = 0$ (seri sıfır etrafında dalgalanıyor), $\phi_1 = 0.5$ ve $\theta_1 = 0.4$ alalım: $x_t = 0.5\thinspace  x_{t-1} + \varepsilon_t + 0.4\thinspace  \varepsilon_{t-1}$. Yine yalnızca 1. dönemde $\varepsilon_1 = 10$ şoku olsun ve seri 0'dan başlasın:
-
-```math
-\begin{aligned}
-x_1 &= 0.5 \cdot 0 + 10 + 0.4 \cdot 0 = 10 \\
-x_2 &= 0.5 \cdot 10 + 0 + 0.4 \cdot 10 = 5 + 4 = 9 \\
-x_3 &= 0.5 \cdot 9 + 0 + 0.4 \cdot 0 = 4.5 \\
-x_4 &= 0.5 \cdot 4.5 + 0 + 0.4 \cdot 0 = 2.25
-\end{aligned}
-```
+**Sayısal örnek (ARMA(1,1)).** Basitlik için $c = 0$ (seri sıfır etrafında dalgalanıyor), $\phi_1 = 0.5$ ve $\theta_1 = 0.4$ alalım: $x_t = 0.5\thinspace  x_{t-1} + \varepsilon_t + 0.4\thinspace  \varepsilon_{t-1}$. Yine yalnızca 1. dönemde $\varepsilon_1 = 10$ şoku olsun ve seri 0'dan başlasın. Seri sırasıyla $x_1 = 10$, $x_2 = 0.5 \cdot 10 + 0.4 \cdot 10 = 9$, $x_3 = 0.5 \cdot 9 = 4.5$ ve $x_4 = 0.5 \cdot 4.5 = 2.25$ olur.
 
 Saf AR(1) ($\phi_1 = 0.5$) aynı şoka 10, 5, 2.5, 1.25 diye tepki verirdi. ARMA(1,1)'de MA kısmı ikinci dönemde şoka bir kez daha +4'lük "ek itme" yapar; sonra devreden çıkar ve AR kısmı etkiyi her dönem yarıya indirerek söndürür. Saf bir AR modeliyle bu "önce ek itme, sonra yarılanma" desenini kurmak için çok sayıda gecikme gerekir; ARMA bunu iki katsayıyla yapar. Az parametreli (tutumlu) model kurmanın anlamı budur.
 
@@ -183,15 +183,7 @@ ARMA modeli **durağan** bir seri varsayar. ACF ve PACF grafiklerinin ikisi de k
 
 **Açıklama:** Fark operatörü $\nabla$ ve fark alma Bölüm 2.1'de tanıtıldı; burada konuya model açısından bakıyoruz. Birçok seri, özellikle ekonomi ve finansta, durağan değildir: Yıllar içinde büyüyen bir şirketin satışlarının ortalaması sabit kalmaz. AR ve MA modelleri ise serinin istatistiksel özelliklerinin zamanla değişmediğini, yani **durağan** olduğunu varsayar. Sürekli yer değiştiren bir hedefi vurmaya çalışmak çok daha zordur. Çözüm, serinin kendisi yerine **değişimini** modellemektir: Bugünkü satış yerine bugünkü satış ile dünkü satış arasındaki farkı tahmin ederiz.
 
-**Tanım:** Birinci fark şöyle yazılır:
-
-```math
-\underbrace{w_t}_{\substack{\text{farkı alınmış}\\\text{seri}}} = \underbrace{\nabla x_t}_{\text{birinci fark}} = \overbrace{x_t - x_{t-1}}^{\text{bugün eksi dün}}
-```
-
-**Ne anlatıyor?** Birinci fark, her dönemin değerinden bir önceki dönemin değerinin çıkarılmasıyla bulunur; böylece seviye yerine dönemden döneme değişim incelenir.
-
-> **Simge notu:** $`\nabla`$ *(nabla)*: fark operatörü, $`\nabla x_t = x_t - x_{t-1}`$ · $`\nabla^2`$ *(nabla kare)*: farkın bir kez daha farkı · $`\nabla_s`$ *(nabla s)*: $`s`$ adımlık mevsimsel fark
+**Tanım:** Birinci fark, her dönemin değerinden bir önceki dönemin değerinin çıkarılmasıdır: $w_t = \nabla x_t = x_t - x_{t-1}$ ("bugün eksi dün"). $\nabla$ (*nabla*) fark operatörüdür; $\nabla^2$ farkın bir kez daha farkını, $\nabla_s$ ise $s$ adımlık mevsimsel farkı gösterir.
 
 **Sayısal örnek.** Bir mağazanın beş aylık satışları 100, 104, 110, 113, 120 ise birinci farklar 4, 6, 3, 7'dir. Seviye 100'den 120'ye tırmanırken farklar yerinde sayar: Trend gitmiş, geriye "aylık artış" kalmıştır. İlk ayın "dünü" olmadığı için fark alınca bir gözlem kaybedilir.
 
@@ -246,6 +238,10 @@ Mevsimsel seriler için ayrıca **mevsimsel fark** alınır: $\nabla_s x_t = x_t
 
 Örneğin ARIMA(1,1,0), "seriyi bir kez farkla, farkı alınmış seriye AR(1) uygula" demektir. ARIMA(0,0,0) ise saf beyaz gürültüdür; ARIMA(0,1,0) rastgele yürüyüştür.
 
+Kısaca: **ARIMA, farkı alınmış serinin ARMA modelidir.** Seriye önce $d$ kez fark uygulanır, ortaya çıkan durağan seri 7.1.3'teki ARMA(p, q) ile modellenir. Fark almayı ve tahminleri orijinal ölçeğe geri toplamayı (7.1.4) R ve Python kendileri yapar.
+
+<details><summary>Matematiğini merak edenler için: gecikme operatörüyle yazım</summary>
+
 **Gecikme operatörüyle yazım.** ARIMA denklemleri açık hâliyle uzun ve okunaksızdır. Bölüm 2.1'de tanıttığımız gecikme (backshift) operatörü $B$ ile bu denklemleri çok kısa yazabiliriz. Hatırlatma: $B$ bir sayı değil, "önündeki seriyi bir dönem geri kaydır" komutudur; $B x_t = x_{t-1}$ ve genel olarak $B^k x_t = x_{t-k}$'dir (bazı kaynaklarda $L$; açıklamalı gösterimi ve okunuşu Bölüm 6.2.2'de).
 
 > **Simge notu:** $`B`$ *(be)*: gecikme operatörü, seriyi bir adım geriye kaydırır · $`B^k`$ *(be üzeri k)*: $`k`$ adım geri kaydırma
@@ -282,7 +278,15 @@ Bunu $12 + \varepsilon_t$'ye eşitleyip geçmiş değerleri eşitliğin sağına
 
 Son satırı okuyalım: $(1 - B)^d$ çarpanı seriye $d$ kez fark uygular (çünkü $(1 - B)x_t = x_t - x_{t-1} = \nabla x_t$). Ortaya çıkan durağan seri, $\phi(B)$ ile AR yapısına, $\theta(B)$ ile MA yapısına bağlanır. Yani ARIMA, "farkı alınmış serinin ARMA modeli"dir.
 
+</details>
+
 Fark alındığında sabit terimin anlamı da değişir. $d = 0$ iken $c$ serinin seviyesini belirler (7.1.1). $d = 1$ iken ise farkı alınmış serinin, yani dönemden döneme değişimin ortalamasını belirler: $c \neq 0$ seriye sabit eğimli bir trend ekler. Bu terime **kayma** (*drift*) denir. $d = 2$ iken sabit terim ikinci dereceden (eğri) bir trend anlamına gelir; bu, geleceğe taşınması riskli bir varsayımdır. R'daki `auto.arima()` bu yüzden toplam fark sayısı $d + D$ 2 ya da daha büyükse sabit terim eklemez; $d + D = 1$ ise `drift` adlı bir terimi aday olarak dener.
+
+**Örnek: ARIMA(1,1,1).** Bu modelde bu ayki **değişim** ($x_t - x_{t-1}$); geçen ayki değişimin $\phi_1$ katı, bu ayın şoku ve geçen ayın şokunun $\theta_1$ katı toplanarak bulunur. Sayılarla: $\phi_1 = 0.5$, $\theta_1 = 0.3$, son iki ayın değerleri $x_{t-2} = 100$ ve $x_{t-1} = 104$, geçen ayın şoku $\varepsilon_{t-1} = 2$ ve bu ayın şoku $\varepsilon_t = 1$ olsun. Bu ayki değişim $0.5 \cdot (104 - 100) + 1 + 0.3 \cdot 2 = 2 + 1 + 0.6 = 3.6$, bu ayın değeri de $104 + 3.6 = 107.6$ olur.
+
+**Model ne zaman durağandır?** AR(1)'de kural basittir: $\lvert \phi_1 \rvert < 1$. Daha uzun AR modellerinde katsayılara tek tek bakmak yetmez. R'da `Mod(polyroot(c(1, -phi1, -phi2, ...)))` ile hesaplanan **karakteristik köklerin** hepsi 1'den büyükse model durağandır. Köklerden biri tam 1 ise seride bir **birim kök** vardır ve bir fark alınması gerekir: **ARIMA'daki $d$, serideki birim kök sayısıdır.** MA kısmı için de benzer bir koşul (*tersinirlik*) vardır. R ve Python iki koşulu da model kurarken kendileri denetler. Uygulama 7.2'de bu kökleri R'a hesaplatacağız.
+
+<details><summary>Matematiğini merak edenler için: ARIMA(1,1,1)'in açılımı, karakteristik kökler ve tersinirlik</summary>
 
 **Örnek: ARIMA(1,1,1)'in açık hâli.** Bu modelde AR(1) kısmı $(1 - \phi_1 B)$, fark çarpanı $(1 - B)$, MA(1) kısmı $(1 + \theta_1 B)$'dir. Önce $(1 - B)x_t = x_t - x_{t-1}$ ile bu ayın değişimi bulunur, AR(1) kısmı bu değişim serisine uygulanır; sağ taraf $\varepsilon_t + \theta_1 \varepsilon_{t-1}$ olur. $\phi_1$'li terim sağa taşınınca sonuç şudur:
 
@@ -294,8 +298,6 @@ Fark alındığında sabit terimin anlamı da değişir. $d = 0$ iken $c$ serini
 ```
 
 **Ne anlatıyor?** Kısaltılmış yazım açıldığında ARIMA(1,1,1)'in, seviyeler yerine değişimler üzerine kurulmuş bir ARMA(1,1) modeli olduğu görülür.
-
-Yani bu ayki **değişim**, geçen ayki değişim, bu ayın şoku ve geçen ayın şoku ile açıklanır. Sayılarla: $\phi_1 = 0.5$, $\theta_1 = 0.3$, son iki ayın değerleri $x_{t-2} = 100$ ve $x_{t-1} = 104$, geçen ayın şoku $\varepsilon_{t-1} = 2$ ve bu ayın şoku $\varepsilon_t = 1$ olsun. Bu ayki değişim $0.5 \cdot (104 - 100) + 1 + 0.3 \cdot 2 = 2 + 1 + 0.6 = 3.6$, bu ayın değeri de $104 + 3.6 = 107.6$ olur.
 
 **Not —** R ve Python, MA polinomunu yukarıdaki gibi artı işaretiyle ($1 + \theta_1 B$) yazar; bazı ders kitaplarındaki eksi işaretli yazımla karşılaştırılırken dikkat edilmelidir (7.1.2'deki not).
 
@@ -338,6 +340,8 @@ Kökleri elle bulmak yalnızca bu tür basit örneklerde kolaydır; yüksek dere
 
 Koşul neden gerekli? $\theta = 0.5$ ve $\theta = 2$ olan iki MA(1)'in ACF'si aynıdır: $\rho_1 = \theta / (1 + \theta^2) = 0.4$. Veri ikisini ayırt edemez; yazılım tersinir olanı (0.5) seçer.
 
+</details>
+
 > **Uygulama 7.2 · AR(1) üret, $\phi$'yi ve kökü geri bul** (R, ~5 dk)
 >
 > ```r
@@ -367,7 +371,9 @@ Koşul neden gerekli? $\theta = 0.5$ ve $\theta = 2$ olan iki MA(1)'in ACF'si ay
 
 **Açıklama:** `AirPassengers` gibi aylık verilerde iki tür ilişki vardır: Ardışık aylar arasındaki ilişki (Şubat, Ocak'a benzer) ve **aynı mevsimler** arasındaki ilişki (bu Temmuz, geçen Temmuz'a benzer). Normal ARIMA yalnızca ilkini modeller. **SARIMA** (Seasonal ARIMA), aynı AR/I/MA fikrini $s$ adım aralıklı gecikmelere ($x_{t-12}, x_{t-24}, \dots$) de uygulayarak ikincisini ekler.
 
-**Tanım:** SARIMA(p,d,q)(P,D,Q)[s] modeli, gecikme operatörüyle şöyle yazılır:
+**Tanım:** SARIMA(p,d,q)(P,D,Q)[s], ARIMA'nın aynı üç parçasını iki kez kullanır: bir kez ardışık dönemler arasındaki ilişkiye, bir kez de $s$ dönem arayla tekrarlanan mevsimsel ilişkiye.
+
+<details><summary>Matematiğini merak edenler için: SARIMA'nın gecikme operatörüyle yazımı</summary>
 
 ```math
 \underbrace{\Phi(B^s)}_{\substack{\text{mevsimsel}\\\text{AR}}}\, \underbrace{\phi(B)}_{\text{AR}}\, \overbrace{(1 - B)^d}^{d\text{ normal fark}}\, \overbrace{(1 - B^s)^D}^{D\text{ mevsimsel fark}}\, x_t = \underbrace{\theta(B)}_{\text{MA}}\, \underbrace{\Theta(B^s)}_{\substack{\text{mevsimsel}\\\text{MA}}}\, \varepsilon_t
@@ -388,7 +394,9 @@ Burada mevsimsel polinomlar $B$ yerine $B^s$ içerir:
 
 > **Simge notu:** $`\Phi_i`$ *(büyük fi)*: mevsimsel AR katsayısı · $`\Theta_j`$ *(büyük teta)*: mevsimsel MA katsayısı · $`s`$: mevsim uzunluğu (aylık veride 12) · $`B^s`$ *(be üzeri s)*: $`s`$ adım geri kaydırma, örneğin $`B^{12} x_t = x_{t-12}`$ (geçen yılın aynı ayı)
 
-Formül uzun görünse de yalnızca 7.2'deki parçaların yan yana yazılmasıdır: Sol tarafta mevsimsel ve mevsimsel olmayan AR polinomları ile iki tür fark, sağ tarafta iki MA polinomu vardır. Parametrelerin anlamı Şekil 7.3'te özetlenmiştir:
+</details>
+
+Parametrelerin anlamı Şekil 7.3'te özetlenmiştir:
 
 - **(p, d, q):** Mevsimsel olmayan kısım (ardışık gözlemler arası ilişki).
 - **(P, D, Q):** Mevsimsel kısım. $P$ geçmiş mevsimlerin değerlerini, $D$ mevsimsel fark sayısını, $Q$ geçmiş mevsimlerin hatalarını ifade eder.
@@ -400,7 +408,16 @@ Formül uzun görünse de yalnızca 7.2'deki parçaların yan yana yazılmasıd�
 
 *Şekil 7.3 — SARIMA notasyonunun parçaları. Büyük harfler, küçük harflerin $`s`$ adım aralıklı (mevsimsel) karşılıklarıdır.*
 
-**Örnek (Havayolu modeli):** Box ve Jenkins'in ünlü kitabında `AirPassengers` için önerilen, bu yüzden literatürde **"airline model"** olarak anılan ARIMA(0,1,1)(0,1,1)[12] modeli şöyle yazılır:
+**Örnek (Havayolu modeli):** Box ve Jenkins'in ünlü kitabında `AirPassengers` için önerilen, bu yüzden literatürde **"airline model"** olarak anılan ARIMA(0,1,1)(0,1,1)[12], bölümün başında `auto.arima()`'nın seçtiği modeldir. Sözle şöyle okunur:
+
+1. Log yolcu sayısının hem aylık ($d = 1$) hem yıllık ($D = 1$, $s = 12$) farkı alınır. Ortaya çıkan seri "bu ayın geçen yıla göre değişimi eksi geçen ayın geçen yıla göre değişimi"dir; Şekil 7.1c'deki durağanlaştırılmış seri budur.
+2. Bu seri iki sürprizle açıklanır: geçen ayın şoku ($q = 1$, katsayısı $\theta_1$, R çıktısında `ma1`) ve geçen yılın aynı ayının şoku ($Q = 1$, katsayısı $\Theta_1$, R çıktısında `sma1`).
+
+Modelde yalnızca iki katsayı vardır: $\theta_1 = -0.4018$ ve $\Theta_1 = -0.5569$. Kestirilen model şunu söyler: Durağanlaştırılmış serinin bu ayki değeri = bu ayın şoku − 0.402 × geçen ayın şoku − 0.557 × geçen yılın aynı ayının şoku + 0.224 × 13 ay önceki şok. Son terim modelde ayrıca tanımlanmamıştır; iki katsayının çarpımından ($(-0.4018) \cdot (-0.5569) \approx 0.224$) kendiliğinden doğar. Nedenini aşağıdaki kutu gösterir. Bu model 7.6'daki R uygulamasında adım adım yeniden kurulacaktır.
+
+<details><summary>Matematiğini merak edenler için: havayolu modelinin açılımı</summary>
+
+Model gecikme operatörüyle şöyle yazılır:
 
 ```math
 \underbrace{(1 - B)}_{\text{aylık fark}}\, \overbrace{(1 - B^{12})}^{\text{yıllık fark}}\, \underbrace{\log x_t}_{\substack{\text{log yolcu}\\\text{sayısı}}} = \underbrace{(1 + \theta_1 B)}_{\text{aylık MA(1)}}\, \overbrace{(1 + \Theta_1 B^{12})}^{\text{yıllık MA(1)}}\, \varepsilon_t
@@ -441,7 +458,7 @@ Son satır "bu ayın geçen yıla göre (log) değişimi eksi geçen ayın geçe
 
 7.6.5'te R'ın bulduğu katsayılarla ($\theta_1 = -0.4018$, $\Theta_1 = -0.5569$) çapraz terimin katsayısı $(-0.4018) \cdot (-0.5569) \approx 0.224$ olur (iki negatif sayının çarpımı pozitiftir). Yani kestirilen model $w_t = \varepsilon_t - 0.402\thinspace  \varepsilon_{t-1} - 0.557\thinspace  \varepsilon_{t-12} + 0.224\thinspace  \varepsilon_{t-13}$'tür; iki katsayıdan dört terimli bir şok yapısı elde edilmiştir.
 
-Bu model 7.6'daki R uygulamasında `auto.arima()` tarafından da seçilecektir.
+</details>
 
 > **Uygulama 7.3 · Havayolu modeli Python'da** (Python, ~4 dk)
 >
@@ -486,15 +503,7 @@ George Box ve Gwilym Jenkins, 1970'te ARIMA modellerinin nasıl kurulacağını 
 
 **2. Kestirim (estimation).** Aday modellerin katsayıları ($\phi$, $\theta$, $\Phi$, $\Theta$) veriden kestirilir. (Bu derste *kestirim*, katsayıların veriden bulunmasını; *tahmin* ya da *öngörü* (*forecasting*) ise geleceğe ait değerlerin üretilmesini anlatır.) Yazılımlar bunu **en çok olabilirlik** (*maximum likelihood*) yöntemiyle yapar. **Olabilirlik** şu sorunun cevabıdır: "Model ve katsayıları doğru olsaydı, elimizdeki veriyi tam olarak bu hâliyle gözlemleme olasılığı ne kadar olurdu?" Yazılım katsayıları bu olasılığı en büyük yapacak şekilde ayarlar; bir dürbünün odak ayarını görüntü en net olana kadar çevirmek gibi. Bu olasılıklar çok küçük sayılar olduğu için pratikte logaritmaları ($\log L$, *log likelihood*) kullanılır. **Daha büyük $\log L$, veriye daha iyi uyum** demektir.
 
-Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaike Bilgi Kriteri'dir (*Akaike Information Criterion*, AIC):
-
-```math
-\mathrm{AIC} = \underbrace{-2 \log L}_{\substack{\text{uyum terimi: uyum}\\\text{iyileştikçe küçülür}}} + \underbrace{2k}_{\substack{\text{ceza: parametre}\\\text{başına 2 puan}}}
-```
-
-**Ne anlatıyor?** İlk terim modelin veriye uyumunu ölçer ve uyum iyileştikçe küçülür; ikinci terim her parametre için 2 puanlık ceza ekler. Daha düşük AIC, uyum ile sadelik arasında daha iyi bir denge anlamına gelir.
-
-> **Simge notu:** $`L`$: modelin olabilirlik (likelihood) değeri, yani veriyi ne kadar iyi açıkladığı · $`\log L`$: olabilirliğin doğal logaritması · $`k`$: kestirilen parametre sayısı (katsayılar ve beyaz gürültünün varyansı $`\sigma^2`$)
+Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaike Bilgi Kriteri'dir (*Akaike Information Criterion*, AIC): $\mathrm{AIC} = -2 \log L + 2k$. Burada $L$ olabilirlik, $k$ kestirilen parametre sayısıdır (katsayılar ve şokların varyansı $\sigma^2$).
 
 İlk terim ($-2 \log L$) uyum iyileştikçe küçülür; ikinci terim ($2k$) her ek parametre için 2 puan ceza ekler. **Daha küçük AIC daha iyidir.** Ceza neden gereklidir? Modele parametre eklemek $\log L$'yi hemen her zaman biraz artırır, ama bu artış gerçek bir yapıyı değil, verideki tesadüfi gürültünün ezberlenmesini yansıtabilir. AIC, eklenen parametrenin "kendi maliyetini çıkarıp çıkarmadığını" sorar.
 
@@ -536,17 +545,11 @@ Adaylar arasında seçim için bilgi kriterleri kullanılır. En yaygını Akaik
 >
 > </details>
 
-BIC benzer bir kriterdir ama parametre cezası daha ağırdır: $2k$ yerine $k \log n$ ($n$: gözlem sayısı). Farkı alınmış `AirPassengers` serisinde $n = 131$ olduğundan $\log 131 \approx 4.88$'dir ve her parametre 2 yerine yaklaşık 4.9 puan ceza alır; bu yüzden BIC daha sade modelleri tercih eder. AICc (*corrected AIC*) ise küçük örneklemler için düzeltilmiş AIC'dir; `auto.arima()` varsayılan olarak AICc'ye bakar.
-
-```math
-\mathrm{BIC} = \underbrace{-2 \log L}_{\text{AIC ile aynı uyum terimi}} + \underbrace{k \log n}_{\substack{\text{ceza: parametre}\\\text{başına }\log n\text{ puan}}}
-```
-
-**Ne anlatıyor?** Uyum terimi AIC ile aynıdır, ancak parametre başına ceza gözlem sayısıyla büyür. $n$ en az 8 olduğunda $\log n$, 2'yi aştığı için ($\log 8 \approx 2.08$) BIC her parametreye AIC'den daha ağır ceza keser.
+BIC benzer bir kriterdir ($\mathrm{BIC} = -2 \log L + k \log n$, $n$: gözlem sayısı), ama parametre cezası daha ağırdır. Farkı alınmış `AirPassengers` serisinde $n = 131$ olduğundan $\log 131 \approx 4.88$'dir ve her parametre 2 yerine yaklaşık 4.9 puan ceza alır; bu yüzden BIC daha sade modelleri tercih eder. AICc (*corrected AIC*) ise küçük örneklemler için düzeltilmiş AIC'dir; `auto.arima()` varsayılan olarak AICc'ye bakar.
 
 **Not —** AIC'nin mutlak değeri anlamsızdır; yalnızca aynı veri üzerindeki (aynı dönüşüm, aynı $d$ ve $D$) modeller karşılaştırılır. Örneğin 7.7.4'teki AIC 536 (log alınmamış 84 aylık eğitim verisi, $d = 0$) ile R'daki −483 (144 aylık log seri, $d = 1$) karşılaştırılamaz.
 
-**3. Teşhis (diagnostic checking).** Modelin açıklayamadığı kısma, yani **artıklara** (residuals) bakılır: $e_t = x_t - \hat{x}_ t$. Kurulan model, verideki hikâyeyi açıklamaya çalışan bir dedektife benzetilebilir. Artıklar, dedektifin açıklayamayıp geride bıraktığı kırıntılardır. Artıklarda bir desen varsa (örneğin her yaz hatalar büyüyorsa) dedektif önemli bir ipucunu kaçırmış demektir. Amacımız artıkların, boş bir radyo kanalındaki cızırtı gibi, tamamen rastgele ve öngörülemez olmasıdır (beyaz gürültü; Bölüm 2.2, 6.7.1).
+**3. Teşhis (diagnostic checking).** Modelin açıklayamadığı kısma, yani **artıklara** (residuals) bakılır: $e_t = x_t - \hat{x}_ t$ (gözlem eksi modelin tahmini; $\hat{x}_ t$ "x şapka" diye okunur). Kurulan model, verideki hikâyeyi açıklamaya çalışan bir dedektife benzetilebilir. Artıklar, dedektifin açıklayamayıp geride bıraktığı kırıntılardır. Artıklarda bir desen varsa (örneğin her yaz hatalar büyüyorsa) dedektif önemli bir ipucunu kaçırmış demektir. Amacımız artıkların, boş bir radyo kanalındaki cızırtı gibi, tamamen rastgele ve öngörülemez olmasıdır (beyaz gürültü; Bölüm 2.2, 6.7.1).
 
 İyi bir modelin artıklarının üç özelliği olmalıdır:
 
@@ -556,7 +559,9 @@ BIC benzer bir kriterdir ama parametre cezası daha ağırdır: $2k$ yerine $k \
 
 Ek olarak artıkların **normal dağılıma yakın** olması, tahmin aralıklarının doğru hesaplanması için istenir. Uygulamadaki denetim 7.6.6'dadır.
 
-Üçüncü özelliğin formel testi **Ljung-Box** testidir. Fikri basittir: Artıkların 1, 2, …, $h$ gecikmedeki otokorelasyonlarını (Bölüm 6.3) hesapla, her birinin **karesini** al (böylece artı ve eksi değerler birbirini götürmez) ve hepsini tek bir sayıda topla:
+Üçüncü özelliğin formel testi **Ljung-Box** testidir. Fikri basittir: Artıkların 1, 2, …, $h$ gecikmedeki otokorelasyonlarını (Bölüm 6.3) hesapla, her birinin **karesini** al (böylece artı ve eksi değerler birbirini götürmez) ve hepsini tek bir sayıda ($Q^{\ast}$) topla. Uygulama 7.4b'de bu hesabı elle yapıp hazır fonksiyonla karşılaştıracağız.
+
+<details><summary>Matematiğini merak edenler için: Ljung-Box istatistiği</summary>
 
 ```math
 Q^{\ast} = \underbrace{n(n+2)}_{\substack{\text{kısa seri}\\\text{düzeltmesi}}} \underbrace{\sum_{j=1}^{h} \frac{\overbrace{r_j^2}^{\text{otokorelasyonun karesi}}}{n-j}}_{\substack{\text{ilk }h\text{ gecikme için}\\\text{ağırlıklı toplam}}}
@@ -574,9 +579,9 @@ Q^{\ast} = 100 \cdot 102 \cdot \left( \frac{0.1^2}{99} + \frac{(-0.05)^2}{98} \r
 
 Artıklar gerçekten beyaz gürültüyse $Q^{\ast}$'ın ortalama değeri, testin **serbestlik derecesi** (*degrees of freedom*, `df`) denen sayı kadardır; bu örnekte gecikme sayısına eşit, yani 2'dir (bir modelin artıklarında ise kestirilen katsayı sayısı kadar düşülür; 7.6.6). 1.29 bu yüzden şüphe uyandırmaz. Yazılım p-değerini, $Q^{\ast}$'ı "artıklar saf gürültü olsaydı $Q^{\ast}$ hangi değerleri alırdı?" sorusunun dağılımıyla (**ki-kare dağılımı**, *chi-squared distribution*) karşılaştırarak hesaplar.
 
-Kısacası ilk $h$ gecikmedeki otokorelasyonlar toplu olarak sıfıra yakınsa $Q^{\ast}$ küçük çıkar. Sıfır hipotezi $H_0$: "artıklar arasında otokorelasyon yoktur" şeklindedir. Bu yüzden burada **yüksek p-değeri (> 0.05) iyi haberdir.** Bu, ADF'deki alışkanlığın tersidir: ADF'de küçük p-değeri aranır, burada ise $H_0$ "her şey yolunda" iddiası olduğu için büyük p-değeri istenir. Artıklarda yapı kalmışsa 1. adıma dönülür.
+</details>
 
-> **Simge notu:** $`H_0`$ *(H sıfır)*: sıfır hipotezi, testin "varsayılan" iddiası
+Kısacası ilk $h$ gecikmedeki otokorelasyonlar toplu olarak sıfıra yakınsa $Q^{\ast}$ küçük çıkar. Sıfır hipotezi $H_0$: "artıklar arasında otokorelasyon yoktur" şeklindedir. Bu yüzden burada **yüksek p-değeri (> 0.05) iyi haberdir.** Bu, ADF'deki alışkanlığın tersidir: ADF'de küçük p-değeri aranır, burada ise $H_0$ "her şey yolunda" iddiası olduğu için büyük p-değeri istenir. Artıklarda yapı kalmışsa 1. adıma dönülür.
 
 **4. Öngörü (forecasting).** Teşhisten geçen model geleceği tahmin etmek için kullanılır. Nokta tahminlerinin yanında, belirsizliği gösteren **tahmin aralıkları** (%80, %95) da raporlanmalıdır. %95 tahmin aralığı, gerçek değerin %95 olasılıkla içine düşmesi beklenen alt ve üst sınırdır.
 
@@ -637,8 +642,6 @@ ADF testinin mantığı, hipotezleri ve p-değerinin okunuşu Bölüm 3.2.5'te a
 
 **ADF'nin çekirdeği.** 3.2.5'te AR(1) denklemini $\nabla x_t = (\phi - 1)\thinspace x_{t-1} + \varepsilon_t$ biçiminde yazmıştık. Parantezdeki sayıya $\gamma$ adını verirsek ADF'nin çekirdek denklemi $\nabla x_t = \gamma\thinspace x_{t-1} + \varepsilon_t$ olur: $\gamma = 0$ ise seri birim köklüdür, $\gamma < 0$ ise ortalamasına geri çekilir. Daha kesin olarak $-2 < \gamma < 0$ (yani $-1 < \phi < 1$) durağanlık demektir; pratikte $\phi$'nin −1'in altına indiği seriler çok nadir olduğundan test yalnızca $\gamma < 0$ yönüne bakar ($\phi$, kök ve $\gamma$ arasındaki ilişki için bkz. 3.2.2–3.2.5).
 
-> **Simge notu:** $`\gamma`$ *(gama)*: $`\phi - 1`$; ADF'nin sınadığı "birim kök katsayısı". Bölüm 3.2.1 ve 6.3.3'teki otokovaryans fonksiyonu $`\gamma(h)`$ ile karıştırılmamalıdır; burada parantez ve $`h`$ yoktur
-
 "$`\phi`$ 1'e eşit mi?" sorusunu "$\gamma$ sıfır mı?" biçiminde sormanın pratik nedeni, regresyon yazılımlarının her katsayı için "bu katsayı sıfır mı?" sorusuna hazır bir ölçü (t istatistiği) üretmesidir.
 
 Şekil 7.5 bu fikri görselleştirir. Alt panellerde her nokta bir dönemi temsil eder: Yatay eksende dünkü seviye, dikey eksende bugünkü değişim vardır. Durağan seride ($\phi = 0.5$) nokta bulutu aşağı eğimlidir: Seviye yüksekken değişim çoğunlukla eksi, düşükken artıdır; seri hep ortalamasına geri çekilir. Rastgele yürüyüşte ($\phi = 1$) bulut yataydır: Dünkü seviye ne olursa olsun bugünkü değişim aynı şekilde dağılır; seriyi geri çeken bir kuvvet yoktur. ADF testi, bulutun içinden geçen doğrunun eğiminin ($\gamma$) sıfırdan anlamlı biçimde küçük olup olmadığını sınar.
@@ -646,6 +649,10 @@ ADF testinin mantığı, hipotezleri ve p-değerinin okunuşu Bölüm 3.2.5'te a
 ![ADF testinin fikri](../images/ch07_adf_fikri.svg)
 
 *Şekil 7.5 — ADF testinin fikri. Aynı rastgele şoklarla üretilmiş iki seri: (a) $`\phi = 0.5`$ olan durağan AR(1), (b) $`\phi = 1`$ olan rastgele yürüyüş. Alt panellerde bugünkü değişim ($`\nabla x_t`$) dünkü seviyeye ($`x_{t-1}`$) karşı çizilmiştir. Uydurulan doğrunun eğimi $`\hat{\gamma}`$, $`\phi - 1`$'in veriden kestirimidir: (a)'da yaklaşık −0.5, (b)'de yaklaşık 0.*
+
+**Pratikte ADF (Augmented Dickey-Fuller).** Yazılım bu eğimi bir regresyonla kestirir ve "eğim sıfır mı?" sorusunu sınar. Gerçek serilerde regresyona bir sabit, bir trend ve serinin kısa dönem hafızasını emen birkaç geçmiş değişim de eklenir; bu ekler testi "genişletilmiş" (*augmented*) yapar. Okumanız gereken şey p-değeridir: $H_0$ "birim kök var, seri durağan değil" olduğu için **p < 0.05 → durağan** sonucuna varılır. İstatistiği alışılmış t-tablosuyla yorumlamaya çalışmayın; ADF'nin kritik değerleri çok daha negatiftir (sabit ve trendli testte %5 için yaklaşık −3.44). Nedeni aşağıdaki kutudadır.
+
+<details><summary>Matematiğini merak edenler için: ADF regresyonu, test istatistiği ve kritik değerler</summary>
 
 **Tanım 1 (ADF testi — Augmented Dickey-Fuller):** Gerçek serilerde yukarıdaki çekirdek denkleme üç parça eklenir. Serinin farkı; bir sabit, bir trend, serinin bir önceki seviyesi ve gecikmeli farkları üzerine regresyonla açıklanır:
 
@@ -681,6 +688,8 @@ Sıradan bir regresyonda bu oran t-tablosuyla karşılaştırılır; tek yönlü
 
 İstatistik kritik değerden daha negatifse $H_0$ reddedilir. −7.32, −4.03'ten de küçük olduğu için birim kök %1 düzeyinde reddedilir. Sıradan t-tablosunu kullansaydık −1.65 gibi çok daha "kolay" bir sınırla, birim köklü serileri gereğinden sık durağan sanırdık. (Trend terimi olmayan, yalnızca sabitli regresyonda %5 kritik değeri yaklaşık −2.88'dir; Python'un `adfuller()` fonksiyonu varsayılan olarak bu biçimi kullanır, 7.7.2.)
 
+</details>
+
 **Aynı test, iki yazılım.** ADF testinin varsayılan ayarları yazılıma göre değişir. Aynı seri için farklı sonuçlar görülmesinin başlıca nedeni budur (7.6.2 ve 7.7.2):
 
 | Yazılım | Deterministik terimler (varsayılan) | Gecikme sayısı $k$ (varsayılan) | p-değeri |
@@ -696,7 +705,13 @@ Sıradan bir regresyonda bu oran t-tablosuyla karşılaştırılır; tek yönlü
 - $H_1$: Seri birim kök içerir.
 - Küçük p-değeri (< 0.05) → $H_0$ reddedilir → seri durağan **değildir**.
 
+**Büyük KPSS istatistiği → durağanlık reddedilir.**
+
+<details><summary>Matematiğini merak edenler için: KPSS'nin fikri</summary>
+
 Testin fikri şöyledir: Seriden ortalamasını (trend sürümünde trend çizgisini) çıkarırız ve geriye kalan sapmaları baştan itibaren **art arda toplarız** (kümülatif toplam, 7.1.4). Seri gerçekten durağansa sapmalar bir artı bir eksi gelir, birbirini götürür ve kümülatif toplam sıfır civarında kalır. Seviye bir yöne kayıyorsa sapmalar uzun süre aynı işaretli olur ve toplam sıfırdan uzaklaşır. Örneğin sapmalar $+2, -1, -2, +1$ ise kümülatif toplamlar $2, 1, -1, 0$'dır. Sapmalar $-3, -2, -1, +1, +2, +3$ ise (önce ortalamanın altında, sonra üstünde, yani kayan bir seviye) kümülatif toplamlar $-3, -5, -6, -5, -3, 0$ olur ve sıfırdan çok daha fazla uzaklaşır. KPSS istatistiği, bu kümülatif toplamların karelerinin büyüklüğünü serinin kendi oynaklığına göre ölçekleyerek tek sayıda özetler. **Büyük istatistik → $H_0$ (durağanlık) reddedilir.** Seviye durağanlığı için kritik değerler %10, %5 ve %1 düzeyinde sırasıyla 0.347, 0.463 ve 0.739'dur.
+
+</details>
 
 İki testin sonuçları birlikte yorumlanır. Tablo okunurken önce her testin sonucu sade bir cümleye çevrilir: ADF'de $H_0$'ın reddi "durağan", KPSS'te $H_0$'ın reddi "durağan değil" demektir.
 
@@ -1458,7 +1473,7 @@ ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasy
 **Tanım:** Basit üstel düzeltme (*simple exponential smoothing*, SES), serinin o anki **düzeyini** (*level*; 7.2'deki "seviye") $\ell_t$ her yeni gözlemde şöyle günceller ve tahmini bu düzeye eşitler:
 
 ```math
-\underbrace{\ell_t}_{\text{yeni düzey}} = \underbrace{\alpha\, x_t}_{\substack{\text{yeni gözlemin}\\\text{payı}}} + \underbrace{(1 - \alpha)\, \ell_{t-1}}_{\substack{\text{eski düzeyin}\\\text{payı}}}, \qquad \underbrace{\hat{x}_{t+h|t} = \ell_t}_{\substack{\text{her ufuk için}\\\text{aynı tahmin}}}
+\ell_t = \alpha\, x_t + (1 - \alpha)\, \ell_{t-1}, \qquad \hat{x}_{t+h|t} = \ell_t
 ```
 
 **Ne anlatıyor?** Yeni düzey, bugünkü gözlem ile dünkü düzeyin ağırlıklı ortalamasıdır; ağırlıkları düzeltme katsayısı $\alpha$ belirler. Kaç adım ileriye bakılırsa bakılsın tahmin son düzeydir, yani tahmin grafiği yatay bir çizgidir.
@@ -1467,13 +1482,19 @@ ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasy
 
 Aynı denklem $\ell_t = \ell_{t-1} + \alpha\,(x_t - \ell_{t-1})$ biçiminde de yazılabilir. Parantez içi, dünkü tahminin bugün yaptığı hatadır: Yeni düzey, eski tahmine bu hatanın $\alpha$ kadarı eklenerek bulunur. $\alpha = 0.3$ ise model her sürprizin %30'unu kalıcı sayar, %70'ini gürültü kabul eder.
 
-**"Üstel" adı nereden geliyor?** Denklemde $\ell_{t-1}$ yerine kendi formülünü, onun içindeki $\ell_{t-2}$ yerine yine kendi formülünü koymayı sürdürürsek düzey, geçmiş gözlemlerin ağırlıklı toplamına açılır:
+**"Üstel" adı nereden geliyor?** Denklem geriye doğru açıldığında düzey, geçmiş bütün gözlemlerin ağırlıklı toplamına dönüşür. $k$ adım önceki gözlemin ağırlığı $\alpha (1 - \alpha)^k$'dir: Geriye doğru her adımda ağırlık $(1 - \alpha)$ ile çarpılarak üstel biçimde küçülür.
+
+<details><summary>Matematiğini merak edenler için: açılımın kendisi</summary>
+
+Denklemde $\ell_{t-1}$ yerine kendi formülünü, onun içindeki $\ell_{t-2}$ yerine yine kendi formülünü koymayı sürdürürsek düzey, geçmiş gözlemlerin ağırlıklı toplamına açılır:
 
 ```math
 \ell_t = \underbrace{\alpha\, x_t}_{\text{bugün}} + \underbrace{\alpha (1 - \alpha)\, x_{t-1}}_{\text{dün}} + \underbrace{\alpha (1 - \alpha)^2\, x_{t-2}}_{\text{evvelsi gün}} + \dots + \underbrace{\alpha (1 - \alpha)^k\, x_{t-k}}_{k\text{ adım önce}} + \dots
 ```
 
 **Ne anlatıyor?** $k$ adım önceki gözlemin ağırlığı $\alpha (1 - \alpha)^k$'dir: Geriye doğru her adımda ağırlık $(1 - \alpha)$ ile çarpılarak küçülür. Bu geometrik (üstel) sönüm yönteme adını verir; ağırlıkların toplamı 1'e yaklaşır.
+
+</details>
 
 $\alpha = 0.3$ için ağırlıklar en yeniden geriye doğru 0.300, 0.210, 0.147, 0.103, … biçiminde yavaş azalır; $\alpha = 0.8$ için 0.800, 0.160, 0.032, … biçiminde hızla sıfıra iner. İki uç durum baştaki iki yöntemi verir: $\alpha = 1$ iken ağırlığın tamamı son gözleme gider ve SES naive yönteme dönüşür; $\alpha$ sıfıra yaklaştıkça ağırlıklar çok yavaş söner ve tahmin uzun dönem ortalamasına yaklaşır.
 
@@ -1521,6 +1542,10 @@ Gerçek uygulamada $\alpha$ ve başlangıç düzeyi elle seçilmez: Yazılım bu
 
 **Açıklama:** Holt (1957), SES'e ikinci bir bileşen ekledi: serinin her adımda ne kadar arttığını gösteren **eğim** (*slope*) $b_t$. Artık iki şey güncellenir, düzey ve eğim; her birinin kendi düzeltme katsayısı vardır.
 
+Tahmin, son düzeyden son eğimle uzatılan bir doğrudur: $\hat{x}_{t+h|t} = \ell_t + h\, b_t$. Düzey ve eğim her yeni gözlemde, her biri kendi düzeltme katsayısıyla ($\alpha$ ve $\beta$), SES'teki gibi biraz güncellenir.
+
+<details><summary>Matematiğini merak edenler için: Holt denklemleri</summary>
+
 ```math
 \begin{aligned}
 \underbrace{\ell_t}_{\text{düzey}} &= \alpha\, x_t + (1 - \alpha)\, \underbrace{(\ell_{t-1} + b_{t-1})}_{\substack{\text{dünkü bilgiyle}\\\text{bugünün tahmini}}} \\
@@ -1533,9 +1558,15 @@ Gerçek uygulamada $\alpha$ ve başlangıç düzeyi elle seçilmez: Yazılım bu
 
 > **Simge notu:** $`b_t`$: $`t`$ anındaki eğim (bir adımda beklenen artış) · $`\beta`$ *(beta)*: eğimin düzeltme katsayısı, 0 ile 1 arasında
 
+</details>
+
 **Not —** R'ın `ets()` çıktısındaki `beta`, 7.8.4'teki durum uzayı yazımına aittir ve buradaki $\beta$ ile $\alpha$'nın çarpımına eşittir; bu yüzden hep `alpha`'dan küçüktür.
 
 Holt doğrusu sonsuza kadar aynı eğimle uzar. Uzun ufuklarda bu çoğu zaman fazla iyimserdir: Hiçbir büyüme sonsuza dek aynı hızla sürmez. Gardner ve McKenzie'nin (1985) önerdiği **sönümlü trend** (*damped trend*), eğimin tahmine katkısını her adımda bir $\phi$ oranıyla kısar:
+
+Sönümlü trendde eğimin tahmine katkısı her adımda bir $\phi$ oranıyla kısılır ($0 < \phi < 1$; buradaki $\phi$, 7.1.1'deki AR katsayısı değil, **sönüm katsayısıdır**). Tahmin bir süre artar, sonra yataylaşır. $\phi = 1$ Holt'un düz doğrusunu verir.
+
+<details><summary>Matematiğini merak edenler için: sönümlü trend formülü</summary>
 
 ```math
 \hat{x}_{t+h|t} = \ell_t + \underbrace{(\phi + \phi^2 + \dots + \phi^h)}_{\substack{\text{her adımda azalan}\\\text{trend katkısı}}}\, b_t, \qquad 0 < \phi < 1
@@ -1545,11 +1576,17 @@ Holt doğrusu sonsuza kadar aynı eğimle uzar. Uzun ufuklarda bu çoğu zaman f
 
 > **Simge notu:** $`\phi`$ *(fi)*: sönüm katsayısı (*damping parameter*); 7.1.1'deki AR katsayısıyla aynı harfle yazılır ama başka bir şeydir
 
+</details>
+
 Sayılarla: $\phi = 0.98$ ilk bakışta 1'e çok yakın görünür. Oysa 12 adımda eğimin toplam katkısı 12 değil, $0.98 + 0.98^2 + \dots + 0.98^{12} \approx 10.55$ eğimdir; 60 adımda 60 yerine yaklaşık 34.42, sonsuzda ise en fazla $0.98 / 0.02 = 49$ eğimdir. Küçük görünen bir sönüm, uzun ufukta trendin neredeyse yarısını siler. Bu sayılar 7.8.6'da önemli olacak.
 
 #### 7.8.3. Holt-Winters: Mevsimsellik Eklemek
 
 Winters (1960), Holt yöntemine üçüncü bir bileşen ekledi: **mevsim bileşeni** $s_t$. Bölüm 2.4'te gördüğümüz gibi mevsimsellik iki biçimde olabilir: **Toplamsal** (*additive*) modelde dalgaların boyu sabittir ve mevsim etkisi "ortalamanın 80 birim üstü" gibi bir farktır; **çarpımsal** (*multiplicative*) modelde dalgalar seviyeyle birlikte büyür ve etki "ortalamanın %20 üstü" gibi bir orandır. `AirPassengers` ikinci türdendir. 7.6'da bu büyümeyi log dönüşümüyle sabit boylu dalgalara çevirmiştik; Holt-Winters iki yol sunar: çarpımsal sürümle doğrudan orijinal seride çalışmak ya da log seride toplamsal sürümü kullanmak.
+
+Çarpımsal Holt-Winters, Holt'un düzey ve eğimine her ay için bir **mevsim çarpanı** ekler. Gözlem düzeye girmeden önce bu çarpana bölünür; böylece Temmuz'un yüksekliği düzeyin yükselmesi sanılmaz. Tahmin, Holt doğrusunun ilgili ayın çarpanıyla çarpılmasıdır. Mevsim çarpanları da kendi katsayılarıyla ($\gamma$) her yıl biraz güncellenir.
+
+<details><summary>Matematiğini merak edenler için: çarpımsal Holt-Winters denklemleri</summary>
 
 Çarpımsal Holt-Winters'ın denklemleri şunlardır (mevsim uzunluğunu, mevsim bileşeni $s_t$ ile karışmasın diye 7.3'teki $s$ yerine $m$ ile gösteriyoruz):
 
@@ -1565,6 +1602,8 @@ s_t &= \gamma\, \underbrace{\frac{x_t}{\ell_{t-1} + b_{t-1}}}_{\substack{\text{b
 **Ne anlatıyor?** Düzey ve eğim Holt'taki gibi güncellenir, ama gözlem düzeye girmeden önce mevsim çarpanına bölünerek mevsimden arındırılır; böylece Temmuz'un yüksekliği düzeyin yükselmesi sanılmaz. Mevsim çarpanı da kendi SES'iyle güncellenir: bu dönemin gözlenen oranı ile geçen yılın aynı dönemindeki çarpanın ağırlıklı ortalaması. Tahmin, Holt doğrusunun ilgili dönemin çarpanıyla çarpılmasıdır. Son satır $h \le m$ içindir; daha uzak ufuklarda aynı dönemin en son çarpanı kullanılır.
 
 > **Simge notu:** $`s_t`$: mevsim bileşeni (çarpımsal modelde oran, ör. 1.2 "%20 yukarı"; toplamsal modelde fark) · $`m`$: mevsim uzunluğu (aylık veride 12; `pmdarima`'daki `m` ile aynı, 7.7.4) · $`\gamma`$ *(gama)*: mevsim bileşeninin düzeltme katsayısı
+
+</details>
 
 Toplamsal sürümde bölmeler çıkarmaya, son satırdaki çarpım toplamaya dönüşür: $\ell_t = \alpha (x_t - s_{t-m}) + (1 - \alpha)(\ell_{t-1} + b_{t-1})$, $s_t = \gamma (x_t - \ell_{t-1} - b_{t-1}) + (1 - \gamma)\, s_{t-m}$ ve $\hat{x}_ {t+h|t} = \ell_t + h\, b_t + s_{t+h-m}$. Küçük bir örnek farkı gösterir: Son düzey 400, eğim 3 ve 7 ay sonraki Temmuz'un çarpanı 1.2 olsun. Çarpımsal tahmin $(400 + 7 \cdot 3) \cdot 1.2 = 505.2$'dir. Çarpan düzeyin %20'si demektir: Düzey 400 iken Temmuz etkisi yaklaşık 80, 800 iken 160 yolcudur. Toplamsal modelde Temmuz etkisi +80 ise tahmin $400 + 21 + 80 = 501$ olur ve etki düzey ne olursa olsun +80 kalır.
 
@@ -1583,6 +1622,10 @@ Toplamsal sürümde bölmeler çıkarmaya, son satırdaki çarpım toplamaya dö
 | ETS(M,A,M) | toplamsal | çarpımsal | Çarpımsal Holt-Winters (7.8.3) |
 | ETS(M,Ad,M) | sönümlü | çarpımsal | Sönümlü çarpımsal Holt-Winters |
 
+Ortadaki ve sondaki harf, 7.8.1–7.8.3'teki tahmin denklemlerini belirler. İlk harf (hata) ise yenidir: Rastgeleliğin seriye nasıl girdiğini söyler ve yöntemi bir **olasılık modeline** dönüştürür. Nokta tahminleri değişmez; değişen, her şokun artık bir olasılık dağılımı olmasıdır.
+
+<details><summary>Matematiğini merak edenler için: ETS(A,N,N) örneği: gözlem ve durum denklemleri</summary>
+
 Ortadaki ve sondaki harf, 7.8.1–7.8.3'te kurduğumuz nokta tahmin denklemlerini belirler. İlk harf (hata) ise yenidir ve rastgeleliğin seriye nasıl girdiğini söyler. En basit örnek ETS(A,N,N)'dir:
 
 ```math
@@ -1596,6 +1639,8 @@ Ortadaki ve sondaki harf, 7.8.1–7.8.3'te kurduğumuz nokta tahmin denklemlerin
 
 > **Simge notu:** $`\varepsilon_t`$: bir adım ileri tahmin hatası; 7.1'deki beyaz gürültü şoku · **durum** (*state*): modelin her adımda güncellediği gizli bileşenler ($`\ell_t`$, $`b_t`$, $`s_t`$)
 
+</details>
+
 Olasılık modeli üç şey kazandırır:
 
 1. **Olabilirlik:** Katsayılar ($\alpha$, $\beta$, $\gamma$, $\phi$ ve başlangıç durumları) ARIMA'daki gibi en çok olabilirlik yöntemiyle kestirilir (7.4).
@@ -1606,7 +1651,9 @@ Olasılık modeli üç şey kazandırır:
 
 #### 7.8.5. Theta Yöntemi
 
-**Açıklama:** Theta yöntemi (Assimakopoulos ve Nikolopoulos, 2000), seriden eğrilikleri farklı ölçülerde büyütülmüş ya da küçültülmüş "çizgiler" türetir, her çizgiyi ona uygun basit bir yöntemle tahmin eder ve tahminleri birleştirir. Bu çizgilere **theta çizgileri** denir:
+**Açıklama:** Theta yöntemi (Assimakopoulos ve Nikolopoulos, 2000) seriyi iki parçaya ayırır: uzun dönem eğilimini gösteren düz bir regresyon doğrusu ve kısa dönem iniş çıkışlarını büyüten bir çizgi. Doğru geleceğe uzatılır, ikinci çizgi 7.8.1'deki SES ile tahmin edilir ve iki tahminin ortalaması alınır. Mevsimsel serilerde önce seri mevsimden arındırılır (Bölüm 2.5), yöntem arındırılmış seriye uygulanır, sonra mevsim çarpanlarıyla geri çarpılır.
+
+<details><summary>Matematiğini merak edenler için: theta çizgileri</summary>
 
 ```math
 \underbrace{Z_t(\theta)}_{\text{theta çizgisi}} = \theta\, x_t + (1 - \theta)\, \underbrace{(a + b\, t)}_{\substack{\text{seriye uydurulan}\\\text{regresyon doğrusu}}}
@@ -1625,6 +1672,8 @@ Klasik Theta yöntemi bu iki çizgiyi kullanır:
 **Ne anlatıyor?** Uzun dönem çizgisi düz bir doğru olarak geleceğe uzatılır, kısa dönem çizgisi 7.8.1'deki SES ile tahmin edilir ve iki tahminin ortalaması alınır. Mevsimsel serilerde önce seri mevsimden arındırılır (Bölüm 2.5'teki klasik çarpımsal ayrıştırmayla), yöntem arındırılmış seriye uygulanır, sonra mevsim çarpanlarıyla geri çarpılır.
 
 > **Simge notu:** $`\tilde{\ell}_n`$ *(el tilda)*: $`\theta = 2`$ çizgisine uygulanan SES'in son düzeyi
+
+</details>
 
 Bu kadar basit bir yöntem, 3003 serilik **M3 tahmin yarışmasında** (Makridakis ve Hibon, 2000) en başarılı yöntem olarak öne çıktı ve uzmanları şaşırttı. Hyndman ve Billah (2003) nedenini gösterdi: Klasik Theta tahmini, **kaymalı** (*with drift*; 7.2'deki kayma) bir SES'e eşittir ve kayma, regresyon doğrusunun eğiminin yarısıdır ($b/2$). Yani Theta, trendi yarıya indirilmiş bir SES'tir: Gürültüye karşı SES kadar sakin, trende karşı temkinlidir. R'da `forecast::thetaf()`, Python'da `statsmodels.tsa.forecasting.theta.ThetaModel` bu yöntemi uygular; ikisi de $m$'inci gecikmedeki otokorelasyonu sınar ve mevsimsellik varsa seriyi kendiliğinden arındırır.
 
@@ -1770,6 +1819,63 @@ Python dosyasındaki ikinci hücre, hataları (gerçek − tahmin) yıllara gör
 > </details>
 
 **Kaynak:** Bu bölümdeki yöntemler için ücretsiz ve ayrıntılı bir başvuru kaynağı Hyndman, R. J. ve Athanasopoulos, G., *Forecasting: Principles and Practice*, 3. baskı, OTexts'tir (çevrim içi). Theta yöntemi: Assimakopoulos, V. ve Nikolopoulos, K. (2000), *International Journal of Forecasting*; Theta ile kaymalı SES'in denkliği: Hyndman, R. J. ve Billah, B. (2003), aynı dergi.
+
+---
+
+### 7.9. Laboratuvar: Başka Bir Seride Baştan Sona
+
+Bu bölümdeki bütün adımları `AirPassengers` üzerinde gördük. Şimdi aynı yolu kendiniz yürüyeceksiniz. Veri, R'ın hazır veri setlerinden `USAccDeaths`: ABD'de 1973–1978 arasında kazalarda ölen kişi sayısı (aylık, 72 gözlem). Seri, yazları tepe yapan güçlü bir mevsimsellik taşır. Son 12 ayı (1978) test için ayırıyoruz.
+
+> **Uygulama 7.9 · `USAccDeaths` ile Box-Jenkins** (R, ~10 dk)
+>
+> ```r
+> library(forecast)
+> plot(USAccDeaths)                                    # 0. Hazırlık: seriye bakın
+> egitim <- window(USAccDeaths, end = c(1977, 12))     # 1973-1977 (60 ay)
+> test   <- window(USAccDeaths, start = c(1978, 1))    # 1978 (12 ay)
+>
+> fit <- auto.arima(egitim)                            # 1-2. Tanımlama ve kestirim
+> fit
+> Box.test(residuals(fit), lag = 12, type = "Ljung-Box",
+>          fitdf = length(coef(fit)))$p.value          # 3. Teşhis
+>
+> fc_sarima <- forecast(fit, h = 12)                   # 4. Öngörü
+> fc_ets    <- forecast(ets(egitim), h = 12)           # karşılaştırma: ETS (7.8)
+> fc_snaive <- snaive(egitim, h = 12)                  # referans: mevsimsel naive
+> hata <- function(fc) round(accuracy(fc, test)["Test set", c("MAE", "RMSE", "MAPE")], 1)
+> rbind(SARIMA = hata(fc_sarima), ETS = hata(fc_ets), `Mevsimsel naive` = hata(fc_snaive))
+> ```
+>
+> `fitdf = length(coef(fit))`, Ljung-Box testine modelde kaç katsayı kestirildiğini söyler; serbestlik derecesi bu kadar düşülür (7.6.6). `accuracy(tahmin, test)` eğitim ve test hatalarını verir; `["Test set", ...]` yalnızca test satırını ve üç sütunu seçer.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+> ARIMA(0,1,1)(0,1,1)[12]
+>           ma1     sma1
+>       -0.4316  -0.4506
+> [1] 0.5690899
+>                   MAE  RMSE MAPE
+> SARIMA          231.6 288.8  2.7
+> ETS             230.8 289.6  2.7
+> Mevsimsel naive 259.5 341.2  2.9
+> ```
+>
+> **Şimdi siz:** Çıktıyı bir analist gibi yorumlayın:
+>
+> 1. `auto.arima()` hangi modeli seçti? Bu modeli bu bölümde nerede gördünüz?
+> 2. Ljung-Box p-değeri ne söylüyor? Modelin tahminlerine güvenebilir miyiz?
+> 3. SARIMA, mevsimsel naive'den RMSE'de yüzde kaç daha iyi? ETS ile arasında anlamlı bir fark var mı?
+> 4. `auto.arima(log(egitim))` ile log ölçekte deneyin (tahminleri `exp()` ile geri çevirmeyi unutmayın). Log dönüşümü bu seride işe yarıyor mu? Neden `AirPassengers`'tan farklı?
+>
+> <details><summary>Cevap</summary>
+>
+> 1. ARIMA(0,1,1)(0,1,1)[12], yani yine **havayolu modeli** (7.3). Bu model adını aldığı seriden çok daha geniş bir alanda iş görür: Aylık, mevsimsel ve yavaş değişen birçok seride iyi bir başlangıç noktasıdır.
+> 2. p = 0.57 > 0.05: Artıklarda otokorelasyon kalmamıştır; model teşhisten geçer (7.4).
+> 3. $(341.2 - 288.8) / 341.2 \approx 0.15$, yani yaklaşık %15 daha iyi. ETS ile fark yok denecek kadar küçüktür (288.8'e karşı 289.6); 12 aylık tek bir testte bu fark anlamsızdır (7.8.6'daki son madde).
+> 4. `auto.arima(log(egitim))` yine havayolu modelini seçer (`ma1 = -0.4752`, `sma1 = -0.4983`). `exp()` ile geri çevrilen tahminlerin RMSE'si 294.3'tür; log dönüşümü bir şey kazandırmaz. `AirPassengers`'ta mevsim dalgaları seviyeyle birlikte büyüyordu (çarpımsal mevsimsellik, Bölüm 2.4). `USAccDeaths`'te ise belirgin bir trend yoktur ve dalgaların boyu yaklaşık sabittir; dönüşümle düzeltilecek bir varyans artışı yoktur.
+>
+> </details>
 
 ---
 
