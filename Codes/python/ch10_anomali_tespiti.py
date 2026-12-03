@@ -128,6 +128,22 @@ for ad, al in [("yalnız istek", z_istek.abs() > 4), ("yalnız bayt", z_bayt.abs
     print(f"  {ad:13s}", degerlendir(ag.loc[dogrulama, "etiket"], al[dogrulama]))
 
 # %% [markdown]
+# ### 10.4.4 Analistin ekranı: alarm listesi
+# Ardışık alarmlar tek bir vaka olarak birleştirilir. z-skorlarının işareti olayın türünü ele verir:
+# kesintide ikisi de negatif, DDoS'ta istek pozitif, taramada istek pozitif/bayt negatif,
+# sızdırmada bayt pozitif.
+
+# %%
+d = ag[dogrulama].assign(alarm=alarm_profil, z_istek=z_istek, z_bayt=z_bayt)
+d["blok"] = (d["alarm"] != d["alarm"].shift()).cumsum()          # ardışık alarmlar aynı blok numarasını alır
+en_uc = lambda v: v.iloc[v.abs().argmax()]                        # bloktaki mutlak değerce en büyük z (işaretiyle)
+liste = (d[d["alarm"]].groupby("blok")
+         .agg(baslangic=("zaman", "min"), dilim=("zaman", "size"),
+              z_istek=("z_istek", en_uc), z_bayt=("z_bayt", en_uc), olay=("olay", "max")))
+liste["olay"] = liste["olay"].replace("", "— yanlış alarm")
+print(liste.round(1).to_string(index=False))
+
+# %% [markdown]
 # ## 10.5 Tahmine dayalı tespit: Prophet tahmin aralığı
 # Prophet eğitim dönemiyle kurulur, doğrulama ve test dönemi için tahmin aralığı üretir.
 # Gözlem aralığın dışına düşerse alarm verilir. Model log ölçekte kurulur (Bölüm 9.1.4).
@@ -175,14 +191,32 @@ print("IForest    doğrulama:", degerlendir(ag.loc[dogrulama, "etiket"], alarm_i
 
 # %% [markdown]
 # ## 10.7 Optuna ile hiperparametre optimizasyonu
-# ### 10.7.1 Profil yönteminin ayarları
-# Arama uzayı: eşik k, dilim uzunluğu, ardışık alarm sayısı. Amaç: doğrulama dönemindeki F1.
-# Test dönemi aramaya hiç girmez.
+# ### 10.7.2 İlk adım: kayan z-skorunun penceresi ve eşiği
+# Amaç fonksiyonu bir ayar kümesi alır ve doğrulama haftasındaki F1'i döndürür.
+# Test haftası aramaya hiç girmez.
 
 # %%
 import optuna
+from sklearn.metrics import f1_score
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 
+def amac(trial):
+    w = trial.suggest_int("pencere", 6, 288)            # 30 dk ile 1 gün arası
+    k = trial.suggest_float("k", 2.0, 8.0)
+    gecmis = ag["istek"].shift(1).rolling(w)
+    alarm = ((ag["istek"] - gecmis.mean()) / gecmis.std()).abs() > k
+    return f1_score(ag.loc[dogrulama, "etiket"], alarm[dogrulama])
+
+calisma = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=42))
+calisma.optimize(amac, n_trials=40)
+print("en iyi:", calisma.best_params, "F1:", round(calisma.best_value, 3))
+# Sonuç küresel z-skoruyla aynıdır (F1 0.218): 18 saatlik pencere gece ile gündüzü birlikte içerir.
+
+# %% [markdown]
+# ### 10.7.3 Profil yönteminin ayarları
+# Arama uzayı: eşik k, dilim uzunluğu, ardışık alarm sayısı. Amaç: doğrulama dönemindeki F1.
+
+# %%
 def ardisik(alarm, en_az):
     """En az `en_az` ölçüm boyunca süren alarmları bırakır (tek ölçümlük sıçramaları eler)."""
     a = pd.Series(np.asarray(alarm).astype(int))
@@ -215,7 +249,7 @@ optuna.visualization.matplotlib.plot_parallel_coordinate(calisma_profil)
 plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# ### 10.7.2 Isolation Forest ayarları
+# ### 10.7.4 Isolation Forest ayarları (doğrulamaya aşırı uyum)
 
 # %%
 def amac_if(trial):
@@ -233,7 +267,7 @@ print("En iyi ayar:", {k: round(v, 3) for k, v in calisma_if.best_params.items()
       "doğrulama F1:", round(calisma_if.best_value, 3))
 
 # %% [markdown]
-# ### 10.7.3 Test dönemi: ayarlar sabitlendikten sonra bir kez bakılır
+# ### 10.7.5 Test dönemi: ayarlar sabitlendikten sonra bir kez bakılır
 
 # %%
 bp = calisma_profil.best_params
@@ -264,7 +298,7 @@ for b, s in olaylar(ag["etiket"].values):
 print(pd.DataFrame(satirlar).to_string(index=False))
 
 # %% [markdown]
-# ### 10.7.4 Optuna ile Prophet ayarı (AirPassengers, Bölüm 9'a dönüş)
+# ### 10.7.6 Optuna ile Prophet ayarı (AirPassengers, Bölüm 9'a dönüş)
 # Uygulama 9.3b'de `changepoint_prior_scale` test yılına bakarak seçilmişti. Burada ayarlar
 # 1957, 1958 ve 1959 yıllarını sırayla doğrulama yılı yapan genişleyen pencereyle seçilir;
 # 1960 yalnızca en sonda bir kez kullanılır.
@@ -349,3 +383,32 @@ for a in ax:
     a.axvline(mk["zaman"][ariza_saati], color="black", ls=":")
 ax[0].legend(); ax[0].set_ylabel("mm/s"); ax[1].set_ylabel("CUSUM")
 plt.tight_layout(); plt.show()
+
+# %% [markdown]
+# ## 10.9 Laboratuvar: kendi saldırınızı ekleyin
+# Test haftasına "alçaktan ve yavaş" bir saldırı eklenir ve iki profil ayarı sınanır:
+# elle seçilen k=4 ve Optuna'nın seçtiği k=8.3 (60 dk). Profil yalnızca eğitim haftalarından
+# öğrenildiği için test haftasına eklenen saldırı onu etkilemez.
+
+# %%
+def saldiri_ekle(veri, baslangic, saat, istek_kat=1.0, ek_mb=0.0):
+    """İstekleri `istek_kat` ile çarpar ve her 5 dakikalık dilime `ek_mb` MB giden veri ekler."""
+    v = veri.copy()
+    s = (v["zaman"] >= baslangic) & (v["zaman"] < pd.Timestamp(baslangic) + pd.Timedelta(hours=saat))
+    v.loc[s, "istek"] = (v.loc[s, "istek"] * istek_kat).round()
+    v.loc[s, "giden_mb"] = v.loc[s, "giden_mb"] * istek_kat + ek_mb
+    v["yeni"] = s                                       # eklenen saldırının dilimleri
+    return v
+
+AYARLAR = [("Profil k=4, 30 dk", 4, 30), ("Profil Optuna k=8.3, 60 dk", 8.28, 60), ("Profil k=5, 30 dk", 5, 30)]
+
+def dene(v):
+    for ad, k, dilim in AYARLAR:
+        alarm = (profil_z(v, "istek", egitim, dilim).abs() > k) | (profil_z(v, "giden_mb", egitim, dilim).abs() > k)
+        ilk = v.loc[v["yeni"] & alarm, "zaman"].min()
+        print(f"{ad:27s} alarm: {int(alarm[v['yeni']].sum()):2d}/{int(v['yeni'].sum())} dilim   ilk alarm: {ilk}")
+
+print("Yavaş DDoS (26 Mart 14.00, 3 saat, trafik x1.5)")
+dene(saldiri_ekle(ag, "2025-03-26 14:00", saat=3, istek_kat=1.5))
+print("Gece sızdırması (30 Mart 01.00, 6 saat, her dilime +3 MB)")
+dene(saldiri_ekle(ag, "2025-03-30 01:00", saat=6, ek_mb=3))
