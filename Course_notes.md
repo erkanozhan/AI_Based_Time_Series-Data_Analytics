@@ -22,14 +22,14 @@ Bu dersi tamamlayan öğrenci:
 **Önerilen okuma sırası:**
 
 1. Bölüm 1–3 ve 6: temel kavramlar, durağanlık, ACF/PACF.
-2. Bölüm 8 ile Bölüm 15'in 15.1–15.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
+2. Bölüm 8 ile Bölüm 14'ün 14.1–14.4 kısımları: değerlendirme protokolü. İlk model uygulamasından önce okunur.
 3. Bölüm 7 ve 9: klasik modeller.
-4. Bölüm 10: anomali tespiti ve Optuna ile hiperparametre optimizasyonu. Bölüm 9'dan hemen sonra okunur.
-5. Bölüm 11, 12 ve 14: makine öğrenmesi ve derin öğrenme modelleri.
+4. Bölüm 10, 11 ve 13: makine öğrenmesi ve derin öğrenme modelleri.
+5. Bölüm 15: anomali tespiti ve Optuna ile hiperparametre optimizasyonu. Prophet'ı (Bölüm 9), ağaç modellerini (Bölüm 11) ve zaman serisinde doğrulamayı (Bölüm 14) bir arada kullanır.
 6. Bölüm 16 ve 17: altın kurallar ve dönem projesi.
 7. İsteğe bağlı: Bölüm 18 (VAR) ve Bölüm 19 (Gretl), tamamlayıcı okumalar.
 
-Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A ile Bölüm 4–5, Gretl için Ek B ile Bölüm 19, Weka için Bölüm 13.
+Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A ile Bölüm 4–5, Gretl için Ek B ile Bölüm 19, Weka için Bölüm 12.
 
 ## İçindekiler
 
@@ -42,12 +42,12 @@ Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A i
 7. [Klasik İstatistiksel Modeller: ARIMA, SARIMA ve Üstel Düzeltme](notlar/07_klasik_istatistiksel_modeller_arima_ve_sarima.md)
 8. [Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](notlar/08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md)
 9. [Facebook Prophet](notlar/09_facebook_prophet.md)
-10. [Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](notlar/10_anomali_tespiti_ve_optuna.md)
-11. [Yapay Zeka ile Zaman Serisi Analizine Giriş](notlar/11_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
-12. [XGBoost ile Zaman Serisi Tahmini](notlar/12_xgboost_ile_zaman_serisi_tahmini.md)
-13. [Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](notlar/13_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md)
-14. [Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](notlar/14_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
-15. [TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](notlar/15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
+10. [Yapay Zeka ile Zaman Serisi Analizine Giriş](notlar/10_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
+11. [XGBoost ile Zaman Serisi Tahmini](notlar/11_xgboost_ile_zaman_serisi_tahmini.md)
+12. [Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](notlar/12_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md)
+13. [Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN](notlar/13_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md)
+14. [TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](notlar/14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
+15. [Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](notlar/15_anomali_tespiti_ve_optuna.md)
 16. [Zaman Serisi Tahmininde 10 Altın Kural](notlar/16_zaman_serisi_tahmininde_10_altin_kural.md)
 17. [İleri Konular ve Dönem Projesi](notlar/17_ileri_konular_ve_donem_projesi.md)
 

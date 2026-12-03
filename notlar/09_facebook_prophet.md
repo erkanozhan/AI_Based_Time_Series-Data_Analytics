@@ -1,10 +1,10 @@
-[İçindekiler](../Course_notes.md) · [← 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md) · [10. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu →](10_anomali_tespiti_ve_optuna.md)
+[İçindekiler](../Course_notes.md) · [← 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md) · [10. Yapay Zeka ile Zaman Serisi Analizine Giriş →](10_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
 
 ## 9. Facebook Prophet
 
 Bölüm 7'de ARIMA/SARIMA ile seriyi önce durağanlaştırıp sonra kendi geçmişiyle açıkladık; Bölüm 8'de de bir modelin başarısını eğitim-test ayrımı ve hata metrikleriyle ölçmeyi öğrendik. Bu bölümde aynı problemi bambaşka bir açıdan ele alan bir araca bakıyoruz: Facebook (Meta) tarafından geliştirilen **Prophet**.
 
-**Açıklama:** Prophet, bir zaman serisini "zamanın bir fonksiyonu" olarak görür ve bu fonksiyonu anlaşılır parçalara ayırarak kurar: genel gidişat (trend), düzenli tekrarlar (mevsimsellik) ve özel günlerin etkisi (tatiller). ARIMA'daki gibi fark alma, ACF/PACF okuma ya da $(p,d,q)$ derecelerini seçme zorunluluğu yoktur; seri durağan olmasa da doğrudan uygulanabilir. LSTM gibi (Bölüm 14) içyapısı kapalı bir model de değildir: Her bileşeni ayrı ayrı çizip yorumlayabiliriz.
+**Açıklama:** Prophet, bir zaman serisini "zamanın bir fonksiyonu" olarak görür ve bu fonksiyonu anlaşılır parçalara ayırarak kurar: genel gidişat (trend), düzenli tekrarlar (mevsimsellik) ve özel günlerin etkisi (tatiller). ARIMA'daki gibi fark alma, ACF/PACF okuma ya da $(p,d,q)$ derecelerini seçme zorunluluğu yoktur; seri durağan olmasa da doğrudan uygulanabilir. LSTM gibi (Bölüm 13) içyapısı kapalı bir model de değildir: Her bileşeni ayrı ayrı çizip yorumlayabiliriz.
 
 Bu fikir size tanıdık gelmeli. Bölüm 2.2 ve 2.5'te bir seriyi trend, mevsimsellik ve düzensiz bileşene **ayrıştırmıştık**. Prophet, bu ayrıştırma düşüncesini bir **tahmin modeline** dönüştürür: Bileşenleri yalnızca geçmişte ayırmakla kalmaz, her birini matematiksel bir fonksiyonla ifade edip geleceğe uzatır.
 
@@ -531,7 +531,7 @@ Kodun önemli noktaları şunlardır:
 
 **Not —** 9.1.4'teki diğer yolu, yani seriyi `np.log()` ile dönüştürüp toplamsal model kurmayı ve tahminleri `np.exp()` ile geri çevirmeyi de denedik: Aynı test yılında MAE = 23.52, RMSE = 29.46, MAPE = %4.70 elde edildi. Bu, çarpımsal modele çok yakın bir sonuçtur; iki yol da aynı sorunu (seviyeyle büyüyen dalgalar) çözer.
 
-**Not —** Tek bir test yılı, şansa bağlı iyi ya da kötü bir sonuç verebilir. Daha güvenilir bir değerlendirme için test penceresini zaman içinde kaydırarak birden çok kez ölçmek gerekir. Prophet bunun için `prophet.diagnostics` modülünde `cross_validation()` ve `performance_metrics()` fonksiyonlarını sunar. Bu yaklaşımın genel mantığı Bölüm 15'te (TimeSeriesSplit) ele alınmaktadır. Aşağıdaki kısa kod, çarpımsal modeli 1958, 1959 ve 1960 yıllarında ayrı ayrı sınar:
+**Not —** Tek bir test yılı, şansa bağlı iyi ya da kötü bir sonuç verebilir. Daha güvenilir bir değerlendirme için test penceresini zaman içinde kaydırarak birden çok kez ölçmek gerekir. Prophet bunun için `prophet.diagnostics` modülünde `cross_validation()` ve `performance_metrics()` fonksiyonlarını sunar. Bu yaklaşımın genel mantığı Bölüm 14'te (TimeSeriesSplit) ele alınmaktadır. Aşağıdaki kısa kod, çarpımsal modeli 1958, 1959 ve 1960 yıllarında ayrı ayrı sınar:
 
 ```python
 from prophet.diagnostics import cross_validation, performance_metrics
@@ -675,7 +675,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 | Eksik gözlemlere, düzensiz aralıklara ve aykırı değerlere karşı dayanıklıdır | Varsayılan ayarlar her seri için uygun değildir; `changepoint_prior_scale`, `seasonality_mode` gibi parametreler dikkatle seçilmelidir |
 | Belirsizlik aralığını otomatik üretir; alan bilgisi (üst sınır, özel günler) modele kolayca aktarılır | Belirgin mevsimsellik ya da trend içermeyen, gürültülü serilerde basit yöntemlerden daha iyi olmayabilir |
 
-**Ne zaman tercih edilmeli?** Prophet özellikle günlük ya da haftalık iş verilerinde (satış, web trafiği, talep) öne çıkar: Bu serilerde birden çok mevsimsellik, tatil etkileri ve zaman zaman yön değiştiren bir trend bir arada bulunur. Kısa vadeli dinamiklerin baskın olduğu ya da değişkenler arası etkileşimin önemli olduğu durumlarda ARIMA/SARIMA (Bölüm 7), VAR (Bölüm 18) veya makine öğrenmesi yaklaşımları (Bölüm 11–14) daha uygun olabilir. `AirPassengers` örneği bunu somut olarak gösterdi: Bu düzenli aylık seride log dönüşümlü SARIMA, Prophet'tan daha küçük hata verdi. Hangi model seçilirse seçilsin, Bölüm 8'deki gibi basit bir referans modelle (naive) karşılaştırmak unutulmamalıdır.
+**Ne zaman tercih edilmeli?** Prophet özellikle günlük ya da haftalık iş verilerinde (satış, web trafiği, talep) öne çıkar: Bu serilerde birden çok mevsimsellik, tatil etkileri ve zaman zaman yön değiştiren bir trend bir arada bulunur. Kısa vadeli dinamiklerin baskın olduğu ya da değişkenler arası etkileşimin önemli olduğu durumlarda ARIMA/SARIMA (Bölüm 7), VAR (Bölüm 18) veya makine öğrenmesi yaklaşımları (Bölüm 10–13) daha uygun olabilir. `AirPassengers` örneği bunu somut olarak gösterdi: Bu düzenli aylık seride log dönüşümlü SARIMA, Prophet'tan daha küçük hata verdi. Hangi model seçilirse seçilsin, Bölüm 8'deki gibi basit bir referans modelle (naive) karşılaştırmak unutulmamalıdır.
 
 > **Uygulama 9.4 · Desensiz seride Prophet naive'i yenebilir mi?** (Python, ~4 dk)
 >
@@ -722,4 +722,4 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md) · [10. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu →](10_anomali_tespiti_ve_optuna.md)
+[İçindekiler](../Course_notes.md) · [← 8. Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı](08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md) · [10. Yapay Zeka ile Zaman Serisi Analizine Giriş →](10_yapay_zeka_ile_zaman_serisi_analizine_giris.md)

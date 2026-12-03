@@ -211,7 +211,7 @@ Komutlardaki sayılar ve seçenekler şöyle okunur: `corrgm x 36` `x` değişke
 
 ADF testinde $H_0$ "birim kök vardır (seri durağan değildir)", KPSS testinde ise $H_0$ "seri durağandır" şeklindedir; iki testi birlikte kullanmak daha güvenilir bir karar verir. Ljung-Box testinde $H_0$ "artıklarda otokorelasyon yoktur" hipotezidir ve iyi bir modelde reddedilmemesi (p > 0.05) istenir. Normallik testinde de $H_0$ "artıklar normal dağılır" şeklindedir (H₀/H₁ ve p-değeri: bkz. Bölüm 3.2).
 
-Bu testler, ARIMA kurarken ya da daha sonra LSTM/GRU gibi modellere (Bölüm 14) geçmeden önce serinin yapısını anlamak için de yararlıdır.
+Bu testler, ARIMA kurarken ya da daha sonra LSTM/GRU gibi modellere (Bölüm 13) geçmeden önce serinin yapısını anlamak için de yararlıdır.
 
 > **Uygulama 19.4 · Nil nehri: ADF ve KPSS aynı şeyi mi söylüyor?** (Gretl konsolu, ~5 dk)
 >
@@ -494,8 +494,8 @@ Toparlamak için ders boyunca kullanılan araçları şöyle karşılaştırabil
 | Araç | Güçlü yönleri |
 | --- | --- |
 | **Gretl** | OLS, ARIMA, VAR gibi klasik ekonometrik modellerin hızlıca denenmesi; grafik arayüz ile komut dilinin bir arada olması; hazır tanı testleri. |
-| **R / Python** | Esnek veri işleme ve otomasyon; Prophet (Bölüm 9), XGBoost (Bölüm 12), LSTM/GRU/1D-CNN (Bölüm 14) gibi gelişmiş modeller. |
-| **Weka** | Kod yazmadan makine öğrenmesi algoritmalarını denemek; zaman serilerini gecikmeli değişkenlerle tabloya dönüştürüp regresyon uygulamak (Bölüm 12 ve 13). |
+| **R / Python** | Esnek veri işleme ve otomasyon; Prophet (Bölüm 9), XGBoost (Bölüm 11), LSTM/GRU/1D-CNN (Bölüm 13) gibi gelişmiş modeller. |
+| **Weka** | Kod yazmadan makine öğrenmesi algoritmalarını denemek; zaman serilerini gecikmeli değişkenlerle tabloya dönüştürüp regresyon uygulamak (Bölüm 11 ve 12). |
 
 Gretl bu resmin içinde, özellikle zaman serisi ve ekonometrik modellerin temel mantığını görmek için oldukça işlevsel bir araçtır. Aynı veriyi Gretl, Python ve Weka'da çalıştırmak, hem yöntemleri hem de ortamların farklarını karşılaştırmak için iyi bir alıştırmadır.
 

@@ -11,7 +11,7 @@ Box–Jenkins havayolu serisinin yerel CSV kopyası. Ocak 1949–Aralık 1960 ar
 
 ## AirPassengers.arff
 
-`AirPassengers.csv` dosyasının Weka için hazır kopyası (Bölüm 13.1). Aynı 144 ayı içerir; tarih sütunu `Tarih` adıyla ve `yyyy-MM` biçimli `date` tipinde tanımlıdır, böylece Weka'da seçenek penceresi gerekmeden açılır.
+`AirPassengers.csv` dosyasının Weka için hazır kopyası (Bölüm 12.1). Aynı 144 ayı içerir; tarih sütunu `Tarih` adıyla ve `yyyy-MM` biçimli `date` tipinde tanımlıdır, böylece Weka'da seçenek penceresi gerekmeden açılır.
 
 | Sütun | Tanım |
 | --- | --- |
@@ -33,7 +33,7 @@ Dönem projesinde her sütun için kaynak bağlantısı, yayın ve gözlem tarih
 
 ## ag_trafigi.csv
 
-Bölüm 10'da kullanılan **sentetik** ağ trafiği: Bir web sunucusunun 3–30 Mart 2025 arasındaki 5 dakikalık ölçümleri (8064 satır). Günlük ve haftalık mevsimsellik içerir; 11 etiketli olay (DDoS, hizmet kesintisi, gece taraması, veri sızdırma) yerleştirilmiştir. Sabit tohumla [`Codes/python/ch10_veri_uretimi.py`](../Codes/python/ch10_veri_uretimi.py) tarafından üretilir.
+Bölüm 15'te kullanılan **sentetik** ağ trafiği: Bir web sunucusunun 3–30 Mart 2025 arasındaki 5 dakikalık ölçümleri (8064 satır). Günlük ve haftalık mevsimsellik içerir; 11 etiketli olay (DDoS, hizmet kesintisi, gece taraması, veri sızdırma) yerleştirilmiştir. Sabit tohumla [`Codes/python/ch15_veri_uretimi.py`](../Codes/python/ch15_veri_uretimi.py) tarafından üretilir.
 
 | Sütun | Tanım |
 | --- | --- |
@@ -45,7 +45,7 @@ Bölüm 10'da kullanılan **sentetik** ağ trafiği: Bir web sunucusunun 3–30 
 
 ## makine_sensor.csv
 
-Bölüm 10.8'de kullanılan **sentetik** pompa ölçümleri: 6 Ocak – 5 Mart 2025 arası saatlik 1401 satır. 26 Ocak 13.00'te tek bir sensör hatası, 22 Şubat'tan itibaren rulman aşınmasıyla yavaş bozulma ve 5 Mart 08.00'de arıza içerir. Aynı betikle üretilir.
+Bölüm 15.8'de kullanılan **sentetik** pompa ölçümleri: 6 Ocak – 5 Mart 2025 arası saatlik 1401 satır. 26 Ocak 13.00'te tek bir sensör hatası, 22 Şubat'tan itibaren rulman aşınmasıyla yavaş bozulma ve 5 Mart 08.00'de arıza içerir. Aynı betikle üretilir.
 
 | Sütun | Tanım |
 | --- | --- |

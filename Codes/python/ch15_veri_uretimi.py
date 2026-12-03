@@ -1,6 +1,6 @@
 # %% [markdown]
-# # Bölüm 10 — Anomali Tespiti için Sentetik Veri Üretimi
-# Ders notu: notlar/10_anomali_tespiti_ve_optuna.md, Bölüm 10.2.
+# # Bölüm 15 — Anomali Tespiti için Sentetik Veri Üretimi
+# Ders notu: notlar/15_anomali_tespiti_ve_optuna.md, Bölüm 15.2.
 # Bu dosya, bölümde kullanılan iki veri setini sabit tohumla üretir ve data/ klasörüne yazar:
 #
 # - `data/ag_trafigi.csv`: Bir web sunucusunun 5 dakikalık istek sayısı ve giden veri miktarı
@@ -10,7 +10,7 @@
 #
 # Veri setleri depoda hazır durur; bu dosya yalnızca nasıl üretildiklerini göstermek ve
 # öğrencinin kendi senaryosunu kurabilmesi için verilmiştir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch10_veri_uretimi.py`
+# Çalıştırma: depo kök dizininden `python Codes/python/ch15_veri_uretimi.py`
 
 # %%
 import numpy as np

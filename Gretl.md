@@ -149,7 +149,7 @@ print getiri u --byobs
 
 **Yorum:** Artıklar normal dağılsaydı 2526 günde ortalama yaklaşık $2526 \times 0.0027 \approx 6.8$ gün eşiği aşardı; işaretlenen 24 gün bunun üç katından fazladır. Bu, finansal getirilerin normal dağılıma göre daha kalın kuyruklu olduğunu, yani büyük hareketlerin normal dağılımın öngördüğünden sık görüldüğünü gösterir. Üç sigma kuralı bu yüzden kesin bir anomali tanımı değil, incelenecek günleri seçen kaba bir süzgeçtir. İşaretlenen günlerin gerçekten olağan dışı olup olmadığına, o günlere ait bilgiyle (haberler, piyasa olayları) karar verilir.
 
-Dayanıklı z-skoru, mevsimsel profil, tahmin aralığı ve Isolation Forest gibi daha gelişmiş yöntemler ile bir dedektörün precision, recall ve F1 ile değerlendirilmesi Bölüm 10'da ağ trafiği ve makine sensörü verileri üzerinde anlatılır.
+Dayanıklı z-skoru, mevsimsel profil, tahmin aralığı ve Isolation Forest gibi daha gelişmiş yöntemler ile bir dedektörün precision, recall ve F1 ile değerlendirilmesi Bölüm 15'te ağ trafiği ve makine sensörü verileri üzerinde anlatılır.
 
 ---
 

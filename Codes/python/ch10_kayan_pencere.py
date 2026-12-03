@@ -1,7 +1,7 @@
 # %% [markdown]
-# # Bölüm 11 — Zaman Serisini Denetimli Öğrenmeye Dönüştürme: Kayan Pencere ve Özellikler
-# Ders notu: Course_notes.md, Bölüm 11.1. Bu dosya bölümdeki Python kodlarının tamamını içerir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch11_kayan_pencere.py`
+# # Bölüm 10 — Zaman Serisini Denetimli Öğrenmeye Dönüştürme: Kayan Pencere ve Özellikler
+# Ders notu: Course_notes.md, Bölüm 10.1. Bu dosya bölümdeki Python kodlarının tamamını içerir.
+# Çalıştırma: depo kök dizininden `python Codes/python/ch10_kayan_pencere.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 
 # %%
@@ -23,7 +23,7 @@ df = pd.read_csv(veri_yolu('AirPassengers.csv'), parse_dates=['Month'], index_co
 seri = df['Passengers']
 
 # %% [markdown]
-# ## 11.1.1 Kayan pencere (sliding window)
+# ## 10.1.1 Kayan pencere (sliding window)
 # Son `p` gözlem girdi (`X`), hemen sonraki gözlem hedef (`y`) olur.
 
 # %%
@@ -40,7 +40,7 @@ print(X.shape, y.shape)   # 144 gözlemden 144 - 3 = 141 örnek
 print(X[:3], y[:3])
 
 # %% [markdown]
-# ## 11.1.2 Gecikme ve takvim özellikleri
+# ## 10.1.2 Gecikme ve takvim özellikleri
 # `shift(k)` ile gecikmeler, `shift(1).rolling(...)` ile sızıntısız hareketli ortalama, indeksten takvim özellikleri.
 
 # %%
@@ -57,7 +57,7 @@ tablo = tablo.dropna()                      # geçmişi eksik ilk 12 satır atı
 print(tablo.head(3))
 
 # %% [markdown]
-# ## Zamansal ayrım (bkz. 11.1.5 veri sızıntısı)
+# ## Zamansal ayrım (bkz. 10.1.5 veri sızıntısı)
 # Son 12 ay test seti; satırlar karıştırılmaz.
 
 # %%

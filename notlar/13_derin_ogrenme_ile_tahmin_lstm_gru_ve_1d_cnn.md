@@ -1,8 +1,8 @@
-[İçindekiler](../Course_notes.md) · [← 13. Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](13_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md) · [15. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama →](15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
+[İçindekiler](../Course_notes.md) · [← 12. Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](12_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md) · [14. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama →](14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
 
-## 14. Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN
+## 13. Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN
 
-Bölüm 11'de yapay zekanın zaman serisine nasıl uygulandığını kavramsal olarak gördük: seriyi kayan bir pencereyle denetimli öğrenme problemine dönüştürmek ve LSTM hücresinin kapılar aracılığıyla "neyi hatırlayıp neyi unutacağına" karar vermesi. Bölüm 12'de aynı dönüşümü ağaç tabanlı XGBoost ile kullandık. Bu bölümde üç derin öğrenme mimarisini AirPassengers verisi üzerinde, Keras ile adım adım uyguluyoruz:
+Bölüm 10'da yapay zekanın zaman serisine nasıl uygulandığını kavramsal olarak gördük: seriyi kayan bir pencereyle denetimli öğrenme problemine dönüştürmek ve LSTM hücresinin kapılar aracılığıyla "neyi hatırlayıp neyi unutacağına" karar vermesi. Bölüm 11'de aynı dönüşümü ağaç tabanlı XGBoost ile kullandık. Bu bölümde üç derin öğrenme mimarisini AirPassengers verisi üzerinde, Keras ile adım adım uyguluyoruz:
 
 | Mimari | Temel fikir | Seriye nasıl bakar? |
 | --- | --- | --- |
@@ -10,24 +10,24 @@ Bölüm 11'de yapay zekanın zaman serisine nasıl uygulandığını kavramsal o
 | **GRU** | LSTM'in sadeleştirilmiş hâli, daha az kapı ve parametre | LSTM gibi adım adım okur |
 | **1D-CNN** | Evrişimli ağ, kısa desenleri filtrelerle arar | Pencerenin üzerinde küçük bir filtre gezdirir |
 
-Üç sinir ağı ortak pencere yapısını kullanır. CNN ölçeklemesi, erken durdurma (early stopping) için ayrılan 1955 yılını dışarıda bırakır. Bölüm 14.5, SARIMA ve XGBoost dahil tüm yöntemleri aynı tek adımlı test düzeninde RMSE ile karşılaştırır.
+Üç sinir ağı ortak pencere yapısını kullanır. CNN ölçeklemesi, erken durdurma (early stopping) için ayrılan 1955 yılını dışarıda bırakır. Bölüm 13.5, SARIMA ve XGBoost dahil tüm yöntemleri aynı tek adımlı test düzeninde RMSE ile karşılaştırır.
 
-Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve gradyan inişi kavramları 11.2.1'de anlatıldı; bu bölüm onları doğrudan kullanır.
+Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve gradyan inişi kavramları 10.2.1'de anlatıldı; bu bölüm onları doğrudan kullanır.
 
-### 14.1. Ortak Veri Hazırlığı
+### 13.1. Ortak Veri Hazırlığı
 
-> **Kod dosyası:** [`Codes/python/ch14_derin_ogrenme.py`](../Codes/python/ch14_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch14_derin_ogrenme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch14_derin_ogrenme.ipynb)
+> **Kod dosyası:** [`Codes/python/ch13_derin_ogrenme.py`](../Codes/python/ch13_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch13_derin_ogrenme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch13_derin_ogrenme.ipynb)
 >
-> Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch14_derin_ogrenme.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
+> Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch13_derin_ogrenme.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 >
-> Dosya 14.1–14.5 sırasıyla çalışır. 14.5'te SARIMA katsayıları eğitim dönemiyle kestirilir ve tahmin başlangıcı ilerledikçe filtre yeni gözlemlerle güncellenir.
+> Dosya 13.1–13.5 sırasıyla çalışır. 13.5'te SARIMA katsayıları eğitim dönemiyle kestirilir ve tahmin başlangıcı ilerledikçe filtre yeni gözlemlerle güncellenir.
 
 
-Bu alt bölümdeki kod, 14.2–14.5'teki bütün modellerin başlangıç noktasıdır. Burada üç şey yapıyoruz: veriyi eğitim ve test olarak ayırmak, ölçeklemek ve kayan pencereyle Keras'ın beklediği üç boyutlu şekle getirmek. **Keras**, Python'da sinir ağı kurmayı birkaç satıra indiren bir kütüphanedir ve **TensorFlow** kütüphanesinin içinde gelir (`tensorflow.keras`).
+Bu alt bölümdeki kod, 13.2–13.5'teki bütün modellerin başlangıç noktasıdır. Burada üç şey yapıyoruz: veriyi eğitim ve test olarak ayırmak, ölçeklemek ve kayan pencereyle Keras'ın beklediği üç boyutlu şekle getirmek. **Keras**, Python'da sinir ağı kurmayı birkaç satıra indiren bir kütüphanedir ve **TensorFlow** kütüphanesinin içinde gelir (`tensorflow.keras`).
 
-#### 14.1.1. Veri, Eğitim-Test Ayrımı ve Ölçekleme
+#### 13.1.1. Veri, Eğitim-Test Ayrımı ve Ölçekleme
 
-Ölçeklemenin nedeni ve `MinMaxScaler` formülü 11.1.4'te anlatıldı. Bu bölümün ayrımında eğitim dönemi 1949–1955'tir (ilk 84 ay): en küçük değer 104, en büyük 364, aralık 260. Ocak 1949 (112) ≈ 0.03'e, test dönemindeki Temmuz 1960 (622) ise $(622 - 104) / 260 \approx 1.99$ değerine gider. Ölçekleyici yalnızca bu 84 ayla fit edilir. Tüm seriyle fit edilseydi 622 tam 1'e, eğitimin tepesi 364 ise ≈ 0.50'ye düşer ve model serinin ileride büyüyeceğini ölçekten sezerdi (11.1.4, 15.4).
+Ölçeklemenin nedeni ve `MinMaxScaler` formülü 10.1.4'te anlatıldı. Bu bölümün ayrımında eğitim dönemi 1949–1955'tir (ilk 84 ay): en küçük değer 104, en büyük 364, aralık 260. Ocak 1949 (112) ≈ 0.03'e, test dönemindeki Temmuz 1960 (622) ise $(622 - 104) / 260 \approx 1.99$ değerine gider. Ölçekleyici yalnızca bu 84 ayla fit edilir. Tüm seriyle fit edilseydi 622 tam 1'e, eğitimin tepesi 364 ise ≈ 0.50'ye düşer ve model serinin ileride büyüyeceğini ölçekten sezerdi (10.1.4, 14.4).
 
 ```python
 import numpy as np
@@ -81,18 +81,18 @@ Kodu satır satır okuyalım:
 3. `load_airpassengers(as_series=True)` 144 aylık yolcu sayısını bir pandas serisi olarak getirir. `pd.date_range(start='1949-01-01', periods=144, freq='MS')` ise grafiklerin yatay ekseni için 144 tarih üretir (`'MS'`: her ayın ilk günü, *month start*).
 4. `data.values.astype('float32').reshape(-1, 1)` üç iş yapar: değerleri NumPy dizisine çevirir, sinir ağlarının kullandığı 32 bitlik ondalık sayı türüne dönüştürür ve diziyi tek sütunlu bir tabloya çevirir. Örneğin `[112, 118, 132]` listesi `reshape(-1, 1)` ile `[[112], [118], [132]]` hâline gelir; şekli `(3, 1)`, yani 3 satır ve 1 sütundur. `-1` "satır sayısını sen hesapla" demektir. `MinMaxScaler` girdiyi bu tablo biçiminde ister.
 5. `train_size = 144 - 60 = 84`. `dataset[:train_size]` köşeli parantez içindeki **dilimleme** ile ilk 84 satırı (Python'da 0'dan 83'e kadar olan sıra numaraları) seçer.
-6. `scaler.fit(...)` yalnızca eğitim dönemine bakarak en küçük (104) ve en büyük (364) değeri **öğrenir**; `scaler.transform(dataset)` formülü serinin tamamına **uygular** (fit ile transform ayrımı: 11.1.4'teki not).
+6. `scaler.fit(...)` yalnızca eğitim dönemine bakarak en küçük (104) ve en büyük (364) değeri **öğrenir**; `scaler.transform(dataset)` formülü serinin tamamına **uygular** (fit ile transform ayrımı: 10.1.4'teki not).
 7. Son üç `print` satırı birer f-string'dir: `f"...{değişken:.2f}..."` küme parantezindeki değeri metnin içine, virgülden sonra 2 basamakla yazar.
 
-**Çıktının yorumu:** Eğitim döneminin ölçeklenmiş değerleri tam olarak 0–1 aralığındadır; test döneminin üst değeri ise yukarıda hesapladığımız 1.99'dur. 11.1.4'te gördüğümüz gibi bu bir hata değildir: Model, eğitimde hiç görmediği büyüklükte değerleri tahmin etmek zorundadır.
+**Çıktının yorumu:** Eğitim döneminin ölçeklenmiş değerleri tam olarak 0–1 aralığındadır; test döneminin üst değeri ise yukarıda hesapladığımız 1.99'dur. 10.1.4'te gördüğümüz gibi bu bir hata değildir: Model, eğitimde hiç görmediği büyüklükte değerleri tahmin etmek zorundadır.
 
-> **Not —** Güçlü trend içeren serilerde sinir ağları eğitim aralığının dışına **ekstrapolasyon** (bilinen aralığın dışına taşma) yapmakta zorlanır ve tahminler sistematik olarak düşük kalabilir. Bunu hafifletmek için seriye önce log dönüşümü ve/veya fark alma (Bölüm 2.4 ve 7.6.3) uygulanıp model farklar üzerinde eğitilebilir; aynı fikrin XGBoost'taki uygulaması Bölüm 12.4.2'dedir. Bu bölümde kodu sade tutmak için ham seriyle çalışıyoruz.
+> **Not —** Güçlü trend içeren serilerde sinir ağları eğitim aralığının dışına **ekstrapolasyon** (bilinen aralığın dışına taşma) yapmakta zorlanır ve tahminler sistematik olarak düşük kalabilir. Bunu hafifletmek için seriye önce log dönüşümü ve/veya fark alma (Bölüm 2.4 ve 7.6.3) uygulanıp model farklar üzerinde eğitilebilir; aynı fikrin XGBoost'taki uygulaması Bölüm 11.4.2'dedir. Bu bölümde kodu sade tutmak için ham seriyle çalışıyoruz.
 
-#### 14.1.2. Kayan Pencere: Seriden Girdi-Hedef Çiftlerine
+#### 13.1.2. Kayan Pencere: Seriden Girdi-Hedef Çiftlerine
 
-Bölüm 11.1.1'deki kayan pencereyi (Şekil 11.1) burada `look_back` adıyla kullanıyoruz; `look_back`, 11.1.1'deki pencere boyu $p$'dir: Son `look_back` gözlem girdi, hemen sonraki gözlem hedef olur ve $n$ gözlemli seriden `n - look_back` örnek elde edilir.
+Bölüm 10.1.1'deki kayan pencereyi (Şekil 10.1) burada `look_back` adıyla kullanıyoruz; `look_back`, 10.1.1'deki pencere boyu $p$'dir: Son `look_back` gözlem girdi, hemen sonraki gözlem hedef olur ve $n$ gözlemli seriden `n - look_back` örnek elde edilir.
 
-11.1.1'de önerildiği gibi aylık mevsimsel seride `look_back = 12` seçiyoruz: Model her tahminde tam bir yıllık döngüyü görür. Pencere çok büyürse örnek sayısı azalır ve aşırı öğrenme (modelin genel deseni değil eğitim verisinin ayrıntılarını ezberlemesi) riski artar. AirPassengers'ta $144 - 12 = 132$ örnek elde ederiz.
+10.1.1'de önerildiği gibi aylık mevsimsel seride `look_back = 12` seçiyoruz: Model her tahminde tam bir yıllık döngüyü görür. Pencere çok büyürse örnek sayısı azalır ve aşırı öğrenme (modelin genel deseni değil eğitim verisinin ayrıntılarını ezberlemesi) riski artar. AirPassengers'ta $144 - 12 = 132$ örnek elde ederiz.
 
 ```python
 def create_dataset(series, look_back=1):
@@ -135,24 +135,24 @@ test_dates = dates[train_size:]
 trainX: (72, 12, 1)  testX: (60, 12, 1)
 ```
 
-`create_dataset`, 11.1.2'deki `kayan_pencere` fonksiyonunun aynısıdır (satır satır açıklaması orada). `look_back=1` varsayılan değerdir, yani çağırırken başka değer verilmezse 1 kullanılır; üç tırnak arasındaki metin (*docstring*) fonksiyonun ne aldığını ve ne döndürdüğünü anlatır. Tek fark, girdinin `(n, 1)` biçiminde tek sütunlu bir tablo olmasıdır: Bu yüzden dilimlerde `, 0` ile 0. sütun seçilir (`series[i:(i + look_back), 0]` girdi penceresi, `series[i + look_back, 0]` hedef). 144 gözlem ve `look_back = 12` için döngü 132 tur atar; `X`'in şekli `(132, 12)`, `y`'ninki `(132,)` olur.
+`create_dataset`, 10.1.2'deki `kayan_pencere` fonksiyonunun aynısıdır (satır satır açıklaması orada). `look_back=1` varsayılan değerdir, yani çağırırken başka değer verilmezse 1 kullanılır; üç tırnak arasındaki metin (*docstring*) fonksiyonun ne aldığını ve ne döndürdüğünü anlatır. Tek fark, girdinin `(n, 1)` biçiminde tek sütunlu bir tablo olmasıdır: Bu yüzden dilimlerde `, 0` ile 0. sütun seçilir (`series[i:(i + look_back), 0]` girdi penceresi, `series[i + look_back, 0]` hedef). 144 gözlem ve `look_back = 12` için döngü 132 tur atar; `X`'in şekli `(132, 12)`, `y`'ninki `(132,)` olur.
 
 Ardından örnekler eğitim ve test olarak ayrılır. `i`. örneğin hedefi serinin `i + 12` numaralı gözlemidir. Eğitim dönemi 0–83 numaralı gözlemlerdir; hedefi bu aralıkta kalan örnekler `i + 12 ≤ 83`, yani `i ≤ 71` olanlardır. Bu da $0$'dan $71$'e kadar $72$ örnek eder: `split = 84 - 12 = 72`. Kalan $132 - 72 = 60$ örneğin hedefleri tam olarak test dönemindeki 60 aydır. `X_all[:split]` ilk 72 satırı, `X_all[split:]` 72. satırdan sonuna kadar olanları seçer.
 
-`trainX.reshape(trainX.shape[0], look_back, 1)` satırı tabloyu Keras'ın istediği üç boyutlu şekle getirir (14.1.3). `trainX.shape[0]` şeklin ilk sayısıdır, yani 72. Son iki satırda test hedefleri `inverse_transform` ile (ters dönüşüm, 11.1.4) orijinal ölçeğe geri çevrilir. `.ravel()` `(60, 1)` şeklindeki tek sütunlu tabloyu düz bir 60 sayılık diziye çevirir. `dates[train_size:]` ise 84. sıradan başlayan 60 tarihi, yani Ocak 1956–Aralık 1960'ı verir.
+`trainX.reshape(trainX.shape[0], look_back, 1)` satırı tabloyu Keras'ın istediği üç boyutlu şekle getirir (13.1.3). `trainX.shape[0]` şeklin ilk sayısıdır, yani 72. Son iki satırda test hedefleri `inverse_transform` ile (ters dönüşüm, 10.1.4) orijinal ölçeğe geri çevrilir. `.ravel()` `(60, 1)` şeklindeki tek sütunlu tabloyu düz bir 60 sayılık diziye çevirir. `dates[train_size:]` ise 84. sıradan başlayan 60 tarihi, yani Ocak 1956–Aralık 1960'ı verir.
 
-**Açıklama:** İlk test örneğinin girdisi, eğitim döneminin son 12 ayıdır (1955). Bu bir sızıntı değildir; çünkü 1956 Ocak'ı tahmin ederken 1955'in değerlerini bilmek gerçekçidir. Her test tahmininde model, bir önceki ayların **gerçek** değerlerini görür. Buna **tek adımlı (one-step-ahead) tahmin** denir (Bölüm 11.1.3). 14.5'teki karşılaştırmada bu ayrıntı önemli olacak.
+**Açıklama:** İlk test örneğinin girdisi, eğitim döneminin son 12 ayıdır (1955). Bu bir sızıntı değildir; çünkü 1956 Ocak'ı tahmin ederken 1955'in değerlerini bilmek gerçekçidir. Her test tahmininde model, bir önceki ayların **gerçek** değerlerini görür. Buna **tek adımlı (one-step-ahead) tahmin** denir (Bölüm 10.1.3). 13.5'teki karşılaştırmada bu ayrıntı önemli olacak.
 
 Eski sürümlerde sık görülen `range(len(dataset) - look_back - 1)` döngüsü gereksiz yere son gözlemi kaybettiriyordu. Yukarıdaki fonksiyon tüm gözlemleri kullanır.
 
-> **Uygulama 14.1.2 · Pencere boyunu değiştirip şekli tahmin edin** (Python, ~4 dk)
+> **Uygulama 13.1.2 · Pencere boyunu değiştirip şekli tahmin edin** (Python, ~4 dk)
 >
 > `create_dataset` fonksiyonunu 8 gözlemlik küçük bir seride deneyin.
 >
 > ```python
 > import numpy as np
 >
-> def create_dataset(series, look_back=1):        # 14.1.2'deki fonksiyonun aynısı
+> def create_dataset(series, look_back=1):        # 13.1.2'deki fonksiyonun aynısı
 >     X, y = [], []
 >     for i in range(len(series) - look_back):
 >         X.append(series[i:(i + look_back), 0])
@@ -178,7 +178,7 @@ Eski sürümlerde sık görülen `range(len(dataset) - look_back - 1)` döngüs�
 >
 > Kural tutuyor: $8 - 3 = 5$ örnek, her biri 3 değerlik bir pencere. Her satırın hedefi, pencerenin hemen sağındaki sayıdır.
 >
-> **Şimdi siz:** (1) `look_back=5` yapmadan önce `X.shape`'i ve `y`'yi tahmin edin. (2) 14.1'deki kodu çalıştırdıysanız aynı oturumda `create_dataset(dataset_scaled, 24)` ile AirPassengers'ta `look_back = 24` deneyin: kaç örnek çıkar, `split = train_size - 24` kaç olur, eğitim ve test tensörlerinin şekli ne olur?
+> **Şimdi siz:** (1) `look_back=5` yapmadan önce `X.shape`'i ve `y`'yi tahmin edin. (2) 13.1'deki kodu çalıştırdıysanız aynı oturumda `create_dataset(dataset_scaled, 24)` ile AirPassengers'ta `look_back = 24` deneyin: kaç örnek çıkar, `split = train_size - 24` kaç olur, eğitim ve test tensörlerinin şekli ne olur?
 >
 > <details><summary>Cevap</summary>
 >
@@ -186,7 +186,7 @@ Eski sürümlerde sık görülen `range(len(dataset) - look_back - 1)` döngüs�
 >
 > </details>
 
-#### 14.1.3. Girdi Tensörünün Şekli
+#### 13.1.3. Girdi Tensörünün Şekli
 
 **Tensör**, sayıların belirli bir düzende yerleştirildiği çok boyutlu bir kaptır. Tek bir sayı sıfır boyutlu, bir liste tek boyutlu, satır ve sütunlardan oluşan bir tablo iki boyutlu bir tensördür. Üç boyutlu tensörü, üst üste konmuş tablolardan oluşan bir yığın ya da "listelerin listelerinin listesi" gibi düşünebilirsiniz. Bir tensörün **şekli (shape)**, her boyutta kaç eleman olduğunu söyleyen sayılardır: `(72, 12, 1)` "72 tane, her biri 12 satır ve 1 sütundan oluşan tablo" demektir.
 
@@ -206,11 +206,11 @@ reshape öncesi, şekil (2, 3):        reshape(2, 3, 1) sonrası, şekil (2, 3, 
 
 Sayılar ve sıraları değişmez; değişen yalnızca kabın düzenidir. Sağdaki yapıda her sayı kendi küçük listesine (`[10]`) girmiştir: Bu iç liste o zaman adımındaki **özellikler** listesidir ve tek değişkenli seride tek elemanlıdır. Bir eleman üç sıra numarasıyla bulunur: `X[1, 2, 0]` "2. örneğin 3. zaman adımındaki 1. özelliği" demektir ve değeri 40'tır (Python saymaya 0'dan başladığı için 1 ikinci, 2 üçüncü elemanı gösterir). Her ay için yolcu sayısıyla birlikte yakıt fiyatı da olsaydı iç listeler iki elemanlı olurdu, örneğin `[10, 3.2]`, ve şekil `(2, 3, 2)` olurdu.
 
-![Girdi tensörünün şekli](../images/ch14_tensor_sekli.svg)
+![Girdi tensörünün şekli](../images/ch13_tensor_sekli.svg)
 
-*Şekil 14.1 — Kayan pencereyle oluşturulan 2B tablo (72 × 12), `reshape` ile [örnek × zaman adımı × özellik] biçiminde 3B tensöre dönüşür. Modelin girişine yazılan `Input(shape=(12, 1))` yalnızca son iki boyutu içerir; örnek sayısı yazılmaz.*
+*Şekil 13.1 — Kayan pencereyle oluşturulan 2B tablo (72 × 12), `reshape` ile [örnek × zaman adımı × özellik] biçiminde 3B tensöre dönüşür. Modelin girişine yazılan `Input(shape=(12, 1))` yalnızca son iki boyutu içerir; örnek sayısı yazılmaz.*
 
-> **Uygulama 14.1.3 · Tensörü `reshape` ile kurup içinde gezinin** (Python, ~3 dk)
+> **Uygulama 13.1.3 · Tensörü `reshape` ile kurup içinde gezinin** (Python, ~3 dk)
 >
 > Metindeki iki pencereyi üç boyutlu tensöre çevirin, sonra ikinci bir özellik (yakıt fiyatı) ekleyin.
 >
@@ -250,27 +250,27 @@ Sayılar ve sıraları değişmez; değişen yalnızca kabın düzenidir. Sağda
 >
 > </details>
 
-### 14.2. LSTM ile Tahmin
+### 13.2. LSTM ile Tahmin
 
-LSTM'in iç yapısını Bölüm 11.2.3'te kavramsal olarak gördük: Hücre, uzun süreli bilgiyi taşıyan bir **hücre durumu** $C_t$ (defter) ve her adımda dışarıya verilen bir **gizli durum** $h_t$ tutar; 0 ile 1 arasında değer alan üç **kapı** (vana) bu iki durum arasındaki bilgi akışını denetler.
+LSTM'in iç yapısını Bölüm 10.2.3'te kavramsal olarak gördük: Hücre, uzun süreli bilgiyi taşıyan bir **hücre durumu** $C_t$ (defter) ve her adımda dışarıya verilen bir **gizli durum** $h_t$ tutar; 0 ile 1 arasında değer alan üç **kapı** (vana) bu iki durum arasındaki bilgi akışını denetler.
 
-LSTM hücresinin denklemleri ve sayısal örneği 11.2.3'tedir. Orada her kapı birleşik yazımla, örneğin $f_t = \sigma(W_f [h_{t-1}, x_t] + b_f)$ biçiminde verildi ve bu yazımın $W_{f,h} h_{t-1} + W_{f,x} x_t$ ile aynı olduğu gösterildi. Keras ağırlıkları bu ayrık biçimde, girdi ve gizli durum için iki ayrı tablo olarak saklar. Bu bölümde yaygın kaynaklardaki kısa gösterimi kullanıyoruz:
+LSTM hücresinin denklemleri ve sayısal örneği 10.2.3'tedir. Orada her kapı birleşik yazımla, örneğin $f_t = \sigma(W_f [h_{t-1}, x_t] + b_f)$ biçiminde verildi ve bu yazımın $W_{f,h} h_{t-1} + W_{f,x} x_t$ ile aynı olduğu gösterildi. Keras ağırlıkları bu ayrık biçimde, girdi ve gizli durum için iki ayrı tablo olarak saklar. Bu bölümde yaygın kaynaklardaki kısa gösterimi kullanıyoruz:
 
-| 11.2.3'teki yazım | Bu bölümdeki yazım | Neyi çarpar? |
+| 10.2.3'teki yazım | Bu bölümdeki yazım | Neyi çarpar? |
 | --- | --- | --- |
 | $`W_{f,x}`$ | $`W_f`$ | bugünkü girdi $`x_t`$ |
 | $`W_{f,h}`$ | $`U_f`$ | önceki gizli durum $`h_{t-1}`$ |
 
-Böylece unutma kapısı $f_t = \sigma(W_f x_t + U_f h_{t-1} + b_f)$ biçiminde yazılır. Bu yazım, aşağıdaki parametre sayımını (dört ağırlık seti, her birinde $W$, $U$ ve $b$) ve 14.3'teki GRU denklemlerini okumayı kolaylaştırır. 50 birimli bir katmanda her harf 50 sayılık bir listeyi, $W$ ve $U$ de ağırlık tablolarını temsil eder.
+Böylece unutma kapısı $f_t = \sigma(W_f x_t + U_f h_{t-1} + b_f)$ biçiminde yazılır. Bu yazım, aşağıdaki parametre sayımını (dört ağırlık seti, her birinde $W$, $U$ ve $b$) ve 13.3'teki GRU denklemlerini okumayı kolaylaştırır. 50 birimli bir katmanda her harf 50 sayılık bir listeyi, $W$ ve $U$ de ağırlık tablolarını temsil eder.
 
-**Dikkat:** 11.2.2'deki basit RNN'de $W_h$ önceki gizli durumu çarpan tabloydu. Bu bölümde ise $W$ her zaman girdiyi, $U$ önceki gizli durumu çarpar; 14.3'teki $W_h$ ve $U_h$'nin alt indisindeki $h$, bu tabloların aday durum $\tilde{h}_t$'ye ait olduğunu gösterir.
+**Dikkat:** 10.2.2'deki basit RNN'de $W_h$ önceki gizli durumu çarpan tabloydu. Bu bölümde ise $W$ her zaman girdiyi, $U$ önceki gizli durumu çarpar; 13.3'teki $W_h$ ve $U_h$'nin alt indisindeki $h$, bu tabloların aday durum $\tilde{h}_t$'ye ait olduğunu gösterir.
 
-Diğer kapılar ($i_t$, $o_t$) ve aday bilgi $\tilde{C}_t$ aynı kalıpla, kendi $W$, $U$ ve $b$'leriyle yazılır; açıklamalı gösterimi ve okunuşu 11.2.3'tedir. Aşağıdaki "dört ağırlık seti" bu dört satırın ağırlıklarıdır.
+Diğer kapılar ($i_t$, $o_t$) ve aday bilgi $\tilde{C}_t$ aynı kalıpla, kendi $W$, $U$ ve $b$'leriyle yazılır; açıklamalı gösterimi ve okunuşu 10.2.3'tedir. Aşağıdaki "dört ağırlık seti" bu dört satırın ağırlıklarıdır.
 
 Modelimiz tek bir LSTM katmanı (50 birim) ve tek nöronlu bir çıktı katmanından (`Dense(1)`) oluşuyor. Keras'ta bir model dört adımda hazırlanır: (1) katmanlar sırayla dizilir, (2) `compile` ile hatanın nasıl ölçüleceği ve ağırlıkların nasıl düzeltileceği seçilir, (3) `fit` ile model eğitilir, (4) `predict` ile tahmin üretilir.
 
 ```python
-# 14.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
+# 13.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
 # testY_inv ve look_back değişkenlerini kullanır.
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Input, LSTM, Dense
@@ -316,9 +316,9 @@ Kodun önemli satırları şunlardır:
 
 1. **`Sequential()`** boş bir model açar; `add(...)` ile eklenen katmanlar verinin içinden sırayla geçeceği bir hat oluşturur: girdi → LSTM → Dense → tahmin.
 2. **`Input(shape=(look_back, 1))`** modele her örneğin şeklini bildirir: 12 zaman adımı, her adımda 1 özellik. Örnek sayısı (72) yazılmaz, çünkü model aynı şekildeki istediği sayıda örneği işleyebilir. (Eski Keras sürümlerinde bu bilgi `LSTM(50, input_shape=(12, 1))` biçiminde katmanın içine yazılırdı. Keras 3 bu yazımda uyarı verir ve ayrı bir `Input` satırını önerir.)
-3. **`LSTM(50)`** 50 birimli bir LSTM katmanıdır. Katman, penceredeki 12 değeri Ocak'tan Aralık'a sırayla okur ve her adımda 11.2.3'teki denklemleri işletir. Okuma bitince son adımın gizli durumunu, yani 50 sayılık bir özeti verir. 50, bu özetin ne kadar "geniş" olduğunu belirleyen bir tasarım seçimidir; daha büyük sayı daha fazla öğrenme kapasitesi, ama aynı zamanda daha fazla ezberleme riski demektir.
+3. **`LSTM(50)`** 50 birimli bir LSTM katmanıdır. Katman, penceredeki 12 değeri Ocak'tan Aralık'a sırayla okur ve her adımda 10.2.3'teki denklemleri işletir. Okuma bitince son adımın gizli durumunu, yani 50 sayılık bir özeti verir. 50, bu özetin ne kadar "geniş" olduğunu belirleyen bir tasarım seçimidir; daha büyük sayı daha fazla öğrenme kapasitesi, ama aynı zamanda daha fazla ezberleme riski demektir.
 4. **`Dense(1)`** 50 sayılık özeti tek bir sayıya, bir sonraki ayın ölçeklenmiş tahminine çevirir. Aktivasyon verilmediği için çıktı herhangi bir değeri alabilir; regresyon problemleri (sayı tahmini) için doğru seçim budur.
-5. **`compile(loss='mean_squared_error', optimizer='adam')`** eğitimin kurallarını belirler. **Kayıp fonksiyonu** olarak ortalama kare hata (MSE) kullanılır: Gerçek değerler 0.2 ve 0.4, tahminler 0.1 ve 0.5 ise hatalar 0.1 ve −0.1, kareleri 0.01 ve 0.01, ortalamaları 0.01 olur. **Optimizasyon algoritması** Adam ise her güncellemede her ağırlığı, kaybı azaltan yöne doğru küçük bir adım kaydırır (gradyan inişi, 11.2.1). Adımın büyüklüğünü **öğrenme oranı** (Adam'da varsayılan 0.001) belirler. Adam, her ağırlık için adımı geçmiş güncellemelere bakarak kendisi ayarladığı için çoğu problemde iyi bir varsayılan seçimdir.
+5. **`compile(loss='mean_squared_error', optimizer='adam')`** eğitimin kurallarını belirler. **Kayıp fonksiyonu** olarak ortalama kare hata (MSE) kullanılır: Gerçek değerler 0.2 ve 0.4, tahminler 0.1 ve 0.5 ise hatalar 0.1 ve −0.1, kareleri 0.01 ve 0.01, ortalamaları 0.01 olur. **Optimizasyon algoritması** Adam ise her güncellemede her ağırlığı, kaybı azaltan yöne doğru küçük bir adım kaydırır (gradyan inişi, 10.2.1). Adımın büyüklüğünü **öğrenme oranı** (Adam'da varsayılan 0.001) belirler. Adam, her ağırlık için adımı geçmiş güncellemelere bakarak kendisi ayarladığı için çoğu problemde iyi bir varsayılan seçimdir.
 6. **`summary()`** katmanları, çıktı şekillerini ve öğrenilecek **parametre** (ağırlık ve yanlılık) sayısını tablo olarak yazdırır.
 7. **`fit(trainX, trainY, epochs=100, batch_size=1, verbose=2)`** eğitimi başlatır. **Batch** (yığın), ağırlıklar bir kez güncellenmeden önce birlikte işlenen örnek sayısıdır. **Epoch** ise eğitim verisinin tamamının modelden bir kez geçmesidir. `batch_size=1` ile 72 örneğin her birinden sonra güncelleme yapılır: bir epoch'ta 72 güncelleme, 100 epoch'ta $72 \cdot 100 = 7200$ güncelleme. `batch_size=16` seçilseydi bir epoch $72 / 16 = 4.5$, yani 5 yığın (dört tane 16'lık, bir tane 8'lik) ve 5 güncelleme olurdu. Küçük yığın daha çok ve daha "gürültülü" adım, büyük yığın daha az ve daha düzgün adım demektir. `verbose=2` her epoch için kaybı tek satırda yazdırır; bu satırlarda kaybın giderek küçüldüğünü görmeniz beklenir.
 
@@ -333,8 +333,8 @@ Kodun önemli satırları şunlardır:
 **Çıktının yorumu:**
 
 - `model_lstm.summary()` LSTM katmanı için 10400 parametre gösterir. Dört ağırlık seti ($f, i, o, \tilde{C}$) vardır. Her set, her birim için 1 girdi ağırlığı, önceki gizli durumdaki 50 değer için 50 ağırlık ve 1 yanlılık, yani 52 sayı içerir: $50 \cdot (1 + 50) + 50 = 2550 + 50 = 2600$. Dört set için $4 \cdot 2600 = 10\,400$ olur. Buna `Dense` katmanının $50 + 1 = 51$ parametresi eklenir; toplam 10451.
-- Eğitim tahminleri gerçek seriyi yakından izliyorsa ama test tahminleri özellikle 1959–1960 tepelerinde gerçek değerlerin altında kalıyorsa bu, 14.1.1'deki ekstrapolasyon sorununun işaretidir.
-- `rmse_lstm` yolcu sayısıyla aynı birimdedir (bin yolcu). Bizim çalıştırmamızda 46.19 çıktı. Sizin değeriniz 14.1.1'de (2. madde) belirttiğimiz nedenlerle farklı olabilir. Farkın ne kadar büyük olabileceğini 14.3'te göreceğiz. 14.5'te diğer modellerle bu değer üzerinden karşılaştıracağız.
+- Eğitim tahminleri gerçek seriyi yakından izliyorsa ama test tahminleri özellikle 1959–1960 tepelerinde gerçek değerlerin altında kalıyorsa bu, 13.1.1'deki ekstrapolasyon sorununun işaretidir.
+- `rmse_lstm` yolcu sayısıyla aynı birimdedir (bin yolcu). Bizim çalıştırmamızda 46.19 çıktı. Sizin değeriniz 13.1.1'de (2. madde) belirttiğimiz nedenlerle farklı olabilir. Farkın ne kadar büyük olabileceğini 13.3'te göreceğiz. 13.5'te diğer modellerle bu değer üzerinden karşılaştıracağız.
 
 ```math
 \text{LSTM parametre sayısı} = \underbrace{4}_{\substack{\text{ağırlık seti}\\(f,\ i,\ o,\ \tilde{C})}} \cdot \big[\underbrace{m \cdot (m + d)}_{\substack{W\text{ ve }U\\\text{ağırlıkları}}} + \underbrace{m}_{\text{yanlılıklar}}\big]
@@ -342,7 +342,7 @@ Kodun önemli satırları şunlardır:
 
 **Ne anlatıyor?** LSTM'deki dört ağırlık setinin her biri, girdi ve önceki gizli durum için ağırlıklar ile birim başına bir yanlılık içerir; toplam parametre sayısı bir setin dört katıdır. Burada $m$ birim sayısı (bizde 50), $d$ her zaman adımındaki özellik sayısıdır (bizde 1); gizli durum $h_t$ ve girdi $x_t$ ile karışmasın diye bu sayılar için ayrı harfler kullanıyoruz. $m \cdot (m + d) = m \cdot d + m \cdot m$ eşitliğinde ilk terim girdiyi çarpan $W$ tablosunun, ikincisi önceki gizli durumu çarpan $U$ tablosunun eleman sayısıdır.
 
-> **Uygulama 14.2 · Parametre sayısını formülle doğrulayın** (Python, ~4 dk)
+> **Uygulama 13.2 · Parametre sayısını formülle doğrulayın** (Python, ~4 dk)
 >
 > Küçük bir LSTM kurun (eğitmeden) ve `summary()`'deki parametre sayısını formülle karşılaştırın. $m$ birim ve $d$ özellik için LSTM katmanı $4 \cdot [m \cdot (m + d) + m]$ parametre taşır (kodda $m$ yerine `h`, $d$ yerine `x` değişkeni kullanılır).
 >
@@ -358,24 +358,24 @@ Kodun önemli satırları şunlardır:
 >
 > **Ne göreceksiniz:** Tabloda `lstm (LSTM)` satırında `320`, `dense (Dense)` satırında `9`, altta `Total params: 329` ve en sonda `Formül: 320`. Hesap: $4 \cdot [8 \cdot 9 + 8] = 4 \cdot 80 = 320$; `Dense(1)` için $8 + 1 = 9$. (Katman adlarının sonunda `_1`, `_2` gibi ekler görebilirsiniz; aynı oturumda birden çok model kurduğunuzda Keras adları numaralandırır.)
 >
-> **Şimdi siz:** Çalıştırmadan önce tahmin edin: (1) `x = 3` (üç değişkenli seri) olursa LSTM katmanı kaç parametre taşır? (2) `x = 1`'e dönüp `Input(shape=(24, x))` ile pencereyi 24 aya çıkarırsanız toplam değişir mi? (3) `LSTM(h)` yerine `GRU(h)` yazarsanız (14.3'teki formül: $3 \cdot [m \cdot (m + d) + 2m]$) kaç olur? (4) `print([w.shape for w in model.layers[0].get_weights()])` satırı katmanın ağırlık tablolarının şekillerini yazdırır (`model.layers[0]` modelin ilk katmanı, yani LSTM'dir; `Input` katman listesinde yer almaz). `x = 1` iken LSTM ve GRU için hangi şekilleri beklersiniz?
+> **Şimdi siz:** Çalıştırmadan önce tahmin edin: (1) `x = 3` (üç değişkenli seri) olursa LSTM katmanı kaç parametre taşır? (2) `x = 1`'e dönüp `Input(shape=(24, x))` ile pencereyi 24 aya çıkarırsanız toplam değişir mi? (3) `LSTM(h)` yerine `GRU(h)` yazarsanız (13.3'teki formül: $3 \cdot [m \cdot (m + d) + 2m]$) kaç olur? (4) `print([w.shape for w in model.layers[0].get_weights()])` satırı katmanın ağırlık tablolarının şekillerini yazdırır (`model.layers[0]` modelin ilk katmanı, yani LSTM'dir; `Input` katman listesinde yer almaz). `x = 1` iken LSTM ve GRU için hangi şekilleri beklersiniz?
 >
 > <details><summary>Cevap</summary>
 >
-> (1) $4 \cdot [8 \cdot 11 + 8] = 384$; Keras da 384 gösterir (toplam 393). (2) Değişmez, toplam yine 329: aynı ağırlıklar her zaman adımında tekrar kullanılır, pencere uzunluğu parametre sayısını etkilemez. (3) $3 \cdot [8 \cdot 9 + 16] = 264$; Keras'ta GRU katmanı 264 parametre gösterir (aynı boyutlu LSTM'den 56 az). (4) Keras ağırlık setlerini yan yana, tek bir tabloda saklar. LSTM için `[(1, 32), (8, 32), (32,)]` beklenir: girdi ağırlıkları $W$ (1 özellik × $4 \cdot 8 = 32$ sütun), gizli durum ağırlıkları $U$ (8 × 32) ve 32 yanlılık; $32 + 256 + 32 = 320$. GRU için `[(1, 24), (8, 24), (2, 24)]` beklenir: üç set ($3 \cdot 8 = 24$ sütun) ve **iki satırlık** bir yanlılık tablosu. İkinci satır, 14.3'teki notta anlatılan ek yanlılıklardır; $24 + 192 + 48 = 264$.
+> (1) $4 \cdot [8 \cdot 11 + 8] = 384$; Keras da 384 gösterir (toplam 393). (2) Değişmez, toplam yine 329: aynı ağırlıklar her zaman adımında tekrar kullanılır, pencere uzunluğu parametre sayısını etkilemez. (3) $3 \cdot [8 \cdot 9 + 16] = 264$; Keras'ta GRU katmanı 264 parametre gösterir (aynı boyutlu LSTM'den 56 az). (4) Keras ağırlık setlerini yan yana, tek bir tabloda saklar. LSTM için `[(1, 32), (8, 32), (32,)]` beklenir: girdi ağırlıkları $W$ (1 özellik × $4 \cdot 8 = 32$ sütun), gizli durum ağırlıkları $U$ (8 × 32) ve 32 yanlılık; $32 + 256 + 32 = 320$. GRU için `[(1, 24), (8, 24), (2, 24)]` beklenir: üç set ($3 \cdot 8 = 24$ sütun) ve **iki satırlık** bir yanlılık tablosu. İkinci satır, 13.3'teki notta anlatılan ek yanlılıklardır; $24 + 192 + 48 = 264$.
 >
 > </details>
 
-### 14.3. GRU: Zaman Bağımlılıklarını Daha Sade Bir Yapıyla Öğrenmek
+### 13.3. GRU: Zaman Bağımlılıklarını Daha Sade Bir Yapıyla Öğrenmek
 
 LSTM güçlüdür ama biraz ağırdır: iki ayrı durum vektörü, üç kapı ve dört ağırlık seti taşır. **GRU (Gated Recurrent Unit)** aynı fikri daha sade bir yapıyla uygular. Ayrı bir hücre durumu yoktur; hafıza doğrudan gizli durum $h_t$ üzerinde tutulur ve iki kapı yeterlidir:
 
 - **Güncelleme kapısı (update gate)** $z_t$: Ne kadar yeni bilgi alınacağını ve eski bilginin ne kadarının korunacağını tek bir düğmeyle ayarlar. LSTM'deki unutma ve giriş kapılarının birleşmiş hâli gibidir.
 - **Sıfırlama kapısı (reset gate)** $r_t$: Aday bilgi hesaplanırken geçmiş bilginin ne ölçüde devre dışı bırakılacağını belirler.
 
-![LSTM ve GRU hücre karşılaştırması](../images/ch14_lstm_gru.svg)
+![LSTM ve GRU hücre karşılaştırması](../images/ch13_lstm_gru.svg)
 
-*Şekil 14.2 — LSTM hücresinde turuncu hücre durumu bandı $`C_t`$ ve üç kapı (f, i, o) vardır. GRU'da tek bir durum $`h_t`$ vardır; güncelleme kapısı z eski durumla aday durumu $`(1-z)`$ ve $`z`$ oranlarında karıştırır, sıfırlama kapısı r ise adayın hesaplanmasında geçmişin etkisini ayarlar.*
+*Şekil 13.2 — LSTM hücresinde turuncu hücre durumu bandı $`C_t`$ ve üç kapı (f, i, o) vardır. GRU'da tek bir durum $`h_t`$ vardır; güncelleme kapısı z eski durumla aday durumu $`(1-z)`$ ve $`z`$ oranlarında karıştırır, sıfırlama kapısı r ise adayın hesaplanmasında geçmişin etkisini ayarlar.*
 
 GRU'nun bir zaman adımındaki hesaplaması:
 
@@ -390,11 +390,11 @@ h_t &= \underbrace{\left(1 - z_t\right) \odot h_{t-1}}_{\substack{\text{eski dur
 
 **Ne anlatıyor?** Güncelleme ve sıfırlama kapıları, bugünkü girdi ile önceki gizli durumdan aynı kalıpla, kendi ağırlıklarıyla hesaplanır. Aday durum, sıfırlama kapısından geçen geçmiş ile bugünkü girdiden üretilir; yeni durum ise eski durum ile aday durumun güncelleme kapısının belirlediği oranlarda karıştırılmasıdır.
 
-> **Simge notu:** $`z_t`$ *(z t)*: güncelleme kapısının çıktısı (0–1 arası) · $`r_t`$ *(r t)*: sıfırlama kapısının çıktısı (0–1 arası) · $`\tilde{h}_t`$ *(h tilda t)*: aday gizli durum, yani bu ayın girdisinden ve sıfırlama kapısından geçen geçmişten hesaplanan "yeni durum önerisi" · $`1 - z_t`$: kapının "kapalı" kalan payı; $`z_t = 0.3`$ ise $`1 - z_t = 0.7`$ · Diğer harfler ($`\sigma`$, $`\tanh`$, $`W`$, $`U`$, $`b`$, $`\odot`$) 11.2.3 ve 14.2'dekiyle aynı anlamdadır.
+> **Simge notu:** $`z_t`$ *(z t)*: güncelleme kapısının çıktısı (0–1 arası) · $`r_t`$ *(r t)*: sıfırlama kapısının çıktısı (0–1 arası) · $`\tilde{h}_t`$ *(h tilda t)*: aday gizli durum, yani bu ayın girdisinden ve sıfırlama kapısından geçen geçmişten hesaplanan "yeni durum önerisi" · $`1 - z_t`$: kapının "kapalı" kalan payı; $`z_t = 0.3`$ ise $`1 - z_t = 0.7`$ · Diğer harfler ($`\sigma`$, $`\tanh`$, $`W`$, $`U`$, $`b`$, $`\odot`$) 10.2.3 ve 13.2'dekiyle aynı anlamdadır.
 
 **Açıklama:** Son denklem bir **ağırlıklı ortalamadır**: Eski durumdan $1 - z_t$ kadar, yeni adaydan $z_t$ kadar alınır ve iki pay her zaman 1'e tamamlanır. $z_t$ sıfıra yakınsa model eski durumu olduğu gibi korur, yani "bu ay önemli bir şey olmadı" der. Bire yakınsa durumu büyük ölçüde yeni adayla değiştirir. $r_t$ sıfıra yakınsa aday durum geçmişi neredeyse yok sayar ve yalnızca yeni girdiye bakar. Bu, serideki ani bir kırılmadan sonra "baştan başlamak" için kullanışlıdır.
 
-**Günlük hayattan bir örnek:** LSTM'in unutma ve giriş kapıları iki ayrı musluk gibiyse (11.2.3'teki vana benzetmesi), GRU'nun güncelleme kapısı tek kollu bir mutfak bataryasıdır. Kolu bir yöne çevirdikçe yeni adaydan gelen pay artarken eski durumdan gelen pay aynı oranda azalır; iki payın toplamı hep 1'dir. Sıfırlama kapısı ise yeni karışımı hazırlarken eski suyu hesaba katıp katmayacağınızı belirler. Benzetmenin sınırı: Bu "kol" her birim için ayrıdır ve her adımda girdiye bakılarak yeniden hesaplanır.
+**Günlük hayattan bir örnek:** LSTM'in unutma ve giriş kapıları iki ayrı musluk gibiyse (10.2.3'teki vana benzetmesi), GRU'nun güncelleme kapısı tek kollu bir mutfak bataryasıdır. Kolu bir yöne çevirdikçe yeni adaydan gelen pay artarken eski durumdan gelen pay aynı oranda azalır; iki payın toplamı hep 1'dir. Sıfırlama kapısı ise yeni karışımı hazırlarken eski suyu hesaba katıp katmayacağınızı belirler. Benzetmenin sınırı: Bu "kol" her birim için ayrıdır ve her adımda girdiye bakılarak yeniden hesaplanır.
 
 **Sayısal örnek (tek birim):** Eski durum $h_{t-1} = 0.8$, aday durum $\tilde{h}_ t = 0.2$ olsun.
 
@@ -420,7 +420,7 @@ Böylece GRU, LSTM'e göre:
 Zaman serisi söz konusu olduğunda GRU da tıpkı LSTM gibi belirli sayıda önceki adımı (son 12 ay) girdi olarak alır ve bir sonraki adımı tahmin etmeye çalışır. Aşağıdaki kodda LSTM'le **birebir aynı** veri hazırlığını, aynı `look_back = 12` değerini ve aynı eğitim ayarlarını kullanıyoruz. Böylece iki model arasındaki fark, rastgele başlangıç ağırlıkları dışında, yalnızca hücre yapısından kaynaklanır.
 
 ```python
-# 14.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
+# 13.1'de hazırlanan trainX, trainY, testX, testY, scaler, dates, test_dates,
 # testY_inv ve look_back değişkenlerini kullanır.
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Input, GRU, Dense
@@ -461,9 +461,9 @@ plt.legend()
 plt.show()
 ```
 
-Kod, LSTM kodunun neredeyse aynısıdır; değişen iki şey vardır. Birincisi, `LSTM(50)` yerine `GRU(50)` katmanı kullanılır. İkincisi, model kurulmadan önce `tf.keras.utils.set_random_seed(SEED)` yeniden çağrılır. Böylece GRU'nun ağırlıkları, LSTM eğitimi sırasında üretilen rastgele sayılardan etkilenmeden, aynı tohumdan başlar ve kodu tek başına çalıştırdığınızda da aynı sonucu verir. `compile`, `fit`, `predict` ve `inverse_transform` satırları 14.2'de anlattığımız gibi çalışır.
+Kod, LSTM kodunun neredeyse aynısıdır; değişen iki şey vardır. Birincisi, `LSTM(50)` yerine `GRU(50)` katmanı kullanılır. İkincisi, model kurulmadan önce `tf.keras.utils.set_random_seed(SEED)` yeniden çağrılır. Böylece GRU'nun ağırlıkları, LSTM eğitimi sırasında üretilen rastgele sayılardan etkilenmeden, aynı tohumdan başlar ve kodu tek başına çalıştırdığınızda da aynı sonucu verir. `compile`, `fit`, `predict` ve `inverse_transform` satırları 13.2'de anlattığımız gibi çalışır.
 
-**Çıktının yorumu:** Keras'ın varsayılan GRU uygulaması (`reset_after=True`) her ağırlık seti için iki yanlılık tutar (14.3'teki not). Bu yüzden parametre sayısı $3 \cdot [50 \cdot (1 + 50) + 2 \cdot 50] = 3 \cdot [2550 + 100] = 3 \cdot 2650 = 7950$ olur. LSTM'in 10400 parametresine göre fark $10\,400 - 7950 = 2450$, yani yaklaşık %24'tür ($2450 / 10\,400 \approx 0.236$).
+**Çıktının yorumu:** Keras'ın varsayılan GRU uygulaması (`reset_after=True`) her ağırlık seti için iki yanlılık tutar (13.3'teki not). Bu yüzden parametre sayısı $3 \cdot [50 \cdot (1 + 50) + 2 \cdot 50] = 3 \cdot [2550 + 100] = 3 \cdot 2650 = 7950$ olur. LSTM'in 10400 parametresine göre fark $10\,400 - 7950 = 2450$, yani yaklaşık %24'tür ($2450 / 10\,400 \approx 0.236$).
 
 Bizim bilgisayarımızda `SEED = 42` ile GRU'nun test RMSE'si **183.64** çıktı; LSTM'in 46.19'unun yaklaşık dört katı. Eğitim hatası ise iki modelde de benzer ve küçüktü (yaklaşık 13–15 bin yolcu). Sorun eğitimde değil, test döneminde ortaya çıkıyor. Bunun bir model hatası mı yoksa şanssız bir başlangıç mı olduğunu anlamak için aynı kodu yalnızca tohumu değiştirerek yeniden çalıştırdık:
 
@@ -473,18 +473,18 @@ Bizim bilgisayarımızda `SEED = 42` ile GRU'nun test RMSE'si **183.64** çıkt�
 | 1 | 50.10 | 47.31 |
 | 7 | 93.19 | 52.66 |
 
-![Aynı GRU modelinin iki farklı tohumla test tahminleri](../images/ch14_gru_tohum.svg)
+![Aynı GRU modelinin iki farklı tohumla test tahminleri](../images/ch13_gru_tohum.svg)
 
-*Şekil 14.3 — Aynı GRU mimarisi, aynı veri ve aynı eğitim ayarlarıyla, yalnızca tohum değiştirilerek eğitildi. `SEED = 1` ile tahminler (mavi, kesikli) gerçek seriyi izler; `SEED = 42` ile tahminler (kırmızı) girdiler eğitim döneminin en büyük değerini (gri kesikli çizgi) aşmaya başladıktan sonra dağılır ve 1959–1960'ta sıfıra kadar düşer.*
+*Şekil 13.3 — Aynı GRU mimarisi, aynı veri ve aynı eğitim ayarlarıyla, yalnızca tohum değiştirilerek eğitildi. `SEED = 1` ile tahminler (mavi, kesikli) gerçek seriyi izler; `SEED = 42` ile tahminler (kırmızı) girdiler eğitim döneminin en büyük değerini (gri kesikli çizgi) aşmaya başladıktan sonra dağılır ve 1959–1960'ta sıfıra kadar düşer.*
 
-Tablo ve Şekil 14.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (14.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 15'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (14.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar.
+Tablo ve Şekil 13.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (13.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 14'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (13.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar.
 
-> **Uygulama 14.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
+> **Uygulama 13.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
 >
-> Tohum duyarlılığını GPU'suz, kısa bir eğitimle kendiniz görün. Bu kod 14.1'deki değişkenleri (`trainX`, `trainY`, `testX`, `scaler`, `testY_inv`, `look_back`) kullanır; 14.1'in kodunu aynı oturumda (Colab/Jupyter'de önceki hücrelerde) çalıştırdıktan sonra yeni bir hücreye yazın.
+> Tohum duyarlılığını GPU'suz, kısa bir eğitimle kendiniz görün. Bu kod 13.1'deki değişkenleri (`trainX`, `trainY`, `testX`, `scaler`, `testY_inv`, `look_back`) kullanır; 13.1'in kodunu aynı oturumda (Colab/Jupyter'de önceki hücrelerde) çalıştırdıktan sonra yeni bir hücreye yazın.
 >
 > ```python
-> # 14.1'deki kodu çalıştırdıktan sonra (trainX, trainY, testX, scaler, testY_inv hazır olmalı)
+> # 13.1'deki kodu çalıştırdıktan sonra (trainX, trainY, testX, scaler, testY_inv hazır olmalı)
 > from tensorflow.keras.models import Sequential
 > from tensorflow.keras.layers import Input, GRU, Dense
 >
@@ -508,7 +508,7 @@ Tablo ve Şekil 14.3 bu bölümün belki de en önemli dersini veriyor: Küçük
 >
 > </details>
 
-### 14.4. 1D-CNN: Desen Tabanlı Yaklaşım
+### 13.4. 1D-CNN: Desen Tabanlı Yaklaşım
 
 Şimdiye kadar zaman serilerine üç temel felsefeyle yaklaştık: seriyi istatistiksel bir modelle açıklamak (ARIMA), geçmişi hatırlamak (LSTM, GRU) ve kurallar oluşturmak (XGBoost); Prophet ise seriyi bileşenlere ayırıp eğri uydurur. Yapay zeka literatüründe, genellikle görüntü işlemeyle özdeşleşmiş olsa da zaman serilerinde de başarılı sonuçlar veren bir yöntem daha vardır: **1D-CNN (bir boyutlu evrişimli sinir ağı)**.
 
@@ -516,7 +516,7 @@ CNN'leri çoğunlukla "bu resimde kedi var mı?" sorusuyla duyarız. Orada ağ, 
 
 LSTM veriyi bir hikâye gibi baştan sona okuyup aklında tutmaya çalışır; CNN ise veriye desen taraması gibi yaklaşır. "Geçen ay ne oldu?" sorusundan çok "Son üç aydaki hareketin şekli neye benziyor?" sorusuna odaklanır. Bu özellik gürültüyü süzmede ve kısa vadeli desenleri yakalamada etkilidir.
 
-#### 14.4.1. Evrişim, Filtre, `kernel_size` ve Havuzlama
+#### 13.4.1. Evrişim, Filtre, `kernel_size` ve Havuzlama
 
 Evrişimin fikri basittir: Birkaç sayıdan oluşan küçük bir **filtre** (ağırlık listesi) serinin üzerine konur, altında kalan değerlerle eleman eleman çarpılır, çarpımlar toplanır ve tek bir sayı elde edilir. Sonra filtre bir adım sağa kaydırılır ve aynı işlem tekrarlanır. Sonuçta seri boyunca "bu konumda filtrenin aradığı desen ne kadar güçlü?" sorusunun cevaplarından oluşan yeni bir dizi çıkar. Bu diziye **özellik haritası (feature map)** denir.
 
@@ -530,9 +530,9 @@ Evrişimin fikri basittir: Birkaç sayıdan oluşan küçük bir **filtre** (ağ
 
 **Ne anlatıyor?** Filtre, serinin $t$ konumundan başlayan $K$ değerinin üzerine konur; her değer filtrenin karşılık gelen ağırlığıyla çarpılır, çarpımlar toplanır, yanlılık eklenir ve sonuç aktivasyon fonksiyonundan geçirilir. Elde edilen sayı, filtrenin aradığı desenin o konumda ne kadar güçlü olduğunu gösterir.
 
-> **Simge notu:** $`\sum`$ *(büyük sigma, "toplam")*: altındaki $`k=0`$ ile üstündeki $`K-1`$ arasındaki her $`k`$ için yanındaki terimi yazıp hepsini toplamak demektir. $`K = 3`$ için $`\sum_{k=0}^{2} w_k x_{t+k} = w_0 x_t + w_1 x_{t+1} + w_2 x_{t+2}`$ olur. LSTM'deki küçük $`\sigma`$ (sigmoid) ile karıştırmayın · $`K`$: filtre uzunluğu (Keras'ta `kernel_size`) · $`k`$: filtre içindeki sıra numarası (0, 1, …, K−1) · $`w_k`$ *(dabılyu k)*: filtrenin $`k`$. ağırlığı, eğitimle öğrenilir · $`x_{t+k}`$: serinin $`t+k`$. değeri; $`t`$ filtrenin o anda başladığı konumdur · $`b`$: yanlılık · $`a_t`$: filtrenin $`t`$ konumundaki çıktısı · $`g`$: aktivasyon fonksiyonu (burada ReLU; tanımı 11.2.1'deki tabloda)
+> **Simge notu:** $`\sum`$ *(büyük sigma, "toplam")*: altındaki $`k=0`$ ile üstündeki $`K-1`$ arasındaki her $`k`$ için yanındaki terimi yazıp hepsini toplamak demektir. $`K = 3`$ için $`\sum_{k=0}^{2} w_k x_{t+k} = w_0 x_t + w_1 x_{t+1} + w_2 x_{t+2}`$ olur. LSTM'deki küçük $`\sigma`$ (sigmoid) ile karıştırmayın · $`K`$: filtre uzunluğu (Keras'ta `kernel_size`) · $`k`$: filtre içindeki sıra numarası (0, 1, …, K−1) · $`w_k`$ *(dabılyu k)*: filtrenin $`k`$. ağırlığı, eğitimle öğrenilir · $`x_{t+k}`$: serinin $`t+k`$. değeri; $`t`$ filtrenin o anda başladığı konumdur · $`b`$: yanlılık · $`a_t`$: filtrenin $`t`$ konumundaki çıktısı · $`g`$: aktivasyon fonksiyonu (burada ReLU; tanımı 10.2.1'deki tabloda)
 
-**Sayısal örnek:** Şekil 14.4'teki elle seçilmiş filtrenin ağırlıkları $w_0 = -1$, $w_1 = 0$, $w_2 = +1$, yanlılığı $b = 0$ olsun. Seri 1949'un ilk ayları: 112, 118, 132, 129, 121, 135, … Filtre ilk üç aya oturduğunda:
+**Sayısal örnek:** Şekil 13.4'teki elle seçilmiş filtrenin ağırlıkları $w_0 = -1$, $w_1 = 0$, $w_2 = +1$, yanlılığı $b = 0$ olsun. Seri 1949'un ilk ayları: 112, 118, 132, 129, 121, 135, … Filtre ilk üç aya oturduğunda:
 
 ```math
 \begin{aligned}
@@ -550,11 +550,11 @@ Bu filtre aslında $a_t = x_{t+2} - x_t$ farkını, yani "iki ay sonraki değer 
 
 **Açıklama:** Filtre, serinin üzerinde birer adım kayarak (`strides=1`) her konumda ardışık $K$ değerin ağırlıklı toplamını hesaplar. Aynı ağırlıklar serinin her yerinde kullanılır (**ağırlık paylaşımı**, *weight sharing*). Bu yüzden "Şubat–Mart yükselişi" deseni hangi yılda görülürse görülsün aynı filtre tarafından yakalanır. Yukarıdaki $[-1, 0, +1]$ filtresini biz seçtik; gerçek modelde 64 filtrenin her birinin ağırlıkları eğitim sırasında öğrenilir ve her filtre kendine farklı bir desen (yükseliş, düşüş, tepe, çukur …) bulur.
 
-![1D evrişim filtresinin kayması](../images/ch14_conv1d.svg)
+![1D evrişim filtresinin kayması](../images/ch13_conv1d.svg)
 
-*Şekil 14.4 — Üç elemanlı bir filtre 1949 yılının 12 ayı üzerinde kayar. Her konumda bir çıktı üretilir, ReLU negatifleri sıfırlar, `MaxPooling1D(pool_size=2)` ise uzunluğu yarıya indirerek her çiftteki en güçlü sinyali tutar.*
+*Şekil 13.4 — Üç elemanlı bir filtre 1949 yılının 12 ayı üzerinde kayar. Her konumda bir çıktı üretilir, ReLU negatifleri sıfırlar, `MaxPooling1D(pool_size=2)` ise uzunluğu yarıya indirerek her çiftteki en güçlü sinyali tutar.*
 
-> **Uygulama 14.4.1a · Evrişimi elle yapın, Keras'la karşılaştırın** (Python, ~5 dk)
+> **Uygulama 13.4.1a · Evrişimi elle yapın, Keras'la karşılaştırın** (Python, ~5 dk)
 >
 > $[-1, 0, +1]$ filtresini 1949'un 12 ayı üzerinde önce kendiniz gezdirin, sonra aynı ağırlıkları bir Keras `Conv1D` katmanına yerleştirip sonucu karşılaştırın.
 >
@@ -612,9 +612,9 @@ Bizim modelimizdeki sayıları birlikte izleyelim. Girdi 12 aylık penceredir. `
 
 Birden fazla evrişim katmanı üst üste konduğunda ikinci katmandaki bir filtre, ilk katmanın desenlerinin birleşimine bakar. Havuzlamayla birlikte her katman serinin daha uzun bir bölümünü "görür". Buna filtrenin **alıcı alanı (receptive field)** denir. Örneğin ilk katmandaki bir filtre 3 ayı görür. Havuzlamadan sonra ikinci katmandaki 3'lük bir filtre, her biri iki ilk-katman çıktısını özetleyen 3 değere, yani 6 ilk-katman çıktısına bakar; bu 6 çıktının her biri 3 aylık, birbirine bir ay kaydırılmış dilimlerden geldiği için toplamda $6 + 2 = 8$ aylık bir dilimi kapsar.
 
-> **Uygulama 14.4.1b · `padding` ve havuzlama şekli nasıl değiştirir?** (Python, ~3 dk)
+> **Uygulama 13.4.1b · `padding` ve havuzlama şekli nasıl değiştirir?** (Python, ~3 dk)
 >
-> 14.4.2'deki iki evrişim bloğunu (eğitmeden) kurun ve her katmanın çıktı şeklini yazdırın.
+> 13.4.2'deki iki evrişim bloğunu (eğitmeden) kurun ve her katmanın çıktı şeklini yazdırın.
 >
 > ```python
 > from tensorflow.keras.models import Sequential
@@ -649,14 +649,14 @@ Birden fazla evrişim katmanı üst üste konduğunda ikinci katmandaki bir filt
 >
 > </details>
 
-#### 14.4.2. 1D-CNN Uygulaması
+#### 13.4.2. 1D-CNN Uygulaması
 
-Aşağıdaki kod 14.1'deki ortak veriyi kullanır. Evrişimli model LSTM'den çok daha fazla parametre taşır (44261; LSTM'de 10451) ve 60 örnekle eğitildiğinde genel deseni öğrenmek yerine eğitim verisini ezberleyebilir. Bunu izlemek için XGBoost'ta olduğu gibi eğitim kümesinin son 12 ayını **doğrulama** kümesi olarak ayırıyor ve **erken durdurma** kullanıyoruz (bkz. 12.4 ve 8.1.1): Doğrulama hatası iyileşmeyi bırakınca eğitim kesilir.
+Aşağıdaki kod 13.1'deki ortak veriyi kullanır. Evrişimli model LSTM'den çok daha fazla parametre taşır (44261; LSTM'de 10451) ve 60 örnekle eğitildiğinde genel deseni öğrenmek yerine eğitim verisini ezberleyebilir. Bunu izlemek için XGBoost'ta olduğu gibi eğitim kümesinin son 12 ayını **doğrulama** kümesi olarak ayırıyor ve **erken durdurma** kullanıyoruz (bkz. 11.4 ve 8.1.1): Doğrulama hatası iyileşmeyi bırakınca eğitim kesilir.
 
 1D-CNN bölümünün tam kodu (yaklaşık 260 satır) kod dosyasındadır; aşağıda kilit satırlar yer alıyor. Dosyada katmanlar tek tek, açıklamalı olarak alt alta yazılmıştır.
 
 ```python
-# 1D-CNN — kilit satırlar (tam kod: Codes/python/ch14_derin_ogrenme.py)
+# 1D-CNN — kilit satırlar (tam kod: Codes/python/ch13_derin_ogrenme.py)
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Input, Dense, Flatten, Conv1D, MaxPooling1D, Dropout
 from tensorflow.keras.callbacks import EarlyStopping
@@ -692,7 +692,7 @@ history = model_cnn.fit(X_train, y_train, epochs=300, batch_size=16,
 
 test_pred_inv = cnn_scaler.inverse_transform(model_cnn.predict(X_test, verbose=0))
 y_test_inv = cnn_scaler.inverse_transform(y_test.reshape(-1, 1))
-rmse_cnn = np.sqrt(mean_squared_error(y_test_inv, test_pred_inv))   # 14.5'te kullanılır
+rmse_cnn = np.sqrt(mean_squared_error(y_test_inv, test_pred_inv))   # 13.5'te kullanılır
 ```
 
 Kilit satırları sırayla açıklayalım:
@@ -700,10 +700,10 @@ Kilit satırları sırayla açıklayalım:
 - **Ölçekleme ve iç doğrulama.** 1955 yılı, CNN için epoch seçimine ayrılır. `cnn_scaler` yalnızca 1949–1954 ölçümlerinden öğrenir. Eğitim hedefleri için 60 pencere, iç doğrulama için 12 pencere ve test için 60 pencere vardır. Her tahmin penceresi hedef aydan önceki 12 ayı içerir. İlk doğrulama ve test pencerelerinin geçmiş bağlamı bir önceki dilimden gelir.
 
 - **`def build_cnn_model(look_back, filters=64, kernel_size=3, dropout_rate=0.2)`:** Modeli bir fonksiyonun içinde kurmak, aynı mimariyi farklı ayarlarla (ör. `filters=32`) tek satırda yeniden üretmeyi sağlar; dosyadaki hiperparametre karşılaştırması bunu kullanır. `Sequential([...])` katmanları `add` yerine köşeli parantez içinde bir liste olarak alır; iki yazım aynı modeli kurar.
-- **`Conv1D(filters, kernel_size, activation='relu', padding='same')`:** 14.4.1'de anlatılan evrişim katmanıdır: 64 farklı 3'lük filtre, ReLU aktivasyonu, uzunluğu koruyan kenar dolgusu.
-- **`MaxPooling1D(pool_size=2)`:** İkişerli gruplardan en büyüğünü tutar ve uzunluğu yarıya indirir (14.4.1'deki örnek).
+- **`Conv1D(filters, kernel_size, activation='relu', padding='same')`:** 13.4.1'de anlatılan evrişim katmanıdır: 64 farklı 3'lük filtre, ReLU aktivasyonu, uzunluğu koruyan kenar dolgusu.
+- **`MaxPooling1D(pool_size=2)`:** İkişerli gruplardan en büyüğünü tutar ve uzunluğu yarıya indirir (13.4.1'deki örnek).
 - **`Dropout(0.2)`:** Seyreltme (dropout) katmanıdır; eğitimin her adımında katmandaki nöronların rastgele seçilmiş yüzde 20'sini geçici olarak kapatır (çıktılarını 0 yapar). Her gün rastgele birkaç üyesi izinli olan bir ekip düşünün: Ekip tek bir kişiye bağımlı kalamaz ve işi paylaşmayı öğrenir. Ağ da böylece tek tek nöronlara dayanmak yerine daha genel desenler öğrenir. Eğitimde açık kalan değerler $1 / (1 - 0.2) = 1.25$ ile çarpılarak büyütülür; böylece katmanın çıktısının ortalama büyüklüğü değişmez. Tahmin sırasında (`predict`) dropout kapanır, bütün nöronlar çalışır ve büyütme yapılmaz.
-- **`Flatten()`, `Dense(50, activation='relu')` ve `Dense(1)`:** Özellik haritalarını tek bir listeye açıp önce 50 sayıya, sonra tek tahmine indirir (şekiller 14.4.1'deki hesapta).
+- **`Flatten()`, `Dense(50, activation='relu')` ve `Dense(1)`:** Özellik haritalarını tek bir listeye açıp önce 50 sayıya, sonra tek tahmine indirir (şekiller 13.4.1'deki hesapta).
 - **`compile(optimizer=Adam(learning_rate=0.001), loss='mse', metrics=['mae'])`:** Kayıp yine ortalama kare hatadır (`'mse'`, `'mean_squared_error'` yazımının kısaltması). Öğrenme oranı açıkça 0.001 olarak verilmiştir. `metrics=['mae']` ortalama mutlak hatayı da izler; MAE eğitimi etkilemez, yalnızca raporlanır.
 - **`EarlyStopping(monitor='val_loss', patience=20, restore_best_weights=True)`:** Her epoch sonunda doğrulama kaybını (`val_loss`) izler. **Sabır (patience)**, iyileşme olmadan kaç epoch bekleneceğidir. Örneğin doğrulama kaybı en düşük değerine 35. epoch'ta ulaşmış ve sonraki 20 epoch boyunca bu değerin altına hiç inememişse eğitim 55. epoch'un sonunda durur. `restore_best_weights=True` modelin ağırlıklarını 55. epoch'taki hâlinden 35. epoch'taki en iyi hâline geri çevirir.
 
@@ -712,7 +712,7 @@ Kilit satırları sırayla açıklayalım:
 - **`fit(..., epochs=300, batch_size=16, validation_data=(X_val, y_val), callbacks=[early_stop])`:** 300 yalnızca bir üst sınırdır; erken durdurma genellikle çok daha önce keser. 60 eğitim örneği 16'lık yığınlara bölündüğünde her epoch'ta 4 güncelleme yapılır (16 + 16 + 16 + 12). `validation_data` doğrulama kümesini, `callbacks` ise her epoch sonunda çağrılacak yardımcıları (burada erken durdurma) verir. `fit` eğitim boyunca kaydedilen kayıpları `history` nesnesinde döndürür; dosyadaki öğrenme eğrileri bu kayıtlardan çizilir.
 - **Son üç satır** test tahminlerini ve gerçek değerleri `inverse_transform` ile yolcu sayısına çevirir ve test RMSE'sini `rmse_cnn` adıyla saklar.
 
-> **Uygulama 14.4.2a · Erken durdurmanın kararını elle izleyin** (Python, ~3 dk)
+> **Uygulama 13.4.2a · Erken durdurmanın kararını elle izleyin** (Python, ~3 dk)
 >
 > Elinizde 12 epoch'luk doğrulama kayıpları olsun. `EarlyStopping`'in sabır (`patience`) kuralını birkaç satırla uygulayın.
 >
@@ -741,7 +741,7 @@ Kilit satırları sırayla açıklayalım:
 > -> 9. epoch'ta durdu; geri yüklenen ağırlıklar: epoch 6
 > ```
 >
-> Beşinci epoch'taki küçük kötüleşme (0.19) sayacı yalnızca 1'e çıkarır; 6. epoch'ta yeni rekor (0.16) gelince sayaç sıfırlanır. Ardından üç epoch üst üste iyileşme olmayınca eğitim durur ve en iyi epoch'un (6) ağırlıkları geri yüklenir: tıpkı Şekil 14.5'teki 16 → 36 örneği gibi. (Aynı kayıpları Keras'ın kendi `EarlyStopping` sınıfına verdiğimizde de 9. epoch'ta durup 6. epoch'u seçtiğini kontrol ettik.)
+> Beşinci epoch'taki küçük kötüleşme (0.19) sayacı yalnızca 1'e çıkarır; 6. epoch'ta yeni rekor (0.16) gelince sayaç sıfırlanır. Ardından üç epoch üst üste iyileşme olmayınca eğitim durur ve en iyi epoch'un (6) ağırlıkları geri yüklenir: tıpkı Şekil 13.5'teki 16 → 36 örneği gibi. (Aynı kayıpları Keras'ın kendi `EarlyStopping` sınıfına verdiğimizde de 9. epoch'ta durup 6. epoch'u seçtiğini kontrol ettik.)
 >
 > **Şimdi siz:** `patience = 5` ve `patience = 1` için durma epoch'unu ve geri yüklenecek epoch'u önce tahmin edin, sonra çalıştırın.
 >
@@ -753,25 +753,25 @@ Kilit satırları sırayla açıklayalım:
 
 Dosya bu satırlara ek olarak eğitim, doğrulama ve test için RMSE, MAE ve MAPE değerlerini (Bölüm 8.2), öğrenme eğrilerini, hata analizini ve hiperparametre karşılaştırmasını da içerir; metrikler orijinal ölçekte verilir.
 
-Tam kod: [`Codes/python/ch14_derin_ogrenme.py`](../Codes/python/ch14_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch14_derin_ogrenme.ipynb)
+Tam kod: [`Codes/python/ch13_derin_ogrenme.py`](../Codes/python/ch13_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch13_derin_ogrenme.ipynb)
 
 Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmayı değerlendirmek içindir. 1955'i ölçekleyiciye dahil etmek eğitim girdilerinin ölçeğini önceden değiştirir. Örneğin eğitim dilimindeki maksimum 302 bin yolcudur, 1955 eklenince 364 bine çıkar.
 
-![Erken durdurma: eğitim ve doğrulama kaybı](../images/ch14_erken_durdurma.svg)
+![Erken durdurma: eğitim ve doğrulama kaybı](../images/ch13_erken_durdurma.svg)
 
-*Şekil 14.5 — Bölümdeki 1D-CNN çalıştırmasından erken durdurma örneği. En düşük doğrulama kaybı 16. epoch'ta görüldüğünde, 20 epoch boyunca iyileşme gelmezse eğitim 36. epoch'ta durur ve 16. epoch'un ağırlıkları geri yüklenir.*
+*Şekil 13.5 — Bölümdeki 1D-CNN çalıştırmasından erken durdurma örneği. En düşük doğrulama kaybı 16. epoch'ta görüldüğünde, 20 epoch boyunca iyileşme gelmezse eğitim 36. epoch'ta durur ve 16. epoch'un ağırlıkları geri yüklenir.*
 
 İsteğe bağlı yapılandırma döngüsü yalnızca doğrulama hatalarını raporlar. Aşağıdaki test tablosunda önceden belirlenmiş CNN yapılandırması kullanılır. Küçük bir doğrulama diliminde birkaç puanlık fark, mimarinin etkisiyle tohum etkisini ayırmaya yetmez.
 
-> **Uygulama 14.4.2b · 44261 parametreyi saydırın** (Python, ~4 dk)
+> **Uygulama 13.4.2b · 44261 parametreyi saydırın** (Python, ~4 dk)
 >
-> 14.4.2'deki mimariyi eğitmeden kurun ve her katmanın parametre sayısını yazdırın.
+> 13.4.2'deki mimariyi eğitmeden kurun ve her katmanın parametre sayısını yazdırın.
 >
 > ```python
 > from tensorflow.keras.models import Sequential
 > from tensorflow.keras.layers import Input, Conv1D, MaxPooling1D, Dropout, Flatten, Dense
 >
-> def cnn(filters=64, kernel_size=3):          # 14.4.2'deki mimari (derlemeden, eğitmeden)
+> def cnn(filters=64, kernel_size=3):          # 13.4.2'deki mimari (derlemeden, eğitmeden)
 >     return Sequential([Input(shape=(12, 1)),
 >         Conv1D(filters, kernel_size, activation='relu', padding='same'), MaxPooling1D(2), Dropout(0.2),
 >         Conv1D(filters * 2, kernel_size, activation='relu', padding='same'), MaxPooling1D(2), Dropout(0.2),
@@ -818,13 +818,13 @@ Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmay
 
 **İyileştirme önerileri:** Daha fazla Conv1D katmanı kullanmak, alıcı alanı genişletmek için **genişletilmiş evrişim (dilated convolution)**, yani filtrenin aradaki adımları atlayarak daha uzun bir geçmişi görmesini sağlamak, CNN + LSTM hibrit modeller kurmak ve mevsimsel farkı alınmış veriyle çalışmak.
 
-#### 14.4.3. 1D-CNN ile Tekrarlayan Ağların Karşılaştırması
+#### 13.4.3. 1D-CNN ile Tekrarlayan Ağların Karşılaştırması
 
 **Karma kullanım:** Modern araştırmalarda **CNN-LSTM hibrit** modelleri sıkça görülür. Önce CNN ile verideki önemli desenler çıkarılır, sonra bu özellikler LSTM'e verilerek zamansal ilişki kurulur.
 
-İki yaklaşımın odak farkı 14.4'ün girişinde, hız farkı yukarıdaki güçlü yanlar listesinde özetlendi; hız farkını aşağıdaki kutuda kendiniz ölçebilirsiniz.
+İki yaklaşımın odak farkı 13.4'ün girişinde, hız farkı yukarıdaki güçlü yanlar listesinde özetlendi; hız farkını aşağıdaki kutuda kendiniz ölçebilirsiniz.
 
-> **Uygulama 14.4.3 · Sıralı hesap ve paralel hesap: süreyi ölçün** (Python, ~4 dk)
+> **Uygulama 13.4.3 · Sıralı hesap ve paralel hesap: süreyi ölçün** (Python, ~4 dk)
 >
 > Benzer büyüklükte bir LSTM ve bir 1D-CNN'e 2000 rastgele pencere verip tahmin süresini ölçün (eğitim yok).
 >
@@ -855,11 +855,11 @@ Eğitim eğrisi ağırlık güncellemelerini, doğrulama eğrisi erken durdurmay
 >
 > <details><summary>Cevap</summary>
 >
-> Parametre sayıları değişmez (4385 ve 3265): pencere uzunluğu ağırlık sayısını etkilemez (Uygulama 14.2'deki sonuçla aynı). Bizde LSTM yaklaşık 2.7–3.3 sn'ye çıktı (adım sayısıyla birlikte yaklaşık 4 kat), 1D-CNN ise yalnızca 0.3–0.45 sn'ye. Pencere uzadıkça sıralı hesabın dezavantajı büyür.
+> Parametre sayıları değişmez (4385 ve 3265): pencere uzunluğu ağırlık sayısını etkilemez (Uygulama 13.2'deki sonuçla aynı). Bizde LSTM yaklaşık 2.7–3.3 sn'ye çıktı (adım sayısıyla birlikte yaklaşık 4 kat), 1D-CNN ise yalnızca 0.3–0.45 sn'ye. Pencere uzadıkça sıralı hesabın dezavantajı büyür.
 >
 > </details>
 
-### 14.5. Model Karşılaştırması
+### 13.5. Model Karşılaştırması
 
 **Tek adımlı deney.** İlk 84 ay geliştirme dönemi, Ocak 1956–Aralık 1960 test dönemidir. Her model bir sonraki ayı tahmin eder ve yeni gerçekleşmeler geldikçe bunları girdi veya filtre güncellemesi olarak kullanır. Kestirim katsayıları ve ağ ağırlıkları testte sabittir. CNN, geliştirme döneminin son 12 ayını erken durdurmaya ayırır. Her satır aynı tarihler ve yolcu birimindeki RMSE ile değerlendirilir (Bölüm 8.5).
 
@@ -893,19 +893,19 @@ Uygulamanın bir CPU çalıştırması aşağıdaki sonuçları verdi. Sinir ağ
 
 **Alıştırma.** SARIMA katsayılarını bütün 144 ayla yeniden kestirip son 60 ayın tek adımlı uyum değerlerini alın. Mevcut RMSE ile farkı ölçün ve yeni hesabın neden bir test sonucu sayılamayacağını açıklayın.
 
-#### 14.5.1. Hangi Bölüm Hangi Test Dönemini Kullandı?
+#### 13.5.1. Hangi Bölüm Hangi Test Dönemini Kullandı?
 
 Notlar boyunca `AirPassengers` farklı test dönemleriyle değerlendirildi. Başlıca uygulamalar:
 
 | Test dönemi | Uzunluk | Kullanan bölümler |
 | --- | --- | --- |
-| 1960 | 12 ay | 8.3 (R), 9.3 (Prophet), 19 (Gretl), 11.1.5 ve 11.3, 12.4 (XGBoost, Python) |
-| 1956–1960 | 60 ay | 7.7 (ARIMA, Python), 8.4.2, 14; 15.4 ve 15.5'te aynı 60 ay beş ayrı 12 aylık fold olarak |
-| Ağustos 1958 – Aralık 1960 | 29 ay | 12.5 (Weka Explorer, %80 sıralı ayrım) |
-| Kasım 1959 – Aralık 1960 | 14 ay | 13 (Weka Forecast, held out `0.1`) |
+| 1960 | 12 ay | 8.3 (R), 9.3 (Prophet), 19 (Gretl), 10.1.5 ve 10.3, 11.4 (XGBoost, Python) |
+| 1956–1960 | 60 ay | 7.7 (ARIMA, Python), 8.4.2, 13; 14.4 ve 14.5'te aynı 60 ay beş ayrı 12 aylık fold olarak |
+| Ağustos 1958 – Aralık 1960 | 29 ay | 11.5 (Weka Explorer, %80 sıralı ayrım) |
+| Kasım 1959 – Aralık 1960 | 14 ay | 12 (Weka Forecast, held out `0.1`) |
 
 Farklı test dönemlerindeki hata değerleri doğrudan karşılaştırılamaz: Her sonuçta başlangıç tarihi, ufuk ve geçmiş gözlemlerin hangi sıklıkta güncellendiği birlikte belirtilmelidir (bkz. 8.5).
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 13. Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](13_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md) · [15. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama →](15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)
+[İçindekiler](../Course_notes.md) · [← 12. Weka Zaman Serisi Tahmin Modülü (Forecast Sekmesi)](12_weka_zaman_serisi_tahmin_modulu_forecast_sekmesi.md) · [14. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama →](14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md)

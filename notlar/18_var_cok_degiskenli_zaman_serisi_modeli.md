@@ -1116,7 +1116,7 @@ VAR özellikle şu tip sorular için kullanışlıdır:
 Sınırlılıkları da akılda tutulmalıdır:
 
 *   **Parametre sayısı hızla artar** ($k + k^2 p$, kabaca $k^2 p$); değişken sayısı arttıkça kısa veriyle güvenilir kestirim zorlaşır. Bu yüzden VAR genellikle 2–6 değişkenle kurulur.
-*   **Doğrusaldır;** doğrusal olmayan ilişkileri yakalamak için Bölüm 11'den itibaren ele alınacak makine öğrenmesi ve derin öğrenme yöntemleri daha uygundur.
+*   **Doğrusaldır;** doğrusal olmayan ilişkileri yakalamak için Bölüm 10'dan itibaren ele alınacak makine öğrenmesi ve derin öğrenme yöntemleri daha uygundur.
 *   **Durağanlık ve stabilite varsayımlarına** dayanır; yapısal kırılmalar (kriz dönemleri) sonuçları bozabilir.
 *   **Sonuçlar öngörü ilişkileridir;** Granger nedenselliği ve Cholesky sıralamasına dayalı IRF, gerçek nedensellik için ek teorik varsayımlar gerektirir.
 

@@ -29,16 +29,16 @@ Veri dosyaları depo kökündeki [`data/`](../data) klasöründedir. Python kodl
 | 7 | ARIMA / SARIMA, üstel düzeltme (ETS), Theta | [ch07_sarima_airpassengers.R](R/ch07_sarima_airpassengers.R) | [ch07_sarima_airpassengers.py](python/ch07_sarima_airpassengers.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch07_sarima_airpassengers.ipynb) |
 | 8 | Model değerlendirme | [ch08_egitim_test.R](R/ch08_egitim_test.R) | [ch08_model_degerlendirme.py](python/ch08_model_degerlendirme.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch08_model_degerlendirme.ipynb) |
 | 9 | Prophet | | [ch09_prophet.py](python/ch09_prophet.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch09_prophet.ipynb) |
-| 10 | Anomali tespiti, Optuna | | [ch10_anomali_tespiti.py](python/ch10_anomali_tespiti.py), [ch10_veri_uretimi.py](python/ch10_veri_uretimi.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch10_anomali_tespiti.ipynb) |
-| 11 | Kayan pencere | | [ch11_kayan_pencere.py](python/ch11_kayan_pencere.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch11_kayan_pencere.ipynb) |
-| 12 | XGBoost | | [ch12_xgboost.py](python/ch12_xgboost.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch12_xgboost.ipynb) |
-| 14 | LSTM, GRU, 1D-CNN | | [ch14_derin_ogrenme.py](python/ch14_derin_ogrenme.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch14_derin_ogrenme.ipynb) |
-| 15 | TimeSeriesSplit, tahmin birleştirme, tahmin aralığı | | [ch15_timeseriessplit.py](python/ch15_timeseriessplit.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch15_timeseriessplit.ipynb) |
+| 10 | Kayan pencere | | [ch10_kayan_pencere.py](python/ch10_kayan_pencere.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch10_kayan_pencere.ipynb) |
+| 11 | XGBoost | | [ch11_xgboost.py](python/ch11_xgboost.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch11_xgboost.ipynb) |
+| 13 | LSTM, GRU, 1D-CNN | | [ch13_derin_ogrenme.py](python/ch13_derin_ogrenme.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch13_derin_ogrenme.ipynb) |
+| 14 | TimeSeriesSplit, tahmin birleştirme, tahmin aralığı | | [ch14_timeseriessplit.py](python/ch14_timeseriessplit.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch14_timeseriessplit.ipynb) |
+| 15 | Anomali tespiti, Optuna | | [ch15_anomali_tespiti.py](python/ch15_anomali_tespiti.py), [ch15_veri_uretimi.py](python/ch15_veri_uretimi.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch15_anomali_tespiti.ipynb) |
 | 17 | Ortak tahmin deneyi ve dönem projesi | | [ch17_ortak_tahmin_deneyi.py](python/ch17_ortak_tahmin_deneyi.py) | [Notebook](notebooks/ch17_ortak_tahmin_deneyi.ipynb) |
 | 18 | VAR | | [ch18_var.py](python/ch18_var.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch18_var.ipynb) |
 | 19 | Gretl (ARIMA, VAR) | [ch19_arima_airpassengers.inp](gretl/ch19_arima_airpassengers.inp), [ch19_var.inp](gretl/ch19_var.inp) | | |
 
-Bölüm 1, 13 ve 16 için ayrı kod dosyası yoktur; Bölüm 13'te Weka'nın grafik arayüzü kullanılır. Kısa uygulamalar ilgili bölümlerdeki **Uygulama** kutularındadır; bu kutulardaki kodlar da depo kök dizininden çalıştırılır.
+Bölüm 1, 12 ve 16 için ayrı kod dosyası yoktur; Bölüm 12'de Weka'nın grafik arayüzü kullanılır. Kısa uygulamalar ilgili bölümlerdeki **Uygulama** kutularındadır; bu kutulardaki kodlar da depo kök dizininden çalıştırılır.
 
 ## Nasıl çalıştırılır?
 
@@ -84,7 +84,7 @@ Gretl'de `File → Script files → User file…` ile `Codes/gretl/` altındaki 
 Notebook'lar elle düzenlenmez; kaynak dosya `Codes/python/` altındaki `.py` dosyasıdır. Bir `.py` dosyasını değiştirdikten sonra notebook'u yeniden üretin:
 
 ```bash
-python Codes/tools/py2nb.py Codes/python/ch12_xgboost.py
+python Codes/tools/py2nb.py Codes/python/ch11_xgboost.py
 ```
 
 `# COLAB: pip install -q paket` satırları `.py` dosyasında yorum satırıdır. Notebook'ta ise `%pip install` hücresine dönüşür.

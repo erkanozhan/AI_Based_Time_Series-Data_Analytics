@@ -1,10 +1,10 @@
 # %% [markdown]
-# # Bölüm 10 — Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu
-# Ders notu: notlar/10_anomali_tespiti_ve_optuna.md. Bu dosya bölümdeki Python kodlarının tamamını içerir.
-# Çalıştırma: depo kök dizininden `python Codes/python/ch10_anomali_tespiti.py`
+# # Bölüm 15 — Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu
+# Ders notu: notlar/15_anomali_tespiti_ve_optuna.md. Bu dosya bölümdeki Python kodlarının tamamını içerir.
+# Çalıştırma: depo kök dizininden `python Codes/python/ch15_anomali_tespiti.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 # Kurulum: `pip install prophet optuna` (Colab'da prophet genellikle hazırdır).
-# Veri: data/ag_trafigi.csv ve data/makine_sensor.csv (üretimi: ch10_veri_uretimi.py).
+# Veri: data/ag_trafigi.csv ve data/makine_sensor.csv (üretimi: ch15_veri_uretimi.py).
 
 # %%
 # COLAB: pip install -q optuna
@@ -23,7 +23,7 @@ def veri_yolu(dosya):
     return DATA_URL + dosya
 
 # %% [markdown]
-# ## 10.2 Veri: ağ trafiği ve dönemler
+# ## 15.2 Veri: ağ trafiği ve dönemler
 # 4 hafta, 5 dakikalık ölçüm. 1-14. günler eğitim, 15-21. günler doğrulama, 22-28. günler test.
 # Eğitim dönemi de birkaç olay içerir: Gerçek hayatta "temiz" bir geçmiş nadiren bulunur.
 
@@ -48,7 +48,7 @@ ax[0].set_ylabel("istek / 5 dk"); ax[1].set_ylabel("giden MB / 5 dk")
 plt.suptitle("Ağ trafiği (kırmızı: etiketli olaylar)"); plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# ## 10.3 Değerlendirme: nokta bazlı ve olay bazlı ölçüler
+# ## 15.3 Değerlendirme: nokta bazlı ve olay bazlı ölçüler
 # Nokta bazlı: her 5 dakikalık satır ayrı bir örnek (precision, recall, F1).
 # Olay bazlı: bir olayın içindeki satırlardan en az biri alarm verdiyse olay yakalanmıştır;
 # gecikme, olayın başlangıcından ilk alarma kadar geçen süredir.
@@ -83,8 +83,8 @@ ornek_alarm  = [0, 0, 0, 1, 1, 0, 1, 0, 0, 0]
 print(degerlendir(ornek_etiket, ornek_alarm))
 
 # %% [markdown]
-# ## 10.4 İstatistiksel yöntemler
-# ### 10.4.1 Küresel z-skoru: tüm eğitim döneminin ortalaması ve standart sapması
+# ## 15.4 İstatistiksel yöntemler
+# ### 15.4.1 Küresel z-skoru: tüm eğitim döneminin ortalaması ve standart sapması
 
 # %%
 ort, ss = ag.loc[egitim, "istek"].mean(), ag.loc[egitim, "istek"].std()
@@ -94,7 +94,7 @@ print(f"eğitim ortalaması {ort:.1f}, standart sapma {ss:.1f}")
 print("Küresel z  doğrulama:", degerlendir(ag.loc[dogrulama, "etiket"], alarm_kuresel[dogrulama]))
 
 # %% [markdown]
-# ### 10.4.2 Kayan z-skoru: yalnızca son 1 saat (12 ölçüm) referans alınır
+# ### 15.4.2 Kayan z-skoru: yalnızca son 1 saat (12 ölçüm) referans alınır
 # `shift(1)`: o anki ölçüm kendi referansına girmez; yalnızca geçmiş kullanılır.
 
 # %%
@@ -104,7 +104,7 @@ alarm_kayan = z_kayan.abs() > 3
 print("Kayan z    doğrulama:", degerlendir(ag.loc[dogrulama, "etiket"], alarm_kayan[dogrulama]))
 
 # %% [markdown]
-# ### 10.4.3 Mevsimsel profil ve dayanıklı z-skoru
+# ### 15.4.3 Mevsimsel profil ve dayanıklı z-skoru
 # Her (hafta içi/hafta sonu, günün yarım saati) dilimi için eğitim döneminden medyan ve MAD
 # hesaplanır. Dayanıklı z = (x − medyan) / (1.4826 · MAD). Hem istek hem giden veri için
 # hesaplanır; ikisinden biri eşiği aşarsa alarm verilir.
@@ -128,7 +128,7 @@ for ad, al in [("yalnız istek", z_istek.abs() > 4), ("yalnız bayt", z_bayt.abs
     print(f"  {ad:13s}", degerlendir(ag.loc[dogrulama, "etiket"], al[dogrulama]))
 
 # %% [markdown]
-# ### 10.4.4 Analistin ekranı: alarm listesi
+# ### 15.4.4 Analistin ekranı: alarm listesi
 # Ardışık alarmlar tek bir vaka olarak birleştirilir. z-skorlarının işareti olayın türünü ele verir:
 # kesintide ikisi de negatif, DDoS'ta istek pozitif, taramada istek pozitif/bayt negatif,
 # sızdırmada bayt pozitif.
@@ -144,7 +144,7 @@ liste["olay"] = liste["olay"].replace("", "— yanlış alarm")
 print(liste.round(1).to_string(index=False))
 
 # %% [markdown]
-# ## 10.5 Tahmine dayalı tespit: Prophet tahmin aralığı
+# ## 15.5 Tahmine dayalı tespit: Prophet tahmin aralığı
 # Prophet eğitim dönemiyle kurulur, doğrulama ve test dönemi için tahmin aralığı üretir.
 # Gözlem aralığın dışına düşerse alarm verilir. Model log ölçekte kurulur (Bölüm 9.1.4).
 # n_changepoints=0: trend kırılması aranmaz; aksi hâlde trend belirsizliği ufukla büyür ve
@@ -169,7 +169,7 @@ alarm_prophet = (df_p["y"] < tahmin["yhat_lower"]) | (df_p["y"] > tahmin["yhat_u
 print("Prophet    doğrulama:", degerlendir(ag.loc[dogrulama, "etiket"], alarm_prophet[dogrulama]))
 
 # %% [markdown]
-# ## 10.6 Isolation Forest: çok değişkenli, gözetimsiz tespit
+# ## 15.6 Isolation Forest: çok değişkenli, gözetimsiz tespit
 # Özellikler: log istek, log giden veri, istek başına veri ve günün saati (sinüs/kosinüs).
 # Model yalnızca eğitim döneminde kurulur; etiket kullanılmaz.
 
@@ -190,8 +190,8 @@ alarm_if = skor > esik_varsayilan
 print("IForest    doğrulama:", degerlendir(ag.loc[dogrulama, "etiket"], alarm_if[dogrulama]))
 
 # %% [markdown]
-# ## 10.7 Optuna ile hiperparametre optimizasyonu
-# ### 10.7.2 İlk adım: kayan z-skorunun penceresi ve eşiği
+# ## 15.7 Optuna ile hiperparametre optimizasyonu
+# ### 15.7.2 İlk adım: kayan z-skorunun penceresi ve eşiği
 # Amaç fonksiyonu bir ayar kümesi alır ve doğrulama haftasındaki F1'i döndürür.
 # Test haftası aramaya hiç girmez.
 
@@ -213,7 +213,7 @@ print("en iyi:", calisma.best_params, "F1:", round(calisma.best_value, 3))
 # Sonuç küresel z-skoruyla aynıdır (F1 0.218): 18 saatlik pencere gece ile gündüzü birlikte içerir.
 
 # %% [markdown]
-# ### 10.7.3 Profil yönteminin ayarları
+# ### 15.7.3 Profil yönteminin ayarları
 # Arama uzayı: eşik k, dilim uzunluğu, ardışık alarm sayısı. Amaç: doğrulama dönemindeki F1.
 
 # %%
@@ -249,7 +249,7 @@ optuna.visualization.matplotlib.plot_parallel_coordinate(calisma_profil)
 plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# ### 10.7.4 Isolation Forest ayarları (doğrulamaya aşırı uyum)
+# ### 15.7.4 Isolation Forest ayarları (doğrulamaya aşırı uyum)
 
 # %%
 def amac_if(trial):
@@ -267,7 +267,7 @@ print("En iyi ayar:", {k: round(v, 3) for k, v in calisma_if.best_params.items()
       "doğrulama F1:", round(calisma_if.best_value, 3))
 
 # %% [markdown]
-# ### 10.7.5 Test dönemi: ayarlar sabitlendikten sonra bir kez bakılır
+# ### 15.7.5 Test dönemi: ayarlar sabitlendikten sonra bir kez bakılır
 
 # %%
 bp = calisma_profil.best_params
@@ -298,7 +298,7 @@ for b, s in olaylar(ag["etiket"].values):
 print(pd.DataFrame(satirlar).to_string(index=False))
 
 # %% [markdown]
-# ### 10.7.6 Optuna ile Prophet ayarı (AirPassengers, Bölüm 9'a dönüş)
+# ### 15.7.6 Optuna ile Prophet ayarı (AirPassengers, Bölüm 9'a dönüş)
 # Uygulama 9.3b'de `changepoint_prior_scale` test yılına bakarak seçilmişti. Burada ayarlar
 # 1957, 1958 ve 1959 yıllarını sırayla doğrulama yılı yapan genişleyen pencereyle seçilir;
 # 1960 yalnızca en sonda bir kez kullanılır.
@@ -336,10 +336,10 @@ print("1960 test MAE (Optuna ayarı):", round(prophet_mae(gelistirme, test_1960,
 print("1960 test MAE (varsayılan, çarpımsal):", round(prophet_mae(gelistirme, test_1960, 0.05, 10, "multiplicative"), 2))
 
 # %% [markdown]
-# ## 10.8 Makine arızası ve erken uyarı
+# ## 15.8 Makine arızası ve erken uyarı
 # Referans dönem: ilk 30 gün (içinde 20. günün sensör hatası da var). Günlük yük salınımını
 # çıkarmak için her saat dilimi için referans medyanı alınır; ölçek dayanıklı MAD ile bulunur
-# (10.4.3). Üç alarm kuralı karşılaştırılır: tek ölçümde |z| > 4, üç saat üst üste z > 4 ve
+# (15.4.3). Üç alarm kuralı karşılaştırılır: tek ölçümde |z| > 4, üç saat üst üste z > 4 ve
 # tek yönlü CUSUM (Bölüm 17.6).
 
 # %%
@@ -385,7 +385,7 @@ ax[0].legend(); ax[0].set_ylabel("mm/s"); ax[1].set_ylabel("CUSUM")
 plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# ## 10.9 Laboratuvar: kendi saldırınızı ekleyin
+# ## 15.9 Laboratuvar: kendi saldırınızı ekleyin
 # Test haftasına "alçaktan ve yavaş" bir saldırı eklenir ve iki profil ayarı sınanır:
 # elle seçilen k=4 ve Optuna'nın seçtiği k=8.3 (60 dk). Profil yalnızca eğitim haftalarından
 # öğrenildiği için test haftasına eklenen saldırı onu etkilemez.

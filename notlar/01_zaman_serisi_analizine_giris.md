@@ -87,7 +87,7 @@ Kovaryans şimdilik şöyle düşünülebilir: İki büyüklük birlikte ortalam
 Bu ilişkiye **otokorelasyon** (*autocorrelation*, kendi geçmişiyle korelasyon) denir ve ölçülmesi Bölüm 6'da ayrıntılı olarak ele alınır. Bu basit gözlemin üç önemli sonucu vardır:
 
 1. **Bağımlılık bir engel değil, bir fırsattır.** Geçmiş gelecek hakkında bilgi taşıdığı için tahmin yapabiliriz. ARIMA'dan LSTM'e kadar dersteki tüm modeller bu bağımlılığı farklı yollarla öğrenir.
-2. **Standart yöntemler olduğu gibi kullanılamaz.** Örneğin makine öğrenmesinde alışık olduğumuz *rastgele* eğitim-test ayrımı, gelecekteki bilgiyi modele sızdırır. Zaman serisinde test verisi her zaman eğitim verisinden **sonra** gelmelidir (Bölüm 8 ve Bölüm 15).
+2. **Standart yöntemler olduğu gibi kullanılamaz.** Örneğin makine öğrenmesinde alışık olduğumuz *rastgele* eğitim-test ayrımı, gelecekteki bilgiyi modele sızdırır. Zaman serisinde test verisi her zaman eğitim verisinden **sonra** gelmelidir (Bölüm 8 ve Bölüm 14).
 3. **Zamanın yönü önemlidir.** Model yalnızca geçmişi kullanarak geleceği tahmin etmelidir; tersini değil.
 
 > **Uygulama 1.2 · Seriyi karıştırınca ne kaybolur?** (R, ~4 dk)
@@ -127,7 +127,7 @@ Bir zaman serisini analiz ederken genellikle aşağıdaki beş amaçtan bir ya d
 | **Tanımlama** (description) | Seride hangi desenler var? | Satışlarda yıllık artış ve aralık ayı zirvesi var mı? |
 | **Açıklama** (explanation) | Seriyi hangi etkenler ve ilişkiler belirliyor? | Faizdeki artış birkaç ay sonra enflasyonu nasıl etkiliyor? |
 | **Tahmin** (forecasting) | Gelecekte hangi değerler bekleniyor? | Önümüzdeki 12 ayda kaç yolcu taşınacak? |
-| **Anomali tespiti** (anomaly detection) | Hangi gözlemler olağan dışı? | Bir sunucunun trafiğindeki ani sıçrama saldırı olabilir mi? (Bölüm 10) |
+| **Anomali tespiti** (anomaly detection) | Hangi gözlemler olağan dışı? | Bir sunucunun trafiğindeki ani sıçrama saldırı olabilir mi? (Bölüm 15) |
 | **Kontrol** (control) | Süreç istenen düzeyde nasıl tutulur? | Bir üretim hattındaki sıcaklık sapmaya başladığında ne zaman müdahale edilmeli? |
 
 Bu amaçlar birbirinden kopuk değildir. İyi bir tahmin için önce seriyi **tanımlamak** gerekir. Bir anomaliyi fark etmek için ise "normalde ne beklendiğini" gösteren bir tahmine ihtiyaç vardır: gözlenen değer tahmin aralığının (aşağıda tanımlanıyor) çok dışına düşüyorsa, o gözlem şüphelidir.
@@ -266,9 +266,9 @@ Ders 17 ana bölüm ve 2 tamamlayıcı okumadan oluşur; ana bölümler beş aş
 
 **2. R ile veri hazırlığı (Bölüm 4–6):** R'da tarih ve zaman nesneleriyle (`Date`, `POSIXct`, `lubridate`), zaman serisi nesneleriyle (`ts`, `xts`) çalışmayı öğreniriz. Ardından serileri görselleştirir, ayrıştırır ve ACF/PACF grafikleriyle serinin geçmişine ne kadar "bağlı" olduğunu okuruz.
 
-**3. Klasik modeller ve değerlendirme (Bölüm 7–10):** Box-Jenkins yaklaşımıyla ARIMA ve SARIMA modellerini, ardından üstel düzeltme (ETS) ve Theta yöntemlerini R ve Python'da kurarız. Bölüm 8'de modellerin başarısını ölçmek için hata metriklerini ve eğitim-test ayrımını öğreniriz; bu araçları sonraki tüm bölümlerde kullanacağız. Ardından Facebook Prophet'i inceleriz. Bölüm 10'da tahmin modellerini tersinden kullanarak ağ trafiğinde saldırıları ve bir makinede yaklaşan arızayı tespit eder, modellerin ayarlarını Optuna ile seçeriz.
+**3. Klasik modeller ve değerlendirme (Bölüm 7–9):** Box-Jenkins yaklaşımıyla ARIMA ve SARIMA modellerini, ardından üstel düzeltme (ETS) ve Theta yöntemlerini R ve Python'da kurarız. Bölüm 8'de modellerin başarısını ölçmek için hata metriklerini ve eğitim-test ayrımını öğreniriz; bu araçları sonraki tüm bölümlerde kullanacağız. Ardından Facebook Prophet'i inceleriz.
 
-**4. Yapay zeka yöntemleri (Bölüm 11–15):** Bir zaman serisini denetimli öğrenme problemine dönüştürmeyi ve derin öğrenme yaklaşımının temel fikirlerini (LSTM hücresi, Transformer) öğreniriz. Ardından XGBoost'u Python ve Weka ile, Weka'nın zaman serisi tahmin modülünü ve LSTM, GRU, 1D-CNN gibi derin öğrenme modellerini uygularız. Bölüm 15'te zaman sırasını bozmadan çapraz doğrulama yapmayı sağlayan `TimeSeriesSplit` ele alınır.
+**4. Yapay zeka yöntemleri ve anomali tespiti (Bölüm 10–15):** Bir zaman serisini denetimli öğrenme problemine dönüştürmeyi ve derin öğrenme yaklaşımının temel fikirlerini (LSTM hücresi, Transformer) öğreniriz. Ardından XGBoost'u Python ve Weka ile, Weka'nın zaman serisi tahmin modülünü ve LSTM, GRU, 1D-CNN gibi derin öğrenme modellerini uygularız. Bölüm 14'te zaman sırasını bozmadan çapraz doğrulama yapmayı sağlayan `TimeSeriesSplit` ele alınır. Bölüm 15'te öğrendiklerimizi bir araya getiririz: Tahmin modellerini tersinden kullanarak ağ trafiğinde saldırıları ve bir makinede yaklaşan arızayı tespit eder, modellerin ayarlarını Optuna ile seçeriz.
 
 **5. Kapanış (Bölüm 16–17):** Ders boyunca öğrenilenler, zaman serisi tahmininde dikkat edilmesi gereken on altın kuralda toplanır (Bölüm 16). Bölüm 17 ileri konuları ve dönem projesini içerir.
 

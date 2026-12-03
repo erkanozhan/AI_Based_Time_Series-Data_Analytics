@@ -1,4 +1,4 @@
-[İçindekiler](../Course_notes.md) · [← 15. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [17. İleri Konular ve Dönem Projesi →](17_ileri_konular_ve_donem_projesi.md)
+[İçindekiler](../Course_notes.md) · [← 15. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](15_anomali_tespiti_ve_optuna.md) · [17. İleri Konular ve Dönem Projesi →](17_ileri_konular_ve_donem_projesi.md)
 
 ## 16. Zaman Serisi Tahmininde 10 Altın Kural
 
@@ -10,7 +10,7 @@ Bu kontrol listesini deneyi tasarlarken ve sonuçları raporlamadan önce kullan
 
 ### 16.2. Zamansal Ayrımı Koruyun (Respect the Temporal Order)
 
-İleriye dönük performansı, tahmin başlangıcı ilerledikçe erişilebilir verilerle ölçün. Bölüm 15.1 klasik K-fold yönteminin hangi bilgi düzenini ölçtüğünü tartışır.
+İleriye dönük performansı, tahmin başlangıcı ilerledikçe erişilebilir verilerle ölçün. Bölüm 14.1 klasik K-fold yönteminin hangi bilgi düzenini ölçtüğünü tartışır.
 
 ### 16.3. Bir Referans Noktası Belirleyin (Establish a Baseline: The Naive Model)
 
@@ -26,15 +26,15 @@ Bilinen takvim ile gelecekte ancak tahmin edilebilen dış değişkenleri ayır�
 
 ### 16.6. Veri Sızıntısına Dikkat Edin (Watch Out for Leakage)
 
-Ölçekleyici ve diğer ön işlemleri her ayrımın eğitim diliminde uydurun. Erken durdurmayı ve hiperparametre seçimini iç doğrulamada yapın. Hazır özelliklerin hedef anından sonraki veriyi içermediğini kontrol edin (8.5 ve 15.4).
+Ölçekleyici ve diğer ön işlemleri her ayrımın eğitim diliminde uydurun. Erken durdurmayı ve hiperparametre seçimini iç doğrulamada yapın. Hazır özelliklerin hedef anından sonraki veriyi içermediğini kontrol edin (8.5 ve 14.4).
 
 ### 16.7. Teşhis Önemlidir: Hataları Kontrol Edin (Diagnostics Matter)
 
-Artık ortalamasını, otokorelasyonu ve değişen varyansı inceleyin. Test hatalarında özellikle başarısız dönemleri ve ufukları araştırın (7.6.6 ve 15.5).
+Artık ortalamasını, otokorelasyonu ve değişen varyansı inceleyin. Test hatalarında özellikle başarısız dönemleri ve ufukları araştırın (7.6.6 ve 14.5).
 
 ### 16.8. Belirsizliği Kucaklayın (Embrace Uncertainty)
 
-Belirtilen düzey için kapsama ve aralık skorunu birlikte ölçün. Kalibrasyon örneğinin hangi model ve zaman düzeninden geldiğini yazın (15.7).
+Belirtilen düzey için kapsama ve aralık skorunu birlikte ölçün. Kalibrasyon örneğinin hangi model ve zaman düzeninden geldiğini yazın (14.7).
 
 ### 16.9. Doğru Metriği Seçin (Choose the Right Metric)
 
@@ -42,7 +42,7 @@ Metrik seçimini kararın kaybına bağlayın. Sıfıra yakın hedeflerde yüzde
 
 ### 16.10. Karmaşıklık ≠ Doğruluk (Complexity ≠ Accuracy)
 
-Daha karmaşık modelin katkısını eşleşmiş test başlangıçlarında, referanslarla ve hesaplama maliyetiyle birlikte gösterin. Sinir ağlarında birden çok eğitim tohumu kullanın (14.5 ve 17.4).
+Daha karmaşık modelin katkısını eşleşmiş test başlangıçlarında, referanslarla ve hesaplama maliyetiyle birlikte gösterin. Sinir ağlarında birden çok eğitim tohumu kullanın (13.5 ve 17.4).
 
 ### 16.11. Kapanış
 
@@ -52,4 +52,4 @@ Dönem projesinden önce her madde için deney defterinize kanıt ekleyin. [Proj
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 15. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](15_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [17. İleri Konular ve Dönem Projesi →](17_ileri_konular_ve_donem_projesi.md)
+[İçindekiler](../Course_notes.md) · [← 15. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu](15_anomali_tespiti_ve_optuna.md) · [17. İleri Konular ve Dönem Projesi →](17_ileri_konular_ve_donem_projesi.md)

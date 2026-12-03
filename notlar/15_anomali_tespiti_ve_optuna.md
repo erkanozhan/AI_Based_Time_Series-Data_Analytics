@@ -1,8 +1,8 @@
-[İçindekiler](../Course_notes.md) · [← 9. Facebook Prophet](09_facebook_prophet.md) · [11. Yapay Zeka ile Zaman Serisi Analizine Giriş →](11_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
+[İçindekiler](../Course_notes.md) · [← 14. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [16. Zaman Serisi Tahmininde 10 Altın Kural →](16_zaman_serisi_tahmininde_10_altin_kural.md)
 
-## 10. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu
+## 15. Anomali Tespiti ve Optuna ile Hiperparametre Optimizasyonu
 
-Bölüm 7–9'da bir serinin gelecekteki değerlerini tahmin ettik ve Bölüm 9'da Prophet'ın her tahminin çevresine bir **belirsizlik aralığı** çizdiğini gördük. Bu bölümde aynı fikri tersinden kullanacağız. Model "normalde ne olması gerektiğini" söyler; gözlenen değer bu beklentiden belirgin biçimde saparsa bir **anomali** (*anomaly*) yakalamış oluruz.
+Bölüm 7–14'te bir serinin gelecekteki değerlerini istatistik ve yapay zekâ modelleriyle tahmin ettik. Bölüm 9'da Prophet'ın her tahminin çevresine bir **belirsizlik aralığı** çizdiğini, Bölüm 14'te ise modelleri zamanın sırasını bozmadan doğrulamayı gördük. Bu bölümde öğrendiklerimizi bir araya getirip tahmin fikrini tersinden kullanacağız. Model "normalde ne olması gerektiğini" söyler; gözlenen değer bu beklentiden belirgin biçimde saparsa bir **anomali** (*anomaly*) yakalamış oluruz.
 
 Bilgisayar mühendisliğinde anomali tespitinin en sık karşılaşılan iki uygulaması bu bölümün iki örneğini oluşturur:
 
@@ -13,23 +13,23 @@ Bölümün ikinci konusu **Optuna**'dır. Her anomali dedektörünün eşik, pen
 
 **Bölümün akışı** baştan sona koda dayanır:
 
-1. Veriyi yükleyip çizeceğiz ve olayların nerede olduğuna bakacağız (10.2).
-2. Basitten karmaşığa beş dedektör kuracağız ve hepsini aynı ölçülerle karşılaştıracağız (10.3–10.6).
-3. Dedektörlerin ayarlarını Optuna ile seçip test haftasında sınayacağız (10.7).
-4. Bir pompanın titreşim verisinde arızayı günler önceden haber vermeye çalışacağız (10.8).
-5. Test haftasına kendi saldırınızı ekleyip dedektörleri bu saldırıyla sınayacaksınız (10.9).
+1. Veriyi yükleyip çizeceğiz ve olayların nerede olduğuna bakacağız (15.2).
+2. Basitten karmaşığa beş dedektör kuracağız ve hepsini aynı ölçülerle karşılaştıracağız (15.3–15.6).
+3. Dedektörlerin ayarlarını Optuna ile seçip test haftasında sınayacağız (15.7).
+4. Bir pompanın titreşim verisinde arızayı günler önceden haber vermeye çalışacağız (15.8).
+5. Test haftasına kendi saldırınızı ekleyip dedektörleri bu saldırıyla sınayacaksınız (15.9).
 
 Her yöntemin matematiği **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır. Kodu çalıştırıp sonuçları yorumlamak için bu kutuları okumak gerekmez.
 
-**Açıklama:** Bölümde iki **sentetik** (benzetimle üretilmiş) veri seti kullanılır: 5 dakikalık ağ trafiği ve saatlik makine sensörü ölçümleri. Gerçek verilerde hangi anın anomali olduğu çoğu zaman bilinmez; sentetik veride ise her olayın yeri ve türü bilindiği için dedektörlerin başarısı sayıyla ölçülebilir. Gerçek veri setleri 10.10'da listelenmiştir.
+**Açıklama:** Bölümde iki **sentetik** (benzetimle üretilmiş) veri seti kullanılır: 5 dakikalık ağ trafiği ve saatlik makine sensörü ölçümleri. Gerçek verilerde hangi anın anomali olduğu çoğu zaman bilinmez; sentetik veride ise her olayın yeri ve türü bilindiği için dedektörlerin başarısı sayıyla ölçülebilir. Gerçek veri setleri 15.10'da listelenmiştir.
 
-> **Kod dosyası:** [`Codes/python/ch10_anomali_tespiti.py`](../Codes/python/ch10_anomali_tespiti.py) · [Notebook](../Codes/notebooks/ch10_anomali_tespiti.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch10_anomali_tespiti.ipynb) · Veri üretimi: [`Codes/python/ch10_veri_uretimi.py`](../Codes/python/ch10_veri_uretimi.py)
+> **Kod dosyası:** [`Codes/python/ch15_anomali_tespiti.py`](../Codes/python/ch15_anomali_tespiti.py) · [Notebook](../Codes/notebooks/ch15_anomali_tespiti.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch15_anomali_tespiti.ipynb) · Veri üretimi: [`Codes/python/ch15_veri_uretimi.py`](../Codes/python/ch15_veri_uretimi.py)
 >
 > Kurulum: `pip install prophet optuna`. Bölümdeki çıktılar Prophet 1.5.0, Optuna 5.1.0 ve scikit-learn 1.8.0 ile alınmıştır.
 
 ---
 
-### 10.1. Anomali Nedir?
+### 15.1. Anomali Nedir?
 
 **Anomali** ya da aykırı değer (*outlier*), serinin olağan davranışından belirgin biçimde sapan gözlem ya da gözlem grubudur (Bölüm 1.3). Tanımdaki kilit kelime **olağan**dır: Bir değerin anomali olup olmadığı, ona hangi bağlamda bakıldığına bağlıdır. Saat 14.00'te 800 istek sıradandır; aynı sayı saat 03.00'te dikkat çekicidir.
 
@@ -44,19 +44,19 @@ Zaman serilerinde dört tür anomali ayırt edilir:
 
 Kalıcı değişimleri tespit etmek Bölüm 17.6'nın konusudur. Bu bölümde ilk üç türe odaklanıyoruz.
 
-![Ağ trafiğinde dört anomali türü](../images/ch10_anomali_turleri.svg)
+![Ağ trafiğinde dört anomali türü](../images/ch15_anomali_turleri.svg)
 
-*Şekil 10.1 — Test haftasından dört kesit. (a) DDoS istek sayısını birkaç kat artırır. (b) Hizmet kesintisinde trafik sıfıra yaklaşır; anomali yalnızca yukarı yönlü değildir. (c) Gece yarısı taramasındaki 800 istek gündüz için olağandır; olağan dışı olan, saatidir. (d) Veri sızdırmada istek sayısı değişmez, giden veri 3–4 katına çıkar: Anomali başka bir değişkendedir.*
+*Şekil 15.1 — Test haftasından dört kesit. (a) DDoS istek sayısını birkaç kat artırır. (b) Hizmet kesintisinde trafik sıfıra yaklaşır; anomali yalnızca yukarı yönlü değildir. (c) Gece yarısı taramasındaki 800 istek gündüz için olağandır; olağan dışı olan, saatidir. (d) Veri sızdırmada istek sayısı değişmez, giden veri 3–4 katına çıkar: Anomali başka bir değişkendedir.*
 
 **Günlük hayattan bir örnek:** Banka, kartınızla yapılan 2000 liralık bir alışverişi öğle saatinde ve yaşadığınız şehirde sorunsuz onaylar. Aynı tutar gece saat 03.00'te başka bir ülkeden çekilirse işlem durdurulur ve size mesaj gelir. Tutar aynıdır; banka **bağlama** bakar.
 
 **Anomali her zaman saldırı ya da arıza değildir.** Bir kampanya günündeki trafik artışı da olağan dışıdır ama zararsızdır. Dedektörün görevi olağan dışı olanı bulmaktır; ne olduğuna analist ya da bakım mühendisi karar verir. Bu yüzden iyi bir dedektör az ve anlamlı alarm üretir.
 
-**Bu bölümdeki dedektörlerin hiçbiri eğitimde etiket kullanmaz.** Gerçek hayatta saldırılar nadirdir ve çoğu zaman sonradan fark edilir; elimizde "şu an saldırı vardı" diye işaretlenmiş yeterli örnek bulunmaz. Dedektörler bu yüzden yalnızca **olağan davranışı** öğrenir ve ondan sapmaları arar. Etiketler yalnızca iki yerde kullanılır: Doğrulama haftasında ayar seçerken (10.7) ve test haftasında başarıyı ölçerken.
+**Bu bölümdeki dedektörlerin hiçbiri eğitimde etiket kullanmaz.** Gerçek hayatta saldırılar nadirdir ve çoğu zaman sonradan fark edilir; elimizde "şu an saldırı vardı" diye işaretlenmiş yeterli örnek bulunmaz. Dedektörler bu yüzden yalnızca **olağan davranışı** öğrenir ve ondan sapmaları arar. Etiketler yalnızca iki yerde kullanılır: Doğrulama haftasında ayar seçerken (15.7) ve test haftasında başarıyı ölçerken.
 
 ---
 
-### 10.2. Veri: Ağ Trafiği ve Makine Sensörü
+### 15.2. Veri: Ağ Trafiği ve Makine Sensörü
 
 **Ağ trafiği** ([`data/ag_trafigi.csv`](../data/ag_trafigi.csv)), bir web sunucusunun 3–30 Mart 2025 arasındaki 5 dakikalık ölçümleridir (4 hafta, 8064 satır):
 
@@ -77,18 +77,18 @@ Olağan trafiğin iki mevsimselliği vardır: Gün içinde öğle ve akşam saat
 | Test | 24–30 Mart | 2016 | DDoS (25 Mart 13.00, 35 dk) · kesinti (26 Mart 11.00, 15 dk) · tarama (27 Mart 03.10, 40 dk) · sızdırma (28 Mart 00.30, 180 dk) · DDoS (29 Mart 21.00, 25 dk) |
 
 - **Eğitim** dönemi olağan davranışı öğrenmek için kullanılır. İçinde iki olay vardır: Gerçek hayatta "tertemiz" bir geçmiş nadiren bulunur ve dedektör buna dayanıklı olmalıdır.
-- **Doğrulama** dönemi eşik ve ayar seçimi içindir (10.7).
+- **Doğrulama** dönemi eşik ve ayar seçimi içindir (15.7).
 - **Test** dönemine ayarlar sabitlendikten sonra yalnızca **bir kez** bakılır.
 
 8064 satırın yalnızca 121'i (%1.5) etiketlidir. Anomali tespitinin temel güçlüğü budur: Sınıflar çok dengesizdir.
 
-![Sentetik ağ trafiği ve dönemler](../images/ch10_ag_trafigi.svg)
+![Sentetik ağ trafiği ve dönemler](../images/ch15_ag_trafigi.svg)
 
-*Şekil 10.2 — Dört haftalık ağ trafiği. Üstte istek sayısı, altta giden veri. Mavi zemin eğitim, sarı doğrulama, pembe test dönemidir; kırmızı noktalar etiketli olay satırlarıdır. Gece taraması ve sızdırma, üst grafikte gözle neredeyse fark edilmez.*
+*Şekil 15.2 — Dört haftalık ağ trafiği. Üstte istek sayısı, altta giden veri. Mavi zemin eğitim, sarı doğrulama, pembe test dönemidir; kırmızı noktalar etiketli olay satırlarıdır. Gece taraması ve sızdırma, üst grafikte gözle neredeyse fark edilmez.*
 
-**Makine sensörü** ([`data/makine_sensor.csv`](../data/makine_sensor.csv)), bir pompanın 6 Ocak – 5 Mart 2025 arasındaki saatlik ölçümleridir (1401 satır): `sicaklik_c` (°C), `titresim_mm_s` (titreşim hızı, mm/s RMS) ve `durum`. Sıcaklık ve titreşim günlük yükle birlikte salınır. 26 Ocak 13.00'te sensör tek bir hatalı ölçüm verir (`sensor_hatasi`); bu bir arıza **değildir**. 22 Şubat'tan itibaren rulman aşınmasıyla titreşim üstel olarak artar (`bozulma`) ve pompa 5 Mart 08.00'de arızalanır (`ariza`). Bozulmanın başlangıcından arızaya 272 saat vardır. Makine verisi 10.8'de kullanılır.
+**Makine sensörü** ([`data/makine_sensor.csv`](../data/makine_sensor.csv)), bir pompanın 6 Ocak – 5 Mart 2025 arasındaki saatlik ölçümleridir (1401 satır): `sicaklik_c` (°C), `titresim_mm_s` (titreşim hızı, mm/s RMS) ve `durum`. Sıcaklık ve titreşim günlük yükle birlikte salınır. 26 Ocak 13.00'te sensör tek bir hatalı ölçüm verir (`sensor_hatasi`); bu bir arıza **değildir**. 22 Şubat'tan itibaren rulman aşınmasıyla titreşim üstel olarak artar (`bozulma`) ve pompa 5 Mart 08.00'de arızalanır (`ariza`). Bozulmanın başlangıcından arızaya 272 saat vardır. Makine verisi 15.8'de kullanılır.
 
-Veri setleri depoda hazırdır. Nasıl üretildikleri [`ch10_veri_uretimi.py`](../Codes/python/ch10_veri_uretimi.py) dosyasında adım adım görülebilir. Dosyadaki `OLAYLAR` listesi değiştirilerek kendi senaryonuzu kurabilirsiniz.
+Veri setleri depoda hazırdır. Nasıl üretildikleri [`ch15_veri_uretimi.py`](../Codes/python/ch15_veri_uretimi.py) dosyasında adım adım görülebilir. Dosyadaki `OLAYLAR` listesi değiştirilerek kendi senaryonuzu kurabilirsiniz.
 
 ```python
 import numpy as np
@@ -104,7 +104,7 @@ print(egitim.sum(), dogrulama.sum(), test.sum())      # 4032 2016 2016
 
 ---
 
-### 10.3. Değerlendirme: Doğru Alarm ve Yanlış Alarm
+### 15.3. Değerlendirme: Doğru Alarm ve Yanlış Alarm
 
 Tahmin modellerini MAE, RMSE gibi hata metrikleriyle ölçtük (Bölüm 8). Bir anomali dedektörü ise her zaman dilimi için "alarm" ya da "alarm yok" der. Bu ikili kararlar gerçek etiketle karşılaştırılarak bir **karışıklık matrisi** (*confusion matrix*) kurulur:
 
@@ -147,7 +147,7 @@ $TP$: doğru alarm, $FP$: yanlış alarm, $FN$: kaçırılan olay dilimi sayıs�
 
 Bölümün kod dosyasındaki `degerlendir()` fonksiyonu bütün bu ölçüleri birlikte döndürür.
 
-> **Uygulama 10.3 · Karışıklık matrisini ve F1'i elle doğrulayın** (Python, ~3 dk)
+> **Uygulama 15.3 · Karışıklık matrisini ve F1'i elle doğrulayın** (Python, ~3 dk)
 >
 > On dilimlik küçük bir örnek: Dilim 3–5'te bir saldırı, dilim 9'da kısa bir başka saldırı var. Dedektör 4, 5 ve 7. dilimlerde alarm veriyor.
 >
@@ -187,11 +187,11 @@ Bölümün kod dosyasındaki `degerlendir()` fonksiyonu bütün bu ölçüleri b
 
 ---
 
-### 10.4. İstatistiksel Yöntemler: Eşikler ve Profiller
+### 15.4. İstatistiksel Yöntemler: Eşikler ve Profiller
 
 En basit dedektörler, olağan davranışı birkaç istatistikle (ortalama, standart sapma, medyan) özetler ve bu özetten fazla sapan gözlemlerde alarm verir.
 
-#### 10.4.1. Küresel z-Skoru
+#### 15.4.1. Küresel z-Skoru
 
 Ek B.5'teki üç sigma kuralını hatırlayalım: Bir gözlemin ortalamadan kaç standart sapma uzakta olduğu z-skoruyla ölçülür.
 
@@ -220,9 +220,9 @@ Küresel z  doğrulama: {'precision': 1.0, 'recall': 0.122, 'F1': 0.218, 'olay':
 
 Yalnızca DDoS yakalanır. Kesintide istek sıfıra iner, ama alt sınır negatif olduğu için alarm çıkmaz. Gece taramasındaki 800 istek de eşiğin altındadır. Küresel z-skoru günlük döngüyü bilmez: Gece ile gündüzü aynı ölçüyle değerlendirir.
 
-#### 10.4.2. Kayan z-Skoru
+#### 15.4.2. Kayan z-Skoru
 
-Günlük döngüyü hesaba katmanın ilk yolu, ortalama ve standart sapmayı **yalnızca yakın geçmişten** hesaplamaktır. Formül aynıdır; yalnızca $\bar{y}$ ve $s$, son 12 dilimden (1 saat) bulunur. O anki dilim bu pencereye girmez; yalnızca geçmiş kullanılır (`shift(1)`, Bölüm 11.1.5'teki sızıntı uyarısı).
+Günlük döngüyü hesaba katmanın ilk yolu, ortalama ve standart sapmayı **yalnızca yakın geçmişten** hesaplamaktır. Formül aynıdır; yalnızca $\bar{y}$ ve $s$, son 12 dilimden (1 saat) bulunur. O anki dilim bu pencereye girmez; yalnızca geçmiş kullanılır (`shift(1)`, Bölüm 10.1.5'teki sızıntı uyarısı).
 
 ```python
 gecmis = ag["istek"].shift(1).rolling(12)            # son 12 dilim, o anki dilim hariç
@@ -241,7 +241,7 @@ Dört olaydan üçünün başlangıcı yakalanır, ama bir haftada **59 yanlış
 
 Kayan pencere hızlı değişimleri yakalar, ama "olağan nedir?" sorusuna güvenilir bir cevap veremez.
 
-#### 10.4.3. Mevsimsel Profil ve Dayanıklı z-Skoru
+#### 15.4.3. Mevsimsel Profil ve Dayanıklı z-Skoru
 
 Daha iyi bir cevap için olağan davranışı **takvimin aynı dilimiyle** karşılaştırırız: Pazartesi 03.00'ü, eğitim dönemindeki bütün hafta içi 03.00–03.30 dilimleriyle; Cumartesi 20.00'yi, eğitim dönemindeki hafta sonu 20.00–20.30 dilimleriyle. Bu, Bölüm 2'deki mevsimsel bileşen fikrinin bir tablo hâlidir. Bu tabloya **mevsimsel profil** denir.
 
@@ -286,9 +286,9 @@ $d(t)$: $t$ anının takvim dilimi · $m_d$: eğitimde $d$ dilimine düşen log 
 
 </details>
 
-![Mevsimsel profil bandı](../images/ch10_profil_bandi.svg)
+![Mevsimsel profil bandı](../images/ch15_profil_bandi.svg)
 
-*Şekil 10.3 — 26–27 Mart. Kesikli çizgi aynı yarım saatin eğitim medyanı, mavi bant $\pm 4$ dayanıklı standart sapmadır. Saat 03.10'daki tarama, gün içinde olağan olan 800 isteğe ulaşır ama gece bandının çok üstündedir.*
+*Şekil 15.3 — 26–27 Mart. Kesikli çizgi aynı yarım saatin eğitim medyanı, mavi bant $\pm 4$ dayanıklı standart sapmadır. Saat 03.10'daki tarama, gün içinde olağan olan 800 isteğe ulaşır ama gece bandının çok üstündedir.*
 
 $k = 4$ eşiğiyle doğrulama sonucu ve değişkenlerin ayrı ayrı katkısı şöyledir:
 
@@ -300,7 +300,7 @@ Profil z   doğrulama: {'precision': 0.831, 'recall': 1.0, 'F1': 0.907, 'olay': 
 
 Dört olayın hepsi ilk dilimlerinde yakalanır ve F1 0.907'ye çıkar. Yalnızca istek sayısına bakan profil sızdırmayı göremez; yalnızca giden veriye bakan profil ise DDoS'u kaçırır (saldırıda istek başına giden veri küçüldüğü için toplam bayt olağan kalır). **Bir saldırı türü yalnızca bir değişkende iz bırakabilir**; bu yüzden birden çok değişkeni izlemek gerekir.
 
-> **Uygulama 10.4 · Küresel z-skoru ile profil yöntemini olay olay karşılaştırın** (Python, ~5 dk)
+> **Uygulama 15.4 · Küresel z-skoru ile profil yöntemini olay olay karşılaştırın** (Python, ~5 dk)
 >
 > İki dedektörü doğrulama dönemindeki her olay türü için ayrı değerlendirelim. Tablodaki sayı, o olayın dilimlerinden ne kadarında alarm verildiğidir (1.0: hepsinde).
 >
@@ -358,11 +358,11 @@ Dört olayın hepsi ilk dilimlerinde yakalanır ve F1 0.907'ye çıkar. Yalnızc
 > olay dışı alarm: {'z_istek': 5, 'z_giden_mb': 6, 'ikisi': 10}
 > ```
 >
-> Sızdırma artık tamamen yakalanır, ama iki dedektörün yanlış alarmları da toplanır (5 + 6 = 10 dilim). DDoS'u yalnızca istek profili, sızdırmayı yalnızca bayt profili görür. Değişken eklemek recall'u artırır, precision'ı biraz düşürür; eşiği yükseltmek bu dengeyi geri kurar (10.7).
+> Sızdırma artık tamamen yakalanır, ama iki dedektörün yanlış alarmları da toplanır (5 + 6 = 10 dilim). DDoS'u yalnızca istek profili, sızdırmayı yalnızca bayt profili görür. Değişken eklemek recall'u artırır, precision'ı biraz düşürür; eşiği yükseltmek bu dengeyi geri kurar (15.7).
 >
 > </details>
 
-#### 10.4.4. Analistin Ekranı: Alarm Listesi
+#### 15.4.4. Analistin Ekranı: Alarm Listesi
 
 F1 gibi ölçüler dedektörü karşılaştırmak içindir. Bir SOC analistinin önüne ise bir **alarm listesi** gelir: Her satır, ardışık alarmlardan oluşan bir vakadır. Profil dedektörünün ($k = 4$) doğrulama haftasında ürettiği listeyi çıkaralım:
 
@@ -401,11 +401,11 @@ Listeyi bir analist gibi okuyalım:
 - **Gerçek olaylar uzun ve şiddetlidir; yanlış alarmlar kısa ve sınırdadır.** Dört gerçek olayda en büyük $|z|$ 14.8 ile 35.9 arasındadır ve olaylar 4–30 dilim sürer. On yanlış alarmın hepsi tek dilimliktir ve $|z|$ 4 ile 6 arasında kalır.
 - **Yanlış alarmların sekizi hafta sonundadır, beşi Cumartesi akşamı.** Hafta sonu dilimlerinde yalnızca 24 eğitim gözlemi vardır; profil hafta sonunu hafta içinden daha az güvenilir öğrenir.
 
-İkinci gözlem pratik bir öneri verir: Eşiği 4'ten biraz yukarı çekmek ya da en az iki ardışık dilim şartı koymak yanlış alarmları eler. Bu ayarı tahminle değil, sistemli bir aramayla seçmek 10.7'nin konusudur.
+İkinci gözlem pratik bir öneri verir: Eşiği 4'ten biraz yukarı çekmek ya da en az iki ardışık dilim şartı koymak yanlış alarmları eler. Bu ayarı tahminle değil, sistemli bir aramayla seçmek 15.7'nin konusudur.
 
 ---
 
-### 10.5. Tahmine Dayalı Tespit: Prophet Aralığı
+### 15.5. Tahmine Dayalı Tespit: Prophet Aralığı
 
 Profil yöntemi olağan davranışı bir tabloyla özetler. Daha genel bir yol, olağan davranışı bir **tahmin modeliyle** öğrenmektir. Model her dilim için "istek sayısı büyük olasılıkla `yhat_lower` ile `yhat_upper` arasında olur" der. Gözlem bu aralığın dışına düşerse alarm verilir. Kural tek satırdır:
 
@@ -413,7 +413,7 @@ Profil yöntemi olağan davranışı bir tabloyla özetler. Daha genel bir yol, 
 alarm_prophet = (df_p["y"] < tahmin["yhat_lower"]) | (df_p["y"] > tahmin["yhat_upper"])
 ```
 
-Ek B.5'teki Gretl uygulaması da aynı fikre dayanır: Model olağanı açıklar, açıklayamadığı kısım (artık) büyüdüğünde alarm verilir. Tahmin aralığı yerine Bölüm 15.7'deki konformal aralık da kullanılabilir.
+Ek B.5'teki Gretl uygulaması da aynı fikre dayanır: Model olağanı açıklar, açıklayamadığı kısım (artık) büyüdüğünde alarm verilir. Tahmin aralığı yerine Bölüm 14.7'deki konformal aralık da kullanılabilir.
 
 Prophet'ı eğitim dönemiyle kurup doğrulama ve test dönemi için %99'luk aralık üretiyoruz. Varsayılan ayarlardan iki noktada ayrılıyoruz:
 
@@ -433,12 +433,12 @@ tahmin = m.predict(df_p.drop(columns="y"))
 alarm_prophet = (df_p["y"] < tahmin["yhat_lower"]) | (df_p["y"] > tahmin["yhat_upper"])
 ```
 
-1. **`n_changepoints=0`:** Prophet'ın trend belirsizliği, geçmişte gördüğü eğim değişimlerinin gelecekte de olacağını varsayar ve tahmin ufku uzadıkça aralığı genişletir (Şekil 9.2). Bu, aylar sonrasını tahmin ederken doğrudur. 5 dakikalık veride ise binlerce dilim ileriye bakıldığı için aralık birkaç gün içinde her şeyi kapsar ve hiçbir alarm çıkmaz (Uygulama 10.5). Dört haftalık bir dönemde trendin kırılmayacağını varsayıp değişim noktalarını kapatıyoruz.
+1. **`n_changepoints=0`:** Prophet'ın trend belirsizliği, geçmişte gördüğü eğim değişimlerinin gelecekte de olacağını varsayar ve tahmin ufku uzadıkça aralığı genişletir (Şekil 9.2). Bu, aylar sonrasını tahmin ederken doğrudur. 5 dakikalık veride ise binlerce dilim ileriye bakıldığı için aralık birkaç gün içinde her şeyi kapsar ve hiçbir alarm çıkmaz (Uygulama 15.5). Dört haftalık bir dönemde trendin kırılmayacağını varsayıp değişim noktalarını kapatıyoruz.
 2. **Hafta sonu dışsal değişkeni:** Haftalık mevsimsellik Fourier terimleriyle (Bölüm 9.1.2) yumuşak bir eğri olarak modellenir ve Cuma gece yarısındaki keskin düşüşü yuvarlar. Bunun yerine `add_regressor()` ile 0/1 değerli bir `hafta_sonu` **dışsal değişkeni** (*regressor*) ekliyoruz. Bu değişken Bölüm 9.1.3'teki tatil etkisi gibi çalışır: Değişkenin 1 olduğu her dilime aynı katkı eklenir. Log ölçekte bu, hafta sonu trafiğini sabit bir oranla küçültmek demektir.
 
-![Prophet tahmin aralığıyla anomali tespiti](../images/ch10_prophet_araligi.svg)
+![Prophet tahmin aralığıyla anomali tespiti](../images/ch15_prophet_araligi.svg)
 
-*Şekil 10.4 — 25–26 Mart, log eksen. Yeşil bant, yalnızca eğitim dönemiyle kurulan modelin %99'luk tahmin aralığıdır. 25 Mart 13.00'teki DDoS bandın üstüne, 26 Mart 11.00'deki kesinti bandın altına taşar.*
+*Şekil 15.4 — 25–26 Mart, log eksen. Yeşil bant, yalnızca eğitim dönemiyle kurulan modelin %99'luk tahmin aralığıdır. 25 Mart 13.00'teki DDoS bandın üstüne, 26 Mart 11.00'deki kesinti bandın altına taşar.*
 
 ```text
 Prophet    doğrulama: {'precision': 0.952, 'recall': 0.408, 'F1': 0.571, 'olay': '4/4', 'yanlis_alarm': 1, 'gecikme_dk': 8.8}
@@ -446,7 +446,7 @@ Prophet    doğrulama: {'precision': 0.952, 'recall': 0.408, 'F1': 0.571, 'olay'
 
 Prophet doğrulamada DDoS, kesinti ve taramanın bütün dilimlerinde alarm verir ve yalnızca bir yanlış alarm üretir. Recall'un düşük olmasının nedeni sızdırmadır: Model yalnızca istek sayısını izlediği için 150 dakikalık sızdırmanın 30 diliminden yalnızca birinde alarm verir. O dilimde de (22 Mart 01.35) istek sayısı tesadüfen 71'e düşmüştür; "4/4 olay" bu rastlantıdan gelir. Prophet de profil yöntemi gibi her değişken için ayrı kurulabilir. Ama değişken sayısı arttıkça bir sonraki bölümdeki çok değişkenli yöntemler daha pratik hâle gelir.
 
-> **Uygulama 10.5 · Varsayılan trendle aralık ne kadar genişler?** (Python, ~4 dk)
+> **Uygulama 15.5 · Varsayılan trendle aralık ne kadar genişler?** (Python, ~4 dk)
 >
 > `n_changepoints=0` satırının neden gerekli olduğunu görelim. Modeli varsayılan trendle kurup aralığın günden güne genişliğine bakın.
 >
@@ -485,15 +485,15 @@ Prophet doğrulamada DDoS, kesinti ve taramanın bütün dilimlerinde alarm veri
 >
 > <details><summary>Cevap</summary>
 >
-> Genişlik dört günde de yaklaşık 1.27'de sabit kalır ve test döneminde 81 alarm çıkar. Bunların yalnızca 27'si gerçek olaydır; 54'ü yanlış alarmdır. Yanlış alarmların hepsi üst sınırın üstündedir ve hepsi hafta içindedir; 37'si Perşembe ve Cuma günlerine düşer. Az sayıda Fourier terimiyle kurulan yumuşak haftalık eğri, hafta sonundaki keskin düşüşe birkaç gün önceden inmeye başlar. Model hafta sonuna yakın iş günlerinin trafiğini olduğundan düşük bekler ve bu günlerin olağan trafiği bandın üstüne taşar. 10.5'teki modelde haftalık mevsimsellik kapatılıp yerine `hafta_sonu` değişkeni eklendiğinde test döneminde 23 alarm kalır ve hepsi gerçektir (10.7.5'teki tablo).
+> Genişlik dört günde de yaklaşık 1.27'de sabit kalır ve test döneminde 81 alarm çıkar. Bunların yalnızca 27'si gerçek olaydır; 54'ü yanlış alarmdır. Yanlış alarmların hepsi üst sınırın üstündedir ve hepsi hafta içindedir; 37'si Perşembe ve Cuma günlerine düşer. Az sayıda Fourier terimiyle kurulan yumuşak haftalık eğri, hafta sonundaki keskin düşüşe birkaç gün önceden inmeye başlar. Model hafta sonuna yakın iş günlerinin trafiğini olduğundan düşük bekler ve bu günlerin olağan trafiği bandın üstüne taşar. 15.5'teki modelde haftalık mevsimsellik kapatılıp yerine `hafta_sonu` değişkeni eklendiğinde test döneminde 23 alarm kalır ve hepsi gerçektir (15.7.5'teki tablo).
 >
 > </details>
 
 ---
 
-### 10.6. Isolation Forest: Çok Değişkenli ve Gözetimsiz Tespit
+### 15.6. Isolation Forest: Çok Değişkenli ve Gözetimsiz Tespit
 
-Şimdiye kadarki yöntemler her değişkeni ayrı izledi. **Isolation Forest** (yalıtım ormanı), bütün değişkenlere birlikte bakar ve etiket kullanmaz. Fikri basittir: **Olağan dışı bir noktayı diğerlerinden ayırmak kolaydır.**
+Şimdiye kadarki yöntemler her değişkeni ayrı izledi. **Isolation Forest** (yalıtım ormanı), bütün değişkenlere birlikte bakar ve etiket kullanmaz. Bölüm 11'deki XGBoost gibi çok sayıda karar ağacından oluşur, ama ağaçlar bir hedef değeri tahmin etmek için değil, noktaları birbirinden ayırmak için kurulur. Fikri basittir: **Olağan dışı bir noktayı diğerlerinden ayırmak kolaydır.**
 
 **Günlük hayattan bir örnek:** "Aklımdan bir sınıf arkadaşımızı tuttum, evet/hayır sorularıyla bul" oyununu düşünün. Sınıfta tek kızıl saçlı öğrenciyi tutarsam "Saçı kızıl mı?" sorusuyla bir adımda bulursunuz. Ortalama görünümlü birini tutarsam çok soru sormanız gerekir.
 
@@ -517,7 +517,7 @@ Her 5 dakikalık dilim için altı özellik kullanıyoruz:
 | --- | --- |
 | `log_istek`, `log_bayt` | Trafiğin ve giden verinin düzeyi |
 | `bayt_istek` | İstek başına giden veri (log). DDoS'ta küçülür, sızdırmada büyür |
-| `saat_sin`, `saat_cos` | Günün saati. Sinüs ve kosinüs, 23.55 ile 00.00'ı birbirine yakın tutar (Bölüm 11.1.2'deki takvim özellikleri) |
+| `saat_sin`, `saat_cos` | Günün saati. Sinüs ve kosinüs, 23.55 ile 00.00'ı birbirine yakın tutar (Bölüm 10.1.2'deki takvim özellikleri) |
 | `hafta_sonu` | 0/1 |
 
 Saat özellikleri olmasaydı model "gece 800 istek" ile "gündüz 800 istek"i ayırt edemezdi. Bağlam, özellik olarak modele verilir.
@@ -538,7 +538,7 @@ esik = np.quantile(skor[egitim], 0.99)               # eğitimin en olağan dı�
 alarm_if = skor > esik
 ```
 
-`score_samples` olağan noktalara büyük, olağan dışı noktalara küçük değer verir; okumayı kolaylaştırmak için işaretini çeviriyoruz. Eşik, eğitim skorlarının %99'luk yüzdeliğidir: "Eğitimde gördüğüm en tuhaf %1 kadar tuhaf olan her şey alarm." Bu yüzdelik de bir hiperparametredir ve 10.7'de Optuna ile seçilecektir.
+`score_samples` olağan noktalara büyük, olağan dışı noktalara küçük değer verir; okumayı kolaylaştırmak için işaretini çeviriyoruz. Eşik, eğitim skorlarının %99'luk yüzdeliğidir: "Eğitimde gördüğüm en tuhaf %1 kadar tuhaf olan her şey alarm." Bu yüzdelik de bir hiperparametredir ve 15.7'de Optuna ile seçilecektir.
 
 ```text
 IForest    doğrulama: {'precision': 0.778, 'recall': 1.0, 'F1': 0.875, 'olay': '4/4', 'yanlis_alarm': 14, 'gecikme_dk': 0.0}
@@ -546,7 +546,7 @@ IForest    doğrulama: {'precision': 0.778, 'recall': 1.0, 'F1': 0.875, 'olay': 
 
 Isolation Forest hiçbir takvim tablosu kurmadan dört olayın hepsini yakalar. Sızdırmanın 30 diliminin hepsinde alarm verir, çünkü "gece saati + yüksek bayt + olağan istek" birleşimi eğitimde hiç görülmemiştir. Bunun bedeli 14 yanlış alarmdır.
 
-> **Uygulama 10.6 · Bağlamı modelden çıkarın** (Python, ~4 dk)
+> **Uygulama 15.6 · Bağlamı modelden çıkarın** (Python, ~4 dk)
 >
 > Daha sade bir özellik kümesiyle (düzey ve saat) Isolation Forest kuralım ve olay türü başına alarm oranına bakalım.
 >
@@ -599,19 +599,19 @@ Isolation Forest hiçbir takvim tablosu kurmadan dört olayın hepsini yakalar. 
 
 ---
 
-### 10.7. Optuna ile Hiperparametre Optimizasyonu
+### 15.7. Optuna ile Hiperparametre Optimizasyonu
 
-#### 10.7.1. Neden Sistemli Bir Arama?
+#### 15.7.1. Neden Sistemli Bir Arama?
 
-Şimdiye kadar her dedektörde bazı sayıları kendimiz seçtik: profil eşiği $k = 4$, dilim uzunluğu 30 dakika, Isolation Forest'ta ağaç sayısı 200 ve %99'luk eşik. Bunlar **hiperparametredir** (*hyperparameter*): Model veriden **kestirilmez**, modeli kurmadan önce biz belirleriz (Bölüm 12.1.4).
+Şimdiye kadar her dedektörde bazı sayıları kendimiz seçtik: profil eşiği $k = 4$, dilim uzunluğu 30 dakika, Isolation Forest'ta ağaç sayısı 200 ve %99'luk eşik. Bunlar **hiperparametredir** (*hyperparameter*): Model veriden **kestirilmez**, modeli kurmadan önce biz belirleriz. XGBoost'un ağaç derinliği ve öğrenme oranı (Bölüm 11.1.4) ya da LSTM'in birim sayısı (Bölüm 13) da birer hiperparametredir ve bu bölümde göreceğimiz yöntemle aynı şekilde seçilir.
 
 Elle birkaç değer denemek iki soruna yol açar. Birincisi, deneme sayısı hızla patlar: 3 hiperparametrenin her biri için 10 değer, 1000 deneme demektir (ızgara araması, *grid search*). İkincisi, Bölüm 9'daki Uygulama 9.3b'nin sonundaki soru: `changepoint_prior_scale` için en iyi değeri **test yılına bakarak** seçersek, test hatası artık modelin gerçek başarısını göstermez (Bölüm 8.1.1).
 
 **Optuna**, hiperparametre aramasını otomatikleştiren bir Python kütüphanesidir. Arama uzayını ve amacı siz tanımlarsınız; Optuna hangi ayarların deneneceğine, önceki denemelerin sonuçlarına bakarak karar verir.
 
-#### 10.7.2. İlk Adım: Kayan z-Skorunun Ayarları
+#### 15.7.2. İlk Adım: Kayan z-Skorunun Ayarları
 
-Optuna'yı en kötü dedektörümüzle tanıyalım. Kayan z-skoru (10.4.2) 12 dilimlik pencere ve 3 eşiğiyle doğrulamada 59 yanlış alarm vermişti. Belki pencere ya da eşik yanlış seçilmişti? İkisini Optuna'ya seçtirelim:
+Optuna'yı en kötü dedektörümüzle tanıyalım. Kayan z-skoru (15.4.2) 12 dilimlik pencere ve 3 eşiğiyle doğrulamada 59 yanlış alarm vermişti. Belki pencere ya da eşik yanlış seçilmişti? İkisini Optuna'ya seçtirelim:
 
 ```python
 import optuna
@@ -643,9 +643,9 @@ Optuna'nın bütün kullanımı bu beş adımdır:
 4. Denemelerin tamamı bir **çalışmadır** (*study*). F1 gibi büyümesi istenen skorlar için `"maximize"`, MAE gibi hatalar için `"minimize"` seçilir.
 5. `optimize()` denemeleri çalıştırır; `best_params` ve `best_value` en iyi sonucu verir.
 
-**Sonucu yorumlayalım.** Optuna pencereyi 213 dilime (yaklaşık 18 saate) ve eşiği 5.6'ya çıkarmıştır. 59 yanlış alarmın hepsi kaybolur ve F1 0.07'den 0.218'e çıkar. Ama bu, küresel z-skorunun (10.4.1) skorunun aynısıdır. Bu ayarla da yalnızca DDoS yakalanır. 18 saatlik pencere gece ile gündüzü birlikte içerdiği için kayan z-skoru küresel z-skoruna dönüşmüştür. **Optuna bir yöntemin en iyi ayarını bulur; yöntemin göremediği şeyi gösteremez.** Gece taramasını görmek için profil gibi bağlamı bilen bir yöntem gerekir.
+**Sonucu yorumlayalım.** Optuna pencereyi 213 dilime (yaklaşık 18 saate) ve eşiği 5.6'ya çıkarmıştır. 59 yanlış alarmın hepsi kaybolur ve F1 0.07'den 0.218'e çıkar. Ama bu, küresel z-skorunun (15.4.1) skorunun aynısıdır. Bu ayarla da yalnızca DDoS yakalanır. 18 saatlik pencere gece ile gündüzü birlikte içerdiği için kayan z-skoru küresel z-skoruna dönüşmüştür. **Optuna bir yöntemin en iyi ayarını bulur; yöntemin göremediği şeyi gösteremez.** Gece taramasını görmek için profil gibi bağlamı bilen bir yöntem gerekir.
 
-**Optuna bir sonraki ayarı nasıl seçer?** Varsayılan örnekleyici (*sampler*) **TPE**'dir (*Tree-structured Parzen Estimator*). Yeni bir şehirde iyi bir restoran aradığınızı düşünün. İlk birkaç akşam rastgele yerlere gidersiniz. Sonra memnun kaldığınız yerlerin hangi semtte toplandığına bakar, oralarda daha çok denersiniz, ama başka semtleri de tamamen bırakmazsınız. TPE de ilk denemeleri rastgele yapar, sonra iyi sonuç veren ayarların çevresinde yoğunlaşır. Uygulama 10.7'de TPE'yi rastgele aramayla (`RandomSampler`) karşılaştıracaksınız.
+**Optuna bir sonraki ayarı nasıl seçer?** Varsayılan örnekleyici (*sampler*) **TPE**'dir (*Tree-structured Parzen Estimator*). Yeni bir şehirde iyi bir restoran aradığınızı düşünün. İlk birkaç akşam rastgele yerlere gidersiniz. Sonra memnun kaldığınız yerlerin hangi semtte toplandığına bakar, oralarda daha çok denersiniz, ama başka semtleri de tamamen bırakmazsınız. TPE de ilk denemeleri rastgele yapar, sonra iyi sonuç veren ayarların çevresinde yoğunlaşır. Uygulama 15.7'de TPE'yi rastgele aramayla (`RandomSampler`) karşılaştıracaksınız.
 
 <details><summary>Matematiğini merak edenler için</summary>
 
@@ -655,11 +655,11 @@ TPE, denemeleri "iyi" (skoru en yüksek yaklaşık %10) ve "diğerleri" diye iki
 x_{\text{yeni}} = \arg\max_{x}\; \frac{\ell(x)}{g(x)}
 ```
 
-Optuna'nın diğer örnekleyicileri `RandomSampler`, `GridSampler` (ızgara), `CmaEsSampler` (evrimsel) ve `GPSampler`'dır (Gauss süreci). Ayrıca bir **budayıcı** (*pruner*), ara sonuçları kötü giden bir denemeyi erken durdurabilir (ör. bir sinir ağının ilk epoch'ları kötüyse; Bölüm 14'teki erken durdurmanın denemeler düzeyindeki karşılığı).
+Optuna'nın diğer örnekleyicileri `RandomSampler`, `GridSampler` (ızgara), `CmaEsSampler` (evrimsel) ve `GPSampler`'dır (Gauss süreci). Ayrıca bir **budayıcı** (*pruner*), ara sonuçları kötü giden bir denemeyi erken durdurabilir (ör. bir sinir ağının ilk epoch'ları kötüyse; Bölüm 13'teki erken durdurmanın denemeler düzeyindeki karşılığı).
 
 </details>
 
-#### 10.7.3. Profil Yönteminin Ayarlarını Seçmek
+#### 15.7.3. Profil Yönteminin Ayarlarını Seçmek
 
 Arama uzayı üç ayardan oluşur: eşik $k \in [2, 10]$, dilim uzunluğu $\{15, 30, 60\}$ dakika ve en az kaç ardışık dilimde alarm verilmesi gerektiği $\{1, 2, 3\}$. Amaç fonksiyonu, doğrulama dönemindeki F1'i döndürür. Test dönemi amaç fonksiyonunun içine hiç girmez.
 
@@ -671,7 +671,7 @@ def amac_profil(trial):
     k = trial.suggest_float("k", 2.0, 10.0)
     dilim = trial.suggest_categorical("dilim_dk", [15, 30, 60])
     en_az = trial.suggest_int("en_az", 1, 3)
-    alarm = profil_alarm(k, dilim, en_az)               # 10.4.3'teki profil + ardışıklık filtresi
+    alarm = profil_alarm(k, dilim, en_az)               # 15.4.3'teki profil + ardışıklık filtresi
     return degerlendir(ag.loc[dogrulama, "etiket"], alarm[dogrulama.values])["F1"]
 
 calisma_profil = optuna.create_study(direction="maximize",
@@ -686,15 +686,15 @@ En iyi ayar: {'k': 8.281407691144109, 'dilim_dk': 60, 'en_az': 1} doğrulama F1:
 
 `TPESampler(seed=42)` aramayı tekrarlanabilir kılar. Seçilen eşik ($k \approx 8.3$) elle seçtiğimiz 4'ün iki katıdır. Log ölçekte $8.3$ dayanıklı standart sapma, olağan oynaklığın çok dışında kalan sapmalardır. Bu veri setinde olaylar o kadar belirgindir ki yüksek eşik yanlış alarmları sıfırlar ve hiçbir olayı kaçırmaz.
 
-`calisma_profil.trials_dataframe()` bütün denemeleri tablo olarak verir. İlk sıralara bakınca dikkat çekici bir durum görülür: **Birçok deneme doğrulamada F1 = 1.0 alır** ($k$ = 6.4 ile 9.9 arası, 30 ya da 60 dakikalık dilim). Doğrulama döneminde yalnızca 4 olay olduğu için birbirinden farklı birçok ayar "kusursuz" görünür. Optuna bunlardan ilk bulduğunu raporlar. Bu bir uyarıdır: Az sayıda olayla yapılan seçim, test döneminde bu kadar iyi sonuç vermeyebilir (10.7.4).
+`calisma_profil.trials_dataframe()` bütün denemeleri tablo olarak verir. İlk sıralara bakınca dikkat çekici bir durum görülür: **Birçok deneme doğrulamada F1 = 1.0 alır** ($k$ = 6.4 ile 9.9 arası, 30 ya da 60 dakikalık dilim). Doğrulama döneminde yalnızca 4 olay olduğu için birbirinden farklı birçok ayar "kusursuz" görünür. Optuna bunlardan ilk bulduğunu raporlar. Bu bir uyarıdır: Az sayıda olayla yapılan seçim, test döneminde bu kadar iyi sonuç vermeyebilir (15.7.4).
 
-![Optuna paralel koordinat grafiği](../images/ch10_optuna_paralel.svg)
+![Optuna paralel koordinat grafiği](../images/ch15_optuna_paralel.svg)
 
-*Şekil 10.5 — 60 denemenin paralel koordinat grafiği. Her çizgi bir denemedir: Soldan sağa eşik, dilim uzunluğu ve ardışık alarm sayısını, en sağda doğrulama F1'ini gösterir. Düşük eşikli denemeler (mor ve yeşil çizgiler) F1'i belirgin biçimde düşürür; sarı çizgilerin çoğu $k > 5$ bölgesinden gelir.*
+*Şekil 15.5 — 60 denemenin paralel koordinat grafiği. Her çizgi bir denemedir: Soldan sağa eşik, dilim uzunluğu ve ardışık alarm sayısını, en sağda doğrulama F1'ini gösterir. Düşük eşikli denemeler (mor ve yeşil çizgiler) F1'i belirgin biçimde düşürür; sarı çizgilerin çoğu $k > 5$ bölgesinden gelir.*
 
 **Paralel koordinat grafiği** (*parallel coordinate plot*), çok boyutlu bir arama uzayını tek bakışta gösterir. Optuna'da `optuna.visualization.matplotlib.plot_parallel_coordinate(calisma_profil)` ile çizilir; `optuna.visualization.plot_param_importances()` ise hangi hiperparametrenin skoru en çok etkilediğini gösterir (etkileşimli sürümler için `plotly` paketi gerekir).
 
-> **Uygulama 10.7 · TPE ile rastgele aramayı karşılaştırın** (Python, ~5 dk)
+> **Uygulama 15.7 · TPE ile rastgele aramayı karşılaştırın** (Python, ~5 dk)
 >
 > Profil yöntemini iki ayarla (eşik ve dilim uzunluğu) 30 denemede ayarlayalım. `pip install optuna` gerekir.
 >
@@ -749,7 +749,7 @@ En iyi ayar: {'k': 8.281407691144109, 'dilim_dk': 60, 'en_az': 1} doğrulama F1:
 >
 > </details>
 
-#### 10.7.4. Doğrulamaya Aşırı Uyum: Isolation Forest Örneği
+#### 15.7.4. Doğrulamaya Aşırı Uyum: Isolation Forest Örneği
 
 Aynı yöntemle Isolation Forest'ın dört ayarını arıyoruz: ağaç sayısı, her ağacın örnek sayısı (`max_samples`), her ağacın kullandığı özellik oranı (`max_features`) ve eşik yüzdeliği.
 
@@ -772,7 +772,7 @@ En iyi ayar: {'n_estimators': 400, 'max_samples': 321, 'max_features': 0.571, 'y
 
 Doğrulama F1'i 0.875'ten 0.99'a çıkar. Optuna eşiği %99.7'ye yükseltmiştir: Alarm yalnızca eğitimin en uç binde üçü kadar tuhaf dilimlerde verilir. Bu ayarın test dönemindeki sonucuna bir sonraki tabloda bakacağız.
 
-#### 10.7.5. Test Dönemi Sonuçları
+#### 15.7.5. Test Dönemi Sonuçları
 
 Bütün ayarlar sabitlendikten sonra test dönemine **bir kez** bakıyoruz:
 
@@ -803,11 +803,11 @@ Olay bazında hangi yöntemin neyi yakaladığı:
 - **Kayan z-skorunun 5/5'i yanıltıcıdır:** Sızdırmayı "yakalaması", o gecenin herhangi bir dilimine düşen 60 yanlış alarmdan birinin rastlantısıdır. Olay bazlı ölçüler her zaman yanlış alarm sayısıyla birlikte okunmalıdır.
 - **Sızdırmayı yalnızca giden veriyi bağlamıyla izleyen yöntemler görür.** Prophet yalnızca istek sayısını modeller. Isolation Forest test haftasındaki daha küçük sızdırmayı ayıramaz.
 
-**Doğrulamaya aşırı uyuma karşı ne yapılır?** (1) Doğrulama için tek bir hafta yerine birden çok dönem kullanılır; Bölüm 15'teki `TimeSeriesSplit` ile her fold bir doğrulama haftası olur ve amaç fonksiyonu fold'ların ortalamasını döndürür. (2) Arama uzayı küçük tutulur; dört ayar, dört olay için fazladır. (3) Test sonucu ayar seçiminden sonra yalnızca bir kez raporlanır. Testi gördükten sonra ayar değiştirmek, Bölüm 8.1.1'deki sızıntıyı tekrarlamak olur.
+**Doğrulamaya aşırı uyuma karşı ne yapılır?** (1) Doğrulama için tek bir hafta yerine birden çok dönem kullanılır; Bölüm 14'teki `TimeSeriesSplit` ile her fold bir doğrulama haftası olur ve amaç fonksiyonu fold'ların ortalamasını döndürür. (2) Arama uzayı küçük tutulur; dört ayar, dört olay için fazladır. (3) Test sonucu ayar seçiminden sonra yalnızca bir kez raporlanır. Testi gördükten sonra ayar değiştirmek, Bölüm 8.1.1'deki sızıntıyı tekrarlamak olur.
 
-#### 10.7.6. Optuna ile Prophet'ın Ayarlarını Seçmek (Bölüm 9'a Dönüş)
+#### 15.7.6. Optuna ile Prophet'ın Ayarlarını Seçmek (Bölüm 9'a Dönüş)
 
-Uygulama 9.3b'de `changepoint_prior_scale` için `0.01` değeri 1960 MAE'sini 19.83'e indirmişti, ama bu değer test yılına bakarak seçilmişti. Şimdi aynı soruyu doğru kurgulayalım. Ayarlar yalnızca 1949–1959 verisiyle seçilecek; 1957, 1958 ve 1959 sırayla doğrulama yılı olacak (genişleyen pencere, Bölüm 15.2). 1960 yalnızca en sonda bir kez kullanılacak.
+Uygulama 9.3b'de `changepoint_prior_scale` için `0.01` değeri 1960 MAE'sini 19.83'e indirmişti, ama bu değer test yılına bakarak seçilmişti. Şimdi aynı soruyu doğru kurgulayalım. Ayarlar yalnızca 1949–1959 verisiyle seçilecek; 1957, 1958 ve 1959 sırayla doğrulama yılı olacak (genişleyen pencere, Bölüm 14.2). 1960 yalnızca en sonda bir kez kullanılacak.
 
 ```python
 hava = pd.read_csv("data/AirPassengers.csv")
@@ -850,14 +850,14 @@ Bu kodu çalıştırırken bazı denemelerde `Optimization terminated abnormally
 
 ---
 
-### 10.8. Makine Arızasında Erken Uyarı
+### 15.8. Makine Arızasında Erken Uyarı
 
 Ağ trafiğinde olaylar ani başlıyordu ve amaç onları hemen yakalamaktı. Kestirimci bakımda ise bozulma **yavaş** başlar. Önemli olan, arızadan **ne kadar önce** uyarı verildiğidir. Buna **öncü süre** (*lead time*) denir. Erken uyarı, yedek parçanın sipariş edilmesine ve bakımın planlı bir duruşa denk getirilmesine zaman tanır. Arızaya kalan süreyi doğrudan tahmin etmeye ise **kalan faydalı ömür** (*remaining useful life*, RUL) kestirimi denir; bu, gözetimli bir regresyon problemidir ve geçmişte arızalanmış çok sayıda makinenin verisini gerektirir.
 
 `makine_sensor.csv` için şu adımları uyguluyoruz:
 
 1. **Referans dönem:** İlk 30 gün (720 saat). Bu dönemde 26 Ocak'taki sensör hatası da vardır.
-2. **Günlük salınımı çıkarmak:** Titreşim günlük yükle salınır. Her saat dilimi için (00, 01, …, 23) referans dönemin medyanı hesaplanır ve gözlemden çıkarılır (10.4.3'teki profilin saatlik hâli).
+2. **Günlük salınımı çıkarmak:** Titreşim günlük yükle salınır. Her saat dilimi için (00, 01, …, 23) referans dönemin medyanı hesaplanır ve gözlemden çıkarılır (15.4.3'teki profilin saatlik hâli).
 3. **Dayanıklı ölçek:** Kalan artığın ölçeği MAD ile hesaplanır. Klasik standart sapma tek bir hatalı ölçüm yüzünden 0.195'e çıkar; MAD ile bulunan ölçek 0.114'tür ve gerçek sensör gürültüsünü (0.12) çok daha iyi yansıtır.
 4. **Üç alarm kuralı** karşılaştırılır: tek bir ölçümde $|z| > 4$; üç saat üst üste $z > 4$; ve tek yönlü CUSUM.
 
@@ -901,9 +901,9 @@ tek ölçüm |z| > 4      ilk alarm: 26.01 13:00  durum: sensor_hatasi arızaya 
 CUSUM > 10             ilk alarm: 24.02 03:00  durum: bozulma       arızaya kalan: 221 saat
 ```
 
-![Makine arızasında erken uyarı](../images/ch10_makine_cusum.svg)
+![Makine arızasında erken uyarı](../images/ch15_makine_cusum.svg)
 
-*Şekil 10.6 — Üstte saatlik titreşim, altta CUSUM istatistiği. Pembe bölge bozulma dönemidir (arızadan önceki 272 saat). Sensör hatası CUSUM'u yalnızca birkaç birim yükseltir. Bozulma başladıktan 51 saat sonra CUSUM eşiği aşar; üç saatlik kural ise ancak 79 saat daha sonra alarm verir.*
+*Şekil 15.6 — Üstte saatlik titreşim, altta CUSUM istatistiği. Pembe bölge bozulma dönemidir (arızadan önceki 272 saat). Sensör hatası CUSUM'u yalnızca birkaç birim yükseltir. Bozulma başladıktan 51 saat sonra CUSUM eşiği aşar; üç saatlik kural ise ancak 79 saat daha sonra alarm verir.*
 
 | Kural | İlk alarm | Durum | Arızaya kalan |
 | --- | --- | --- | ---: |
@@ -917,7 +917,7 @@ CUSUM > 10             ilk alarm: 24.02 03:00  durum: bozulma       arızaya kal
 
 CUSUM'un iki ayarı ($k$ ve $h$), hızla yanlış alarm arasındaki dengeyi belirler: Küçük $h$ daha erken ama daha sık alarm demektir. Gerçek bir tesiste bu iki ayar, geçmişteki arızalı ve arızasız dönemler üzerinde Optuna ile seçilebilir. Amaç fonksiyonu burada "ortalama öncü süre", kısıt ise "yılda en fazla $N$ yanlış alarm" olur.
 
-> **Uygulama 10.8 · R ile dayanıklı z-skoru ve öncü süre** (R, ~4 dk)
+> **Uygulama 15.8 · R ile dayanıklı z-skoru ve öncü süre** (R, ~4 dk)
 >
 > Aynı analizi R'ın temel fonksiyonlarıyla yapalım. `mad()` fonksiyonu 1.4826 katsayısını kendisi uygular.
 >
@@ -964,13 +964,13 @@ CUSUM'un iki ayarı ($k$ ve $h$), hızla yanlış alarm arasındaki dengeyi beli
 
 ---
 
-### 10.9. Laboratuvar: Kendi Saldırınızı Ekleyin
+### 15.9. Laboratuvar: Kendi Saldırınızı Ekleyin
 
-10.7.5'teki tabloda Optuna ile ayarlanan profil dedektörü test haftasında F1 = 0.983 aldı: beş olayın beşi yakalandı, sıfır yanlış alarm verildi. Bu dedektörü artık sunucuya kurabilir miyiz?
+15.7.5'teki tabloda Optuna ile ayarlanan profil dedektörü test haftasında F1 = 0.983 aldı: beş olayın beşi yakalandı, sıfır yanlış alarm verildi. Bu dedektörü artık sunucuya kurabilir miyiz?
 
 Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **gürültülüdür**: Trafik birkaç katına çıkar ya da sıfıra iner. Deneyimli bir saldırgan ise "**alçaktan ve yavaş**" (*low and slow*) gider. Trafiği yalnızca biraz artırır ama bunu saatlerce sürdürür. Bu laboratuvarda test haftasına böyle bir saldırı ekleyip iki profil ayarını sınayacaksınız: elle seçilen $k = 4$ ve Optuna'nın seçtiği $k = 8.3$.
 
-> **Uygulama 10.9 · Yavaş bir saldırıyı yakalayabilir miyiz?** (Python, ~5 dk)
+> **Uygulama 15.9 · Yavaş bir saldırıyı yakalayabilir miyiz?** (Python, ~5 dk)
 >
 > `saldiri_ekle()` verinin bir kopyasını alır ve belirtilen zaman aralığında istekleri bir katsayıyla çarpar, giden veriye ek megabayt ekler. Profil yalnızca eğitim haftalarından öğrenildiği için test haftasına eklenen saldırı onu etkilemez.
 >
@@ -979,7 +979,7 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 > ag = pd.read_csv("data/ag_trafigi.csv", parse_dates=["zaman"]).fillna({"olay": ""})
 > egitim = ag["zaman"] < "2025-03-17"
 >
-> def profil_z(veri, sutun, dilim_dk):                    # 10.4.3'teki dayanıklı z-skoru
+> def profil_z(veri, sutun, dilim_dk):                    # 15.4.3'teki dayanıklı z-skoru
 >     t = pd.DataFrame({"x": np.log1p(veri[sutun]), "hs": veri["zaman"].dt.dayofweek >= 5,
 >                       "dilim": (veri["zaman"].dt.hour * 60 + veri["zaman"].dt.minute) // dilim_dk})
 >     ozet = t[egitim].groupby(["hs", "dilim"])["x"].agg(med="median", mad=lambda v: (v - v.median()).abs().median())
@@ -1018,8 +1018,8 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 >
 > **Şimdi siz:**
 >
-> 1. Gece yavaş bir sızdırma deneyin: 30 Mart Pazar 01.00'den itibaren 6 saat boyunca her 5 dakikada 3 MB fazladan veri çıksın (`saldiri_ekle(ag, "2025-03-30 01:00", saat=6, ek_mb=3)`). Veri setindeki sızdırmalar her dilime 18–25 MB ekliyordu (10.7.5). Önce tahmin edin: Hangi ayar görür?
-> 2. `AYARLAR` listesine `("Profil k=5, 30 dk", 5, 30)` ekleyip iki saldırıyı yeniden deneyin. Bu ara ayar doğrulama ve test haftalarında kaç yanlış alarm verir? (10.4.4'teki alarm listesini $k = 5$ ile çıkararak bulabilirsiniz.)
+> 1. Gece yavaş bir sızdırma deneyin: 30 Mart Pazar 01.00'den itibaren 6 saat boyunca her 5 dakikada 3 MB fazladan veri çıksın (`saldiri_ekle(ag, "2025-03-30 01:00", saat=6, ek_mb=3)`). Veri setindeki sızdırmalar her dilime 18–25 MB ekliyordu (15.7.5). Önce tahmin edin: Hangi ayar görür?
+> 2. `AYARLAR` listesine `("Profil k=5, 30 dk", 5, 30)` ekleyip iki saldırıyı yeniden deneyin. Bu ara ayar doğrulama ve test haftalarında kaç yanlış alarm verir? (15.4.4'teki alarm listesini $k = 5$ ile çıkararak bulabilirsiniz.)
 >
 > <details><summary>Cevap</summary>
 >
@@ -1042,29 +1042,29 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 >
 > </details>
 
-**Neden böyle oldu?** Optuna'ya "doğrulama haftasında F1'i en büyük yap" dedik. Doğrulama haftasındaki dört saldırının hepsi gürültülüydü ($|z|$ 14.8 ile 35.9 arası, 10.4.4). Bu saldırıları kaçırmadan yanlış alarmları sıfırlamanın en kolay yolu eşiği yükseltmektir ve Optuna tam olarak bunu buldu. Optuna'nın hatası yoktur: **Ona hangi saldırıları gösterdiysek o saldırılar için ayar yaptı.** Test haftasındaki saldırılar da gürültülü olduğu için tablodaki 0.983 bu zayıflığı göstermedi.
+**Neden böyle oldu?** Optuna'ya "doğrulama haftasında F1'i en büyük yap" dedik. Doğrulama haftasındaki dört saldırının hepsi gürültülüydü ($|z|$ 14.8 ile 35.9 arası, 15.4.4). Bu saldırıları kaçırmadan yanlış alarmları sıfırlamanın en kolay yolu eşiği yükseltmektir ve Optuna tam olarak bunu buldu. Optuna'nın hatası yoktur: **Ona hangi saldırıları gösterdiysek o saldırılar için ayar yaptı.** Test haftasındaki saldırılar da gürültülü olduğu için tablodaki 0.983 bu zayıflığı göstermedi.
 
 Pratikte üç önlem alınır:
 
 1. **Doğrulama verisine sentetik saldırılar eklenir.** `saldiri_ekle()` ile doğrulama haftasına farklı şiddette yavaş saldırılar eklenir ve Optuna bunlar üzerinden de ayar arar. Güvenlik ekiplerinin düzenli yaptığı saldırı tatbikatları (*red team*) aynı amaca hizmet eder: Dedektörün görmesi gereken ama geçmişte yaşanmamış olayları üretmek.
-2. **Eşit iyi ayarlar arasından en düşük eşik seçilir.** 10.7.3'te birçok ayar doğrulamada F1 = 1.0 almıştı. Bunlardan en yüksek eşikli olanı değil, en düşük eşikli olanı seçmek dedektöre bir güvenlik payı bırakır.
+2. **Eşit iyi ayarlar arasından en düşük eşik seçilir.** 15.7.3'te birçok ayar doğrulamada F1 = 1.0 almıştı. Bunlardan en yüksek eşikli olanı değil, en düşük eşikli olanı seçmek dedektöre bir güvenlik payı bırakır.
 3. **Hangi saldırının görülmesi gerektiği önceden yazılır.** "Trafiği %50 artıran 3 saatlik bir saldırıyı 1 saat içinde fark etmeliyiz" gibi bir gereksinim, F1'in tek başına söylemediği bir şeyi söyler. Ayar seçimi bu gereksinimi sağlayan ayarlar arasından yapılır.
 
-Yanlış alarm ile duyarlılık arasında her zaman bir seçim yapılır: $k = 5$ haftada 2–3 yanlış alarm karşılığında yavaş saldırıları da görür. Bu dengenin nerede kurulacağına analistin iş yükü ve kaçırılan bir saldırının maliyeti birlikte karar verir (10.3).
+Yanlış alarm ile duyarlılık arasında her zaman bir seçim yapılır: $k = 5$ haftada 2–3 yanlış alarm karşılığında yavaş saldırıları da görür. Bu dengenin nerede kurulacağına analistin iş yükü ve kaçırılan bir saldırının maliyeti birlikte karar verir (15.3).
 
 ---
 
-### 10.10. Gerçek Hayata Geçerken
+### 15.10. Gerçek Hayata Geçerken
 
 **Bu bölümdeki yöntemlerin yeri.** Bu bölümdeki dedektörler etiket kullanmadı. Profil ve Prophet yalnızca olağan davranışı öğrenip ondan sapmayı aradı (*yarı gözetimli*, *semi-supervised*). Isolation Forest ise "olağan" için bir model kurmadan, verinin çoğundan kolayca ayrılan noktaları aradı (*gözetimsiz*, *unsupervised*). Etiketli olay sayısı arttıkça üçüncü bir yol açılır.
 
-**Gözetimli tespit.** Geçmişte etiketlenmiş çok sayıda olay varsa anomali tespiti bir **sınıflandırma** problemine dönüşür. Her zaman penceresi (ör. son 1 saatin özellikleri) "normal" ya da "saldırı" olarak etiketlenir ve XGBoost (Bölüm 12) ya da 1D-CNN (Bölüm 14) gibi bir sınıflandırıcı eğitilir. Bu durumda üç noktaya dikkat edilir:
+**Gözetimli tespit.** Geçmişte etiketlenmiş çok sayıda olay varsa anomali tespiti bir **sınıflandırma** problemine dönüşür. Her zaman penceresi (ör. son 1 saatin özellikleri) "normal" ya da "saldırı" olarak etiketlenir ve XGBoost (Bölüm 11) ya da 1D-CNN (Bölüm 13) gibi bir sınıflandırıcı eğitilir. Bu durumda üç noktaya dikkat edilir:
 
-- **Bölme zamana göre yapılır.** Rastgele bölmede aynı saldırının bitişik pencereleri hem eğitime hem teste düşer ve model saldırıyı "ezberleyerek" yüksek skor alır (Bölüm 15.1).
+- **Bölme zamana göre yapılır.** Rastgele bölmede aynı saldırının bitişik pencereleri hem eğitime hem teste düşer ve model saldırıyı "ezberleyerek" yüksek skor alır (Bölüm 14.1).
 - **Sınıf dengesizliği** için `class_weight="balanced"` (scikit-learn) ya da `scale_pos_weight` (XGBoost) kullanılır.
 - **Raporlama:** Doğruluk yerine F1, precision–recall eğrisi ya da dengeli doğruluk (*balanced accuracy*, iki sınıfın recall'larının ortalaması) raporlanır.
 
-**Derin öğrenme ile tespit.** Bölüm 14'teki LSTM ve 1D-CNN katmanlarıyla bir **otokodlayıcı** (*autoencoder*) kurulabilir. Otokodlayıcı, olağan pencereleri sıkıştırıp yeniden üretmeyi öğrenir. Olağan dışı bir pencereyi iyi yeniden üretemez ve yeniden kurma hatası (*reconstruction error*) büyür. Eşik, Isolation Forest'taki gibi eğitim hatalarının yüksek bir yüzdeliğinden seçilir.
+**Derin öğrenme ile tespit.** Bölüm 13'teki LSTM ve 1D-CNN katmanlarıyla bir **otokodlayıcı** (*autoencoder*) kurulabilir. Otokodlayıcı, olağan pencereleri sıkıştırıp yeniden üretmeyi öğrenir. Olağan dışı bir pencereyi iyi yeniden üretemez ve yeniden kurma hatası (*reconstruction error*) büyür. Eşik, Isolation Forest'taki gibi eğitim hatalarının yüksek bir yüzdeliğinden seçilir.
 
 **Üretimde dikkat edilecekler:**
 
@@ -1081,10 +1081,10 @@ Yanlış alarm ile duyarlılık arasında her zaman bir seçim yapılır: $k = 5
 | UNSW-NB15 | Etiketli ağ trafiği, dokuz saldırı türü | [research.unsw.edu.au](https://research.unsw.edu.au/projects/unsw-nb15-dataset) |
 | NASA PCoE veri deposu | Rulman, turbofan motoru, batarya gibi bileşenlerin arızaya kadar ölçümleri (kestirimci bakım, RUL) | [nasa.gov PCoE](https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/) |
 
-**Alıştırma.** NAB'daki `realKnownCause/machine_temperature_system_failure.csv` serisini (endüstriyel bir makinenin sıcaklığı, bilinen arızalarla) indirin. İlk %30'unu referans dönem alın ve 10.8'deki üç kuralı uygulayın. Her arıza penceresi için öncü süreyi ve toplam yanlış alarm sayısını raporlayın. Ardından CUSUM'un $k$ ve $h$ ayarlarını Optuna ile seçin; amaç fonksiyonu "yanlış alarm sayısı 2'yi aşmamak koşuluyla ortalama öncü süre" olsun. Seçimi referans dönemden sonraki ilk arızayla yapın, sonuncusunu test olarak saklayın.
+**Alıştırma.** NAB'daki `realKnownCause/machine_temperature_system_failure.csv` serisini (endüstriyel bir makinenin sıcaklığı, bilinen arızalarla) indirin. İlk %30'unu referans dönem alın ve 15.8'deki üç kuralı uygulayın. Her arıza penceresi için öncü süreyi ve toplam yanlış alarm sayısını raporlayın. Ardından CUSUM'un $k$ ve $h$ ayarlarını Optuna ile seçin; amaç fonksiyonu "yanlış alarm sayısı 2'yi aşmamak koşuluyla ortalama öncü süre" olsun. Seçimi referans dönemden sonraki ilk arızayla yapın, sonuncusunu test olarak saklayın.
 
 **Kaynaklar.** [Chandola, Banerjee ve Kumar, 2009 (anomali tespiti taraması)](https://doi.org/10.1145/1541880.1541882) · [Liu, Ting ve Zhou, 2008 (Isolation Forest)](https://doi.org/10.1109/ICDM.2008.17) · [Page, 1954 (CUSUM)](https://doi.org/10.1093/biomet/41.1-2.100) · [Akiba vd., 2019 (Optuna)](https://doi.org/10.1145/3292500.3330701) · [Optuna belgeleri](https://optuna.org)
 
 ---
 
-[İçindekiler](../Course_notes.md) · [← 9. Facebook Prophet](09_facebook_prophet.md) · [11. Yapay Zeka ile Zaman Serisi Analizine Giriş →](11_yapay_zeka_ile_zaman_serisi_analizine_giris.md)
+[İçindekiler](../Course_notes.md) · [← 14. TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama](14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md) · [16. Zaman Serisi Tahmininde 10 Altın Kural →](16_zaman_serisi_tahmininde_10_altin_kural.md)

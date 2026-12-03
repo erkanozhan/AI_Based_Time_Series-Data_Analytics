@@ -14,10 +14,10 @@ Zaman serilerini sınıflandırırken **dört bağımsız eksen** kullanırız. 
 >
 > | Serinin tipi | Tipik soru | Örnek yöntemler (bu derste) |
 > | --- | --- | --- |
-> | Tek değişkenli | "Bu serinin geçmişi geleceği hakkında ne söylüyor?" | ARIMA/SARIMA (Bölüm 7), Prophet (Bölüm 9), XGBoost (Bölüm 12), LSTM/GRU/1D-CNN (Bölüm 14) |
-> | Çok değişkenli | "Seriler birbirini nasıl etkiliyor?" | VAR (Bölüm 18, Gretl ile Bölüm 19), çok girdili LSTM/GRU (Bölüm 14) |
+> | Tek değişkenli | "Bu serinin geçmişi geleceği hakkında ne söylüyor?" | ARIMA/SARIMA (Bölüm 7), Prophet (Bölüm 9), XGBoost (Bölüm 11), LSTM/GRU/1D-CNN (Bölüm 13) |
+> | Çok değişkenli | "Seriler birbirini nasıl etkiliyor?" | VAR (Bölüm 18, Gretl ile Bölüm 19), çok girdili LSTM/GRU (Bölüm 13) |
 > | Durağan olmayan | "Seriyi nasıl durağan hâle getiririm?" | Fark alma, log dönüşümü (Bölüm 2.4, 3.2), ADF/KPSS testleri (Bölüm 3.2 ve 7.5) |
-> | Stokastik | "Tahminim ne kadar belirsiz?" | Tahmin aralıkları (Bölüm 7, 9), eğitim-test ayrımı ve hata metrikleri (Bölüm 8, 15) |
+> | Stokastik | "Tahminim ne kadar belirsiz?" | Tahmin aralıkları (Bölüm 7, 9), eğitim-test ayrımı ve hata metrikleri (Bölüm 8, 14) |
 
 ---
 

@@ -15,21 +15,21 @@ matplotlib>=3.8
 scikit-learn~=1.8.0
 
 # İstatistiksel modeller
-# statsmodels: Bölüm 2, 6, 7, 9, 18, 14 (pmdarima da arka planda statsmodels kullanır)
-# pmdarima:    Bölüm 7, 8, 14
+# statsmodels: Bölüm 2, 6, 7, 9, 13, 18 (pmdarima da arka planda statsmodels kullanır)
+# pmdarima:    Bölüm 7, 8, 13
 statsmodels~=0.15.0
 pmdarima~=2.1.0
 
-# Prophet (Bölüm 9, 10; ders notundaki çıktılar Prophet 1.5 ile alınmıştır)
+# Prophet (Bölüm 9, 15; ders notundaki çıktılar Prophet 1.5 ile alınmıştır)
 prophet~=1.5.0
 
-# Optuna: hiperparametre optimizasyonu (Bölüm 10; çıktılar Optuna 5.1 ile alınmıştır)
+# Optuna: hiperparametre optimizasyonu (Bölüm 15; çıktılar Optuna 5.1 ile alınmıştır)
 optuna~=5.1.0
 
-# XGBoost (Bölüm 12, 14, 15; ders notundaki çıktılar xgboost 3.2.0 ile alınmıştır)
+# XGBoost (Bölüm 11, 13, 14; ders notundaki çıktılar xgboost 3.2.0 ile alınmıştır)
 xgboost==3.2.0
 
-# Derin öğrenme: LSTM, GRU, 1D-CNN (Bölüm 14, 15; çıktılar TensorFlow 2.21 ile alınmıştır)
+# Derin öğrenme: LSTM, GRU, 1D-CNN (Bölüm 13, 14; çıktılar TensorFlow 2.21 ile alınmıştır)
 tensorflow~=2.21.0
 
 # Notebook'ları yerelde açmak için (isteğe bağlı)
