@@ -966,13 +966,55 @@ CUSUM'un iki ayarı ($k$ ve $h$), hızla yanlış alarm arasındaki dengeyi beli
 
 ### 15.9. Laboratuvar: Kendi Saldırınızı Ekleyin
 
-15.7.5'teki tabloda Optuna ile ayarlanan profil dedektörü test haftasında F1 = 0.983 aldı: beş olayın beşi yakalandı, sıfır yanlış alarm verildi. Bu dedektörü artık sunucuya kurabilir miyiz?
+Bu laboratuvarın sorusu şudur: **Test skoru yüksek bir dedektöre güvenebilir miyiz?** Cevabı bulmak için dedektöre, daha önce hiç görmediği türden bir saldırı gösterip ne yaptığına bakacağız.
 
-Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **gürültülüdür**: Trafik birkaç katına çıkar ya da sıfıra iner. Deneyimli bir saldırgan ise "**alçaktan ve yavaş**" (*low and slow*) gider. Trafiği yalnızca biraz artırır ama bunu saatlerce sürdürür. Bu laboratuvarda test haftasına böyle bir saldırı ekleyip iki profil ayarını sınayacaksınız: elle seçilen $k = 4$ ve Optuna'nın seçtiği $k = 8.3$.
+#### 15.9.1. Optuna Neden Bu Kadar Yüksek Bir Eşik Seçti?
 
-> **Uygulama 15.9 · Yavaş bir saldırıyı yakalayabilir miyiz?** (Python, ~5 dk)
+15.7.5'teki tabloda Optuna ile ayarlanan profil dedektörü ($k = 8.3$) test haftasında beş olayın beşini yakaladı ve hiç yanlış alarm vermedi (F1 = 0.983). Elle seçtiğimiz $k = 4$ ise 8 yanlış alarm verdi. Optuna'nın eşiği neden iki katına çıkardığını 15.4.4'teki alarm listesi gösterir:
+
+| Ne? | $\lvert z \rvert$ değerleri |
+| --- | --- |
+| Doğrulama haftasındaki gerçek saldırılar | 14.8 – 35.9 |
+| Yanlış alarmlar | 4 – 6 |
+
+İki grup arasında büyük bir boşluk vardır. Eşik bu boşluğa (6 ile 14.8 arasına) konursa bütün yanlış alarmlar susar ve hiçbir saldırı kaçmaz. Optuna bu boşluğu bulmuş ve eşiği 8.3'e koymuştur. Gördüğü veriye göre bu kusursuz bir karardır.
+
+Ama veri setindeki saldırıların hepsi **gürültülüdür**: Trafik birkaç katına çıkar ya da sıfıra iner. Deneyimli bir saldırgan ise **alçaktan ve yavaş** (*low and slow*) gider: Trafiği yalnızca biraz artırır ama bunu saatlerce sürdürür. Böyle bir saldırının $|z|$ değeri nerede olur?
+
+#### 15.9.2. Deney: Test Haftasına Yavaş Bir Saldırı Eklemek
+
+26 Mart Çarşamba 14.00 ile 17.00 arasındaki 3 saatte (36 tane 5 dakikalık dilim) istek sayısını 1.5 katına çıkaralım ve iki dedektörü çalıştıralım:
+
+![Yavaş saldırı ve iki eşik](../images/ch15_yavas_saldiri.svg)
+
+*Şekil 15.7 — Kesikli kırmızı çizgiler arasındaki 3 saatte trafik 1.5 katına çıkarılmıştır. Gri kesikli çizgi saldırı olmasaydı gözlenecek trafiktir. Mavi bant $k = 4$'ün, turuncu bant Optuna'nın seçtiği $k = 8.3$'ün olağan saydığı aralıktır. Saldırı mavi bandı birçok dilimde aşar (kırmızı noktalar), turuncu bandın ise hep içinde kalır.*
+
+Şekildeki sonuç sayılarla şöyledir:
+
+| Dedektör | Saldırının 36 diliminde alarm | İlk alarm |
+| --- | :---: | --- |
+| $k = 4$ (elle seçilen) | 21 | 14.00, saldırının ilk 5 dakikası |
+| $k = 8.3$ (Optuna, test F1 = 0.983) | **0** | yok |
+
+Yavaş saldırının 36 dilimindeki istek z-skorları 1.9 ile 7.0 arasındadır; ortası 4.2'dir. Bu, **yanlış alarmlarla (4–6) aynı bölgedir.** Optuna'nın 60 dakikalık profilinde en büyük değer 6.8'dir ve 8.3 eşiğine hiç ulaşmaz. Yanlış alarmları susturan eşik, yavaş saldırıyı da susturur. Trafiği iki katına çıkarsanız bile Optuna'nın ayarı 36 dilimden yalnızca birinde alarm verir.
+
+#### 15.9.3. Ders: Dedektör Yalnızca Gösterdiğimiz Saldırılara Göre Ayarlanır
+
+Bunu bir duman dedektörüne benzetebilirsiniz. Ekmek kızardıkça öten bir dedektörün hassasiyetini, ötmesin diye sonuna kadar düşürürsünüz. Büyük yangında yine öter, ama için için yanan bir yangını fark etmez.
+
+Optuna'nın hatası yoktur: **Ona hangi saldırıları gösterdiysek o saldırılar için ayar yaptı.** Test haftasındaki saldırılar da gürültülü olduğu için 0.983 bu zayıflığı göstermedi. Yüksek bir test skoru, yalnızca test verisindeki türden saldırılara karşı başarıyı gösterir.
+
+Pratikte üç önlem alınır:
+
+1. **Doğrulama verisine sentetik saldırılar eklenir.** Laboratuvardaki `saldiri_ekle()` ile doğrulama haftasına farklı şiddette yavaş saldırılar eklenir ve Optuna bunlar üzerinden de ayar arar. Güvenlik ekiplerinin düzenli yaptığı saldırı tatbikatları (*red team*) aynı amaca hizmet eder: Dedektörün görmesi gereken ama geçmişte yaşanmamış olayları üretmek.
+2. **Eşit iyi ayarlar arasından en düşük eşik seçilir.** 15.7.3'te birçok ayar doğrulamada F1 = 1.0 almıştı ($k$ = 6.4 ile 9.9 arası). En yüksek eşik yerine en düşüğünü seçmek dedektöre bir güvenlik payı bırakır.
+3. **Hangi saldırının görülmesi gerektiği önceden yazılır.** "Trafiği %50 artıran 3 saatlik bir saldırıyı 1 saat içinde fark etmeliyiz" gibi bir gereksinim, F1'in tek başına söylemediği bir şeyi söyler. Ayar, bu gereksinimi sağlayan ayarlar arasından seçilir.
+
+Yanlış alarm ile duyarlılık arasında her zaman bir seçim yapılır. Bu dengenin nerede kurulacağına analistin iş yükü ve kaçırılan bir saldırının maliyeti birlikte karar verir (15.3). Aşağıdaki uygulamada bu dengeyi kendiniz kuracaksınız.
+
+> **Uygulama 15.9 · Kendi saldırınızı ekleyin** (Python, ~5 dk)
 >
-> `saldiri_ekle()` verinin bir kopyasını alır ve belirtilen zaman aralığında istekleri bir katsayıyla çarpar, giden veriye ek megabayt ekler. Profil yalnızca eğitim haftalarından öğrenildiği için test haftasına eklenen saldırı onu etkilemez.
+> Şekil 15.7'deki deneyi kendiniz çalıştıralım. `saldiri_ekle()` verinin bir kopyasını alır ve belirtilen zaman aralığında istekleri bir katsayıyla çarpar, giden veriye ek megabayt ekler. Profil yalnızca eğitim haftalarından öğrenildiği için test haftasına eklenen saldırı onu etkilemez. `dene()` her ayar için saldırının kaç diliminde alarm verildiğini yazar.
 >
 > ```python
 > import numpy as np, pandas as pd
@@ -1014,12 +1056,12 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 > Profil Optuna k=8.3, 60 dk  alarm:  0/36 dilim   ilk alarm: NaT
 > ```
 >
-> $k = 4$ saldırıyı ilk dilimde fark eder ve 36 dilimin 21'inde alarm verir. **Test haftasının en iyi dedektörü ise saldırıyı hiç görmez** (`NaT`: alarm yok). Trafiği iki katına çıkarsanız bile (`istek_kat=2.0`) Optuna ayarı 36 dilimden yalnızca birinde alarm verir.
+> `NaT` (*not a time*), hiç alarm verilmediği için ilk alarm zamanının boş kaldığını gösterir.
 >
 > **Şimdi siz:**
 >
 > 1. Gece yavaş bir sızdırma deneyin: 30 Mart Pazar 01.00'den itibaren 6 saat boyunca her 5 dakikada 3 MB fazladan veri çıksın (`saldiri_ekle(ag, "2025-03-30 01:00", saat=6, ek_mb=3)`). Veri setindeki sızdırmalar her dilime 18–25 MB ekliyordu (15.7.5). Önce tahmin edin: Hangi ayar görür?
-> 2. `AYARLAR` listesine `("Profil k=5, 30 dk", 5, 30)` ekleyip iki saldırıyı yeniden deneyin. Bu ara ayar doğrulama ve test haftalarında kaç yanlış alarm verir? (15.4.4'teki alarm listesini $k = 5$ ile çıkararak bulabilirsiniz.)
+> 2. Ara bir eşik deneyin: `AYARLAR` listesine `("Profil k=5, 30 dk", 5, 30)` ekleyip iki saldırıyı yeniden çalıştırın. Bu ayar doğrulama ve test haftalarında kaç yanlış alarm verir? (15.4.4'teki alarm listesini $k = 5$ ile çıkararak bulabilirsiniz.) Siz analist olsaydınız hangi ayarı seçerdiniz?
 >
 > <details><summary>Cevap</summary>
 >
@@ -1032,7 +1074,7 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 > Profil k=5, 30 dk           alarm: 15/72 dilim   ilk alarm: 2025-03-30 02:00:00   (gece sızdırması)
 > ```
 >
-> Optuna ayarı gece sızdırmasını da hiç görmez. $k = 5$ iki saldırıyı da yakalar, ama ikisini de $k = 4$'ten 35 dakika geç fark eder. Üç ayarın gerçek olaylardaki karnesi şöyledir:
+> Optuna ayarı gece sızdırmasını da hiç görmez. $k = 5$ iki saldırıyı da yakalar, ama ikisini de $k = 4$'ten 35 dakika geç fark eder. Üç ayarın karnesi:
 >
 > | Ayar | Doğrulama F1 | Doğrulamada yanlış alarm | Test F1 | Testte yanlış alarm | Yavaş DDoS | Gece sızdırması |
 > | --- | ---: | ---: | ---: | ---: | :---: | :---: |
@@ -1040,17 +1082,9 @@ Bir saldırganın gözünden bakalım. Veri setindeki saldırıların hepsi **g�
 > | $k = 5$, 30 dk | 0.980 | 2 | 0.975 | 3 | 8/36 | 15/72 |
 > | $k = 8.3$, 60 dk (Optuna) | 1.000 | 0 | 0.983 | 0 | 0/36 | 0/72 |
 >
+> Tek doğru cevap yoktur. $k = 5$, haftada 2–3 yanlış alarm karşılığında iki yavaş saldırıyı da görür ve çoğu güvenlik ekibi için makul bir orta noktadır. Analist sayısı azsa ve yavaş saldırılar başka bir sistemle izleniyorsa yüksek eşik de savunulabilir. Önemli olan, seçimin yalnızca F1'e bakılarak değil, bu tablodaki bedeller tartılarak yapılmasıdır.
+>
 > </details>
-
-**Neden böyle oldu?** Optuna'ya "doğrulama haftasında F1'i en büyük yap" dedik. Doğrulama haftasındaki dört saldırının hepsi gürültülüydü ($|z|$ 14.8 ile 35.9 arası, 15.4.4). Bu saldırıları kaçırmadan yanlış alarmları sıfırlamanın en kolay yolu eşiği yükseltmektir ve Optuna tam olarak bunu buldu. Optuna'nın hatası yoktur: **Ona hangi saldırıları gösterdiysek o saldırılar için ayar yaptı.** Test haftasındaki saldırılar da gürültülü olduğu için tablodaki 0.983 bu zayıflığı göstermedi.
-
-Pratikte üç önlem alınır:
-
-1. **Doğrulama verisine sentetik saldırılar eklenir.** `saldiri_ekle()` ile doğrulama haftasına farklı şiddette yavaş saldırılar eklenir ve Optuna bunlar üzerinden de ayar arar. Güvenlik ekiplerinin düzenli yaptığı saldırı tatbikatları (*red team*) aynı amaca hizmet eder: Dedektörün görmesi gereken ama geçmişte yaşanmamış olayları üretmek.
-2. **Eşit iyi ayarlar arasından en düşük eşik seçilir.** 15.7.3'te birçok ayar doğrulamada F1 = 1.0 almıştı. Bunlardan en yüksek eşikli olanı değil, en düşük eşikli olanı seçmek dedektöre bir güvenlik payı bırakır.
-3. **Hangi saldırının görülmesi gerektiği önceden yazılır.** "Trafiği %50 artıran 3 saatlik bir saldırıyı 1 saat içinde fark etmeliyiz" gibi bir gereksinim, F1'in tek başına söylemediği bir şeyi söyler. Ayar seçimi bu gereksinimi sağlayan ayarlar arasından yapılır.
-
-Yanlış alarm ile duyarlılık arasında her zaman bir seçim yapılır: $k = 5$ haftada 2–3 yanlış alarm karşılığında yavaş saldırıları da görür. Bu dengenin nerede kurulacağına analistin iş yükü ve kaçırılan bir saldırının maliyeti birlikte karar verir (15.3).
 
 ---
 
