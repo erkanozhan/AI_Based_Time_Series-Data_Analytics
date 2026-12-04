@@ -6,6 +6,29 @@ Bir zaman serisini analiz etmeden önce, onu anlatırken kullanacağımız ortak
 
 Bunu bir müzik parçasına benzetebiliriz: Kulağımıza tek bir ses gelir, ama o ses aslında bas gitar (yavaş ve uzun vadeli hareket), davul (düzenli tekrar eden ritim) ve birkaç rastgele tınının toplamıdır. Zaman serisi analizinde de gözlediğimiz tek bir çizginin arkasındaki bu "enstrümanları" birbirinden ayırmaya çalışırız.
 
+**Önce sonucu görelim.** Bölümün vardığı yer aşağıdaki dört satırdır. `AirPassengers` serisini (1949–1960 arası aylık havayolu yolcu sayısı, bin kişi) parçalarına ayırıyoruz:
+
+```r
+ayr <- decompose(AirPassengers, type = "multiplicative")   # seriyi bileşenlerine ayır
+plot(ayr)                                                  # dört panel: gözlenen, trend, mevsim, kalan
+round(ayr$figure, 2)                                       # 12 ayın mevsim katsayısı
+round(range(ayr$trend, na.rm = TRUE))                      # trend nereden nereye çıkıyor?
+```
+
+```text
+ [1] 0.91 0.88 1.01 0.98 0.98 1.11 1.23 1.22 1.06 0.92 0.80 0.90
+[1] 127 475
+```
+
+Dört satır, tek bir çizgiyi "enstrümanlarına" ayırdı. Trend 12 yılda 127 binden 475 bin yolcuya çıkıyor. Mevsim katsayıları her yıl tekrar eden deseni veriyor: Temmuz trendin %23 üstünde (1.23), Kasım %20 altında (0.80). Bu çıktıyı okuyabilmek için bölüm dört soruyu yanıtlıyor:
+
+1. Bir seriyi anlatırken hangi kelimeleri ve simgeleri kullanırız: gözlem, frekans, gecikme, fark? (2.1)
+2. Trend, mevsimsellik, döngü ve gürültü nedir; mevsim döngüden nasıl ayrılır? (2.2 ve 2.3)
+3. Kodda neden `"multiplicative"` yazdık? (2.4)
+4. `decompose()` arka planda ne yapar, grafiği nasıl okunur? (2.5)
+
+Sondaki laboratuvarda (2.7) aynı adımları hiç görmediğiniz bir seriye uygulayacaksınız.
+
 ---
 
 ### 2.1. Temel Kavramlar
@@ -14,19 +37,9 @@ Bunu bir müzik parçasına benzetebiliriz: Kulağımıza tek bir ses gelir, ama
 
 *Şekil 2.1 — Bir zaman serisinin temel kavramları: gözlem ($`x_t`$), zaman dizini ($`t`$), örnekleme aralığı ($`\Delta t`$) ve gecikme ($`h`$).*
 
-> **Simge notu:** $`\Delta t`$ *(delta t)*: ardışık iki gözlem arasındaki zaman farkı (örnekleme aralığı)
-
 **Açıklama:** Bölüm 1.1'de tanımladığımız gibi zaman serisi, bir büyüklüğün zaman içinde **sırayla** kaydedilmiş değerleridir. 1.2'de gördüğümüz gibi bu sırayı bozmak, bir filmin karelerini karıştırmak gibidir; hikâye kaybolur.
 
-**Tanım:** 1.1'deki tanımı, gözlemleri tek tek sayarak şöyle de yazabiliriz:
-
-```math
-\underbrace{\lbrace x_t\rbrace_{t=1}^{T}}_{\substack{t = 1\text{'den }T\text{'ye kadar}\\\text{gözlemlerin dizisi}}} = \lbrace \overbrace{x_1}^{\text{ilk gözlem}}, x_2, \dots, \overbrace{x_T}^{\text{son gözlem}} \rbrace
-```
-
-**Ne anlatıyor?** Seri, birinci gözlemden $T$'nci gözleme kadar zaman sırasıyla dizilmiş $T$ değerden oluşur; alt indis her değerin kaçıncı zaman noktasına ait olduğunu gösterir.
-
-> **Simge notu:** $`\lbrace x_t \rbrace_{t=1}^{T}`$ *(x t, t eşittir 1'den T'ye)*: t = 1, 2, …, T anlarındaki gözlemlerin sıralı kümesi · $`\dots`$ *(üç nokta)*: aradaki terimler aynı düzenle devam eder
+**Tanım:** 1.1'deki tanımı gözlemleri tek tek sayarak da yazabiliriz: Seri, zaman sırasıyla dizilmiş $x_1, x_2, \dots, x_T$ değerlerinden oluşur ve kısaca $\lbrace x_t \rbrace_{t=1}^{T}$ diye gösterilir. Alt indis her değerin kaçıncı zaman noktasına ait olduğunu, $T$ ise toplam gözlem sayısını söyler.
 
 Bu gösterimdeki kavramlar şunlardır:
 
@@ -58,9 +71,13 @@ Ayrıca $B^2 x_3 = x_1 = 5$'tir: 3. dönemden iki adım geri gidince 1. döneme 
 
 **Günlük hayattan bir örnek:** Bir kırtasiyeci eylül satışını ağustosla kıyaslarsa her yıl "büyük artış" görür, çünkü okullar eylülde açılır. Doğru soru "Geçen eylüle göre ne kadar arttık?" sorusudur. Mevsimsel fark tam olarak bunu yapar: Mevsim etkisini dışarıda bırakıp yıllık değişimi gösterir.
 
+Kaynaklarda birinci farkın $(1 - B)x_t$, mevsimsel farkın $(1 - B^s)x_t$ diye yazıldığını göreceksiniz; ikisi de yukarıdaki farkların kısa yazımıdır. Bölüm 3.2 **birim kök** kavramına bu yazımdan ulaşır. Bir de karıştırılmaması gereken iki simge var: Fark operatörü $\nabla$ (*nabla*, ters üçgen) ile büyük delta $\Delta$ farklıdır; $\Delta t$ bu bölümde iki gözlem arasındaki süreyi gösterir.
+
+<details><summary>Matematiğini merak edenler için: operatörlerle cebir</summary>
+
 Operatörlerin işe yarayan özelliği, komutları sayılar gibi parantez içinde toplayıp çıkarabilmemizdir. $(1 - B)x_t$ ifadesinde parantezi dağıtırız: "$`x_t`$'nin kendisi" eksi "$`x_t`$'ye $B$ komutunun uygulanmış hâli", yani $1 \cdot x_t - B x_t = x_t - x_{t-1}$. Bu tam olarak birinci farktır. Yukarıdaki seride $t = 3$ için $(1 - B)x_3 = 6 - 8 = -2$ bulunur. Aynı şekilde $\nabla_s x_t = (1 - B^s) x_t$ yazılır. Bölüm 3.2'de bu yazım bir adım daha ileri götürülecek: $B$ komutunun yerine geçici olarak sıradan bir bilinmeyen koyacak ve **birim kök** kavramına buradan ulaşacağız.
 
-> **Simge notu:** $`B`$ *(be)*: gecikme (backshift) operatörü, seriyi bir adım geriye kaydırır · $`L`$ *(le, lag)*: aynı operatörün birçok kaynaktaki adı · $`B^h`$ *(be üzeri h)*: B'nin h kez uygulanması, yani h adım geri kaydırma · $`\nabla`$ *(nabla, ters üçgen)*: birinci fark operatörü. Büyük delta $`\Delta`$ ile karıştırılmamalıdır; $`\Delta t`$ yukarıda iki gözlem arasındaki süreyi gösteriyor · $`\nabla_s`$ *(nabla s)*: s adımlık mevsimsel fark operatörü
+</details>
 
 > **Uygulama 2.1 · Fark operatörünü R'a hesaplatın** (R, ~3 dk)
 >
@@ -102,7 +119,7 @@ Gözlediğimiz satış rakamı, bu dört etkinin **üst üste binmiş** hâlidir
 \underbrace{x_t}_{\text{gözlenen değer}} = \overbrace{T_t}^{\text{trend}} + \underbrace{S_t}_{\text{mevsimsellik}} + \overbrace{C_t}^{\text{döngü}} + \underbrace{I_t}_{\text{düzensiz bileşen}}
 ```
 
-**Ne anlatıyor?** Gözlenen değer, her $t$ anında trend, mevsimsellik, döngü ve düzensiz bileşenin o andaki değerlerinin toplanmasıyla oluşur. Bileşenler birbirinin büyüklüğünü değiştirmez; her biri gözleme kendi payını ekler.
+**Ne anlatıyor?** Gözlenen değer, her $t$ anında trend, mevsimsellik, döngü ve düzensiz bileşenin o andaki değerlerinin toplanmasıyla oluşur. Bileşenler birbirinin büyüklüğünü değiştirmez; her biri gözleme kendi payını ekler. Alt indisli $T_t$ trend bileşenidir; alt indissiz $T$ ise 2.1'deki gibi toplam gözlem sayısıdır.
 
 ![Zaman serisinin bileşenlerine ayrıştırılması](../images/ts_decomposition.svg)
 
@@ -124,11 +141,17 @@ Gözlediğimiz satış rakamı, bu dört etkinin **üst üste binmiş** hâlidir
 
 Toplam sembolü $\sum$ (büyük sigma) "topla" komutudur. Altındaki $j = 1$ "saymaya 1'den başla", üstündeki $s$ "$`s`$'de dur" demektir; aradaki her $j$ için $S_j$ terimleri toplanır. Çeyreklik bir seride ($s = 4$) mevsim etkileri $+10$, $-5$, $+15$, $-20$ ise $\sum_{j=1}^{4} S_j = 10 + (-5) + 15 + (-20) = 0$ olur. Yani bazı çeyrekler ortalamanın üstünde, bazıları altındadır ama yıl boyunca birbirlerini dengelerler. Mevsimsellik yıllık toplamı değil, toplamın çeyreklere nasıl dağıldığını değiştirir.
 
+$I_t \sim \text{iid}(0, \sigma^2)$ ifadesi şöyle okunur: "$`I_t`$ değerleri birbirinden bağımsızdır, hepsi aynı olasılık dağılımından gelir; bu dağılımın ortalaması 0, varyansı $\sigma^2$'dir." **Varyans** (*variance*), değerlerin ortalama etrafında ne kadar yayıldığının ölçüsüdür. Hesabı şöyledir: Her değerin ortalamadan farkı alınır, bu farkların karesi alınır ve karelerin ortalaması bulunur. Örneğin 2, 4 ve 6 değerlerinin ortalaması 4'tür. Ortalamadan farklar −2, 0 ve 2, kareleri 4, 0 ve 4'tür. Karelerin ortalaması $8/3 \approx 2.67$ olur. Kare almamızın nedeni, eksi ve artı farkların birbirini götürmesini engellemektir (farkların düz toplamı her zaman sıfırdır). Varyansın karekökü **standart sapma**dır (*standard deviation*, $\sigma$; burada $\sqrt{2.67} \approx 1.63$) ve aynı yayılımı verinin kendi biriminde ifade eder.
+
+**Günlük hayattan bir örnek:** İki fırının ekmekleri ortalama 250 gram gelsin. Birinde ekmekler 245–255 gram arasında, diğerinde 200–300 gram arasında. Ortalama aynı, ama ikinci fırının varyansı çok daha büyüktür. Standart sapma, "Bir ekmek ortalamadan tipik olarak kaç gram şaşar?" sorusunun cevabıdır. Dikkat: Standart sapma en büyük sapma değil, tipik sapmadır; ikinci fırında bazı ekmekler 50 gram şaşar, ama standart sapma bundan küçüktür.
+
+Bu tür bir gürültüye "beyaz" denmesinin nedeni bir benzetmedir: Beyaz ışık bütün renkleri (dalga boylarını) eşit ölçüde içerir; beyaz gürültü de yavaş ve hızlı bütün salınımları (frekansları) eşit güçte içerir. Hiçbir ritim öne çıkmadığı için seride bir düzen ya da tekrar görülmez.
+
+<details><summary>Matematiğini merak edenler için: beyaz gürültünün, ortalamanın ve varyansın formülleri</summary>
+
 ```math
 \underbrace{I_t}_{\text{düzensiz bileşen}} \overbrace{\sim}^{\substack{\text{dağılımına}\\\text{sahiptir}}} \underbrace{\text{iid}}_{\substack{\text{bağımsız ve}\\\text{özdeş dağılımlı}}}\big(\overbrace{0}^{\text{ortalama}}, \underbrace{\sigma^2}_{\text{varyans}}\big)
 ```
-
-$I_t \sim \text{iid}(0, \sigma^2)$ ifadesi şöyle okunur: "$`I_t`$ değerleri birbirinden bağımsızdır, hepsi aynı olasılık dağılımından gelir; bu dağılımın ortalaması 0, varyansı $\sigma^2$'dir." **Varyans** (*variance*), değerlerin ortalama etrafında ne kadar yayıldığının ölçüsüdür. Hesabı şöyledir: Her değerin ortalamadan farkı alınır, bu farkların karesi alınır ve karelerin ortalaması bulunur. Örneğin 2, 4 ve 6 değerlerinin ortalaması 4'tür. Ortalamadan farklar −2, 0 ve 2, kareleri 4, 0 ve 4'tür. Karelerin ortalaması $8/3 \approx 2.67$ olur. Kare almamızın nedeni, eksi ve artı farkların birbirini götürmesini engellemektir (farkların düz toplamı her zaman sıfırdır). Varyansın karekökü **standart sapma**dır (*standard deviation*, $\sigma$; burada $\sqrt{2.67} \approx 1.63$) ve aynı yayılımı verinin kendi biriminde ifade eder.
 
 ```math
 \begin{gathered}
@@ -140,11 +163,14 @@ $I_t \sim \text{iid}(0, \sigma^2)$ ifadesi şöyle okunur: "$`I_t`$ değerleri b
 
 **Ne anlatıyor?** Ortalama, değerlerin toplamının değer sayısına bölünmesiyle bulunur. Varyans, her değerin ortalamadan farkının karesinin ortalamasıdır; standart sapma ise varyansın kareköküdür ve yayılımı verinin kendi biriminde ifade eder. Burada $n$ değer sayısı, $x_i$ ise $i$'nci değerdir; 2, 4, 6 örneğinde $n = 3$, $\bar{x} = 4$ ve $\sigma^2 = 8/3$ olur.
 
-**Günlük hayattan bir örnek:** İki fırının ekmekleri ortalama 250 gram gelsin. Birinde ekmekler 245–255 gram arasında, diğerinde 200–300 gram arasında. Ortalama aynı, ama ikinci fırının varyansı çok daha büyüktür. Standart sapma, "Bir ekmek ortalamadan tipik olarak kaç gram şaşar?" sorusunun cevabıdır. Dikkat: Standart sapma en büyük sapma değil, tipik sapmadır; ikinci fırında bazı ekmekler 50 gram şaşar, ama standart sapma bundan küçüktür.
+Simgelerin okunuşu:
 
-Bu tür bir gürültüye "beyaz" denmesinin nedeni bir benzetmedir: Beyaz ışık bütün renkleri (dalga boylarını) eşit ölçüde içerir; beyaz gürültü de yavaş ve hızlı bütün salınımları (frekansları) eşit güçte içerir. Hiçbir ritim öne çıkmadığı için seride bir düzen ya da tekrar görülmez.
+- $\sim$ (*tilda*): "… dağılımına sahiptir".
+- $\text{iid}$ (*ay-ay-di*): bağımsız ve özdeş dağılımlı (*independent and identically distributed*).
+- $\sigma$ (*küçük sigma*): standart sapma; $\sigma^2$ (*sigma kare*): varyans.
+- $\sum$ (*büyük sigma*): toplam. Büyük sigma ile küçük sigma aynı harfin iki biçimidir, ama anlamları tamamen farklıdır.
 
-> **Simge notu:** $`T_t`$ *(büyük te, t)*: alt indisli $`T_t`$ trend bileşenidir; alt indissiz $`T`$ ise 2.1'deki gibi toplam gözlem sayısıdır · $`\approx`$ *(yaklaşık eşittir)*: iki değer birbirine yakındır · $`\sum_{j=1}^{s}`$ *(büyük sigma, j eşittir 1'den s'ye)*: j = 1, …, s için terimlerin toplamı · $`\sim`$ *(tilda)*: "… dağılımına sahiptir" · $`\text{iid}`$ *(ay-ay-di)*: bağımsız ve özdeş dağılımlı (independent and identically distributed) · $`\sigma`$ *(küçük sigma)*: standart sapma · $`\sigma^2`$ *(sigma kare)*: varyans. Toplam sembolü büyük sigma ($`\Sigma`$) ile standart sapma sembolü küçük sigma ($`\sigma`$) aynı harfin iki biçimidir ama anlamları tamamen farklıdır
+</details>
 
 > **Uygulamada trend ve döngü genellikle birleştirilir.** Döngünün periyodu değişken olduğu için onu trendden güvenilir biçimde ayırmak zordur. Bu yüzden R'daki `decompose()` ve `stl()` gibi yöntemler seriyi **üç** bileşene ayırır: *trend-döngü* ($`T_t`$, döngüyü de içerir), *mevsimsellik* ($`S_t`$) ve *kalan* ($`R_t`$ ya da $`I_t`$). Bölüm 2.5'teki ve Bölüm 6.2.3'teki `decompose()` çıktılarında bu yüzden gözlenen serinin altında yalnızca üç bileşen görürüz.
 
@@ -198,9 +224,15 @@ Bu tür bir gürültüye "beyaz" denmesinin nedeni bir benzetmedir: Beyaz ışı
 >
 > </details>
 
-**Not — Neden $n - 1$?** Varyans hesabında sapmalar, bilinmeyen gerçek ortalamadan değil, verinin kendi ortalamasından alınır. Verinin kendi ortalaması, kareli sapmalar toplamını en küçük yapan noktadır; bu yüzden bu toplam, gerçek ortalamaya göre hesaplanacak toplamdan hep küçük ya da ona eşit çıkar ve $n$'ye bölünen varyans yayılımı sistematik olarak küçük gösterir. $n - 1$'e bölmek bu küçülmeyi düzeltir (*Bessel düzeltmesi*, Bessel's correction). 2, 4, 6 örneğinde iki tanım $8/3 \approx 2.67$ ve $8/2 = 4$ verir. Gözlem sayısı büyüdükçe fark önemsizleşir: 144 gözlemli `AirPassengers` serisinde iki varyansın oranı $143/144 \approx 0.993$'tür.
+Uygulama 2.2b'deki iki varyansın farkı şuradan gelir: R'ın `var()` ve `sd()` fonksiyonları $n$ yerine $n - 1$'e böler. Uzun serilerde fark önemsizdir; 144 gözlemli `AirPassengers` serisinde iki varyansın oranı yaklaşık 0.993'tür.
+
+<details><summary>Matematiğini merak edenler için: neden n − 1'e bölünür?</summary>
+
+Varyans hesabında sapmalar, bilinmeyen gerçek ortalamadan değil, verinin kendi ortalamasından alınır. Verinin kendi ortalaması, kareli sapmalar toplamını en küçük yapan noktadır; bu yüzden bu toplam, gerçek ortalamaya göre hesaplanacak toplamdan hep küçük ya da ona eşit çıkar ve $n$'ye bölünen varyans yayılımı sistematik olarak küçük gösterir. $n - 1$'e bölmek bu küçülmeyi düzeltir (*Bessel düzeltmesi*, Bessel's correction). 2, 4, 6 örneğinde iki tanım $8/3 \approx 2.67$ ve $8/2 = 4$ verir. Gözlem sayısı büyüdükçe fark önemsizleşir: 144 gözlemli `AirPassengers` serisinde iki varyansın oranı $143/144 \approx 0.993$'tür.
 
 **Günlük hayattan bir örnek:** Okçunun isabetini ölçmek için hedef tahtası, atışlardan sonra okların tam ortasına çizilirse oklar hedefe olduğundan yakın görünür. Verinin kendi ortalamasını referans almak da böyledir; $n - 1$'e bölmek bu iyimserliği telafi eder.
+
+</details>
 
 ---
 
@@ -298,8 +330,6 @@ Bu kural sayesinde çarpımsal bir modelin logaritması alınınca model toplams
 
 **Ne anlatıyor?** Çarpımsal modelin logaritması alındığında bileşenler artık çarpılmaz, toplanır. Böylece çarpımsal bir seri, log ölçeğinde toplamsal modelle incelenebilir.
 
-> **Simge notu:** $`\log`$ *(logaritma)*: bu derste doğal logaritma (R'daki `log()` gibi e tabanında); çarpımı toplama çevirir: log(a × b) = log a + log b · $`\log_{10}`$ *(on tabanında logaritma)* · $`e`$ *(e sayısı)*: ≈ 2.718 sabiti
-
 Bunun pratik sonucu şudur: Eşit **oranlar**, logaritmada eşit **farklara** dönüşür. 100'den 120'ye de 500'den 600'e de çıkış %20'lik bir artıştır. Mutlak farklar 20 ve 100 iken logaritmik farklar ikisinde de aynıdır: $\log 120 - \log 100 = \log 600 - \log 500 = \log 1.2 \approx 0.182$. Bu yüzden seviye yükseldikçe büyüyen dalgalar, log ölçeğinde eşit boylu hâle gelir.
 
 **Günlük hayattan bir örnek:** 10000 TL maaşa 1000 TL zam ile 50000 TL maaşa 5000 TL zam aynı oranda, yüzde 10'dur. Lira olarak ikinci zam beş kat büyüktür, ama log ölçeğinde iki zam eşit boyda görünür.
@@ -338,7 +368,6 @@ Bu nedenle çarpımsal yapıdaki serilerde (örneğin `AirPassengers`) önce `lo
 >
 > Bu kısımdaki mini uygulamanın R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch02_ayristirma.R` komutuyla çalıştırılabilir.
 
-
 Bu bölümde anlattığımız ayrıştırmayı şimdi gerçek bir seriye uygulayalım.
 
 ```r
@@ -361,7 +390,11 @@ ayr_stl <- stl(log(AirPassengers), s.window = "periodic")
 plot(ayr_stl)
 ```
 
-Kod, `AirPassengers` serisini aynı amaçla üç farklı yoldan bileşenlerine ayırır: doğrudan çarpımsal ayrıştırma, log dönüşümünden sonra toplamsal ayrıştırma ve STL. Bu seride mevsimsel dalgalar yıllar içinde büyüdüğü için çarpımsal model uygundur (2.4); üç yolun aynı mevsimsel deseni bulduğunu görmek, sonucun seçilen yönteme bağlı olmadığını gösterir. Koddaki `#` ile başlayan satırlar **yorumdur**; R onları çalıştırmaz, okuyucuya açıklama içindir. `#>` ile başlayan satır da kodun parçası değildir: R'ın o satırda ekrana yazdığı çıktıyı gösterir ve notta okunabilsin diye kodun altına eklenmiştir. Kodu satır satır okuyalım:
+Kod, `AirPassengers` serisini aynı amaçla üç farklı yoldan bileşenlerine ayırır: doğrudan çarpımsal ayrıştırma, log dönüşümünden sonra toplamsal ayrıştırma ve STL. Bu seride mevsimsel dalgalar yıllar içinde büyüdüğü için çarpımsal model uygundur (2.4); üç yolun aynı mevsimsel deseni bulduğunu görmek, sonucun seçilen yönteme bağlı olmadığını gösterir. Girişteki dört satır bu kodun ilk yoludur. Koddaki `#` ile başlayan satırlar **yorumdur**; R onları çalıştırmaz, okuyucuya açıklama içindir. `#>` ile başlayan satır da kodun parçası değildir: R'ın o satırda ekrana yazdığı çıktıyı gösterir ve notta okunabilsin diye kodun altına eklenmiştir.
+
+Kısaca: `decompose()` trendi 12 aylık hareketli ortalamayla bulur, her gözlemi trendine bölüp aynı ayların oranlarını ortalayarak mevsim katsayılarını çıkarır, geriye kalanı da düzensiz bileşen sayar. Üç yolda Temmuz katsayısı 1.227, 1.235 ve 1.24 çıkar.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `data("AirPassengers")`: R ile gelen `AirPassengers` serisini yükler (aylık `ts`, Bölüm 5). Seri `datasets` paketinde olduğu için bu satır zorunlu değildir; verinin kaynağını göstermek için yazılmıştır.
 2. `ayr_carp <- decompose(AirPassengers, type = "multiplicative")`: Buradaki `<-` **atama** işaretidir: sağdaki hesabın sonucunu soldaki isimle (`ayr_carp`, "çarpımsal ayrıştırma"nın kısaltması) saklar. `decompose()` bir **fonksiyondur**: adının ardındaki parantezin içine verilen değerlerle bir iş yapar ve bir sonuç döndürür. Parantez içindeki değerlere **argüman** denir ve virgülle ayrılır. İlk argüman ayrıştırılacak seridir; adı yazılmadan, yalnızca sırasıyla verilmiştir (*konumsal argüman*: fonksiyonun ilk argümanının yerine geçer). İkincisi `type = "multiplicative"` biçiminde adıyla verilmiştir (*adlandırılmış argüman*) ve modelin çarpımsal olacağını söyler. `"multiplicative"` tırnak içinde olduğu için bir nesne adı değil, düz bir metin değeridir. Bu argüman hiç yazılmasaydı varsayılan değer olan `"additive"`, yani toplamsal model kullanılırdı. Sonuç, `decomposed.ts` sınıfında, birkaç parçayı bir arada tutan bir nesnedir (parçalarına 5. maddede bakacağız).
@@ -372,6 +405,8 @@ Kod, `AirPassengers` serisini aynı amaçla üç farklı yoldan bileşenlerine a
 7. `plot(ayr_log)`: Aynı dört paneli bu kez log ölçeğinde ve "Decomposition of additive time series" başlığıyla çizer. Gözlenen panelde değerler yaklaşık 4.6 ile 6.4 arasındadır; bunlar en küçük (104) ve en büyük (622) yolcu sayılarının logaritmalarıdır. Log ölçeğinde mevsimsel dalgaların yüksekliği yıllar içinde belirgin biçimde büyümez; toplamsal modelin varsaydığı da budur.
 8. `ayr_stl <- stl(log(AirPassengers), s.window = "periodic")`: `stl()` **STL** (*Seasonal-Trend decomposition using Loess*) yöntemini uygular. Loess, her noktanın çevresine küçük bir eğri uyduran yerel bir düzeltmedir. STL yalnızca toplamsal çalıştığı için önce `log()` alınır. `s.window` zorunludur: `"periodic"` mevsimsel desenin her yıl aynı kaldığını, `13` gibi bir sayı ise yavaşça değişebildiğini söyler. `decompose()`'dan farklı olarak uçlarda `NA` bırakmaz. `robust = TRUE` ile aykırı değerlere karşı daha dayanıklı hâle getirilebilir. Temmuz bileşeni 0.216'dır ($e^{0.216} \approx 1.24$); üç yol aynı sonuca varır.
 9. `plot(ayr_stl)`: `stl()` sonucu için de alt alta dört panel çizer: `data` (log alınmış seri), `seasonal`, `trend` ve `remainder`. Her panelin sağında açık gri bir çubuk bulunur. Bu çubukların hepsi veri biriminde aynı uzunluğu temsil eder; bu yüzden çubuğu kendi paneline göre uzun görünen bileşen, aslında küçük bir değişim aralığına sahiptir. Çubuklar, panellerin dikey ölçeklerinin farklı olduğunu unutmamak için konmuştur.
+
+</details>
 
 **STL'nin asıl üstünlüğü: değişen mevsimsellik.** `s.window = "periodic"` ile STL, `decompose()` gibi her yıl için aynı mevsimsel deseni kullanır; yukarıdaki üç yolun aynı sonucu vermesi bu yüzden şaşırtıcı değildir. `s.window` bir tek sayı (en az 7) olarak verildiğinde ise her ayın mevsimsel etkisi, yalnızca komşu yıllardaki aynı ayların yerel bir düzeltmesiyle hesaplanır; desen yıldan yıla yavaşça değişebilir. Sayı büyüdükçe desen sabite yaklaşır, küçüldükçe daha esnek olur.
 
@@ -466,6 +501,56 @@ Bir serinin ortalaması, varyansı veya gecikmeler arası ilişkisi zamanla değ
    → $x_t - x_{t-12}$: Aylık bir seride her ayın geçen yılın aynı ayından farkı, yani mevsimsel fark.
 
 </details>
+
+---
+
+### 2.7. Laboratuvar: Yeni Bir Seriyi Dört Adımda Okuyun
+
+Bu bölümün araçlarını hiç görmediğimiz bir seride sırayla kullanalım. R ile gelen `UKgas`, İngiltere'nin 1960–1986 arasındaki çeyreklik gaz tüketimidir. Bir seriyle ilk kez karşılaştığınızda şu dört soruyu sormak iyi bir alışkanlıktır: Bir yılda kaç gözlem var? Dalgalar seviyeyle büyüyor mu? Mevsim etkileri ne kadar? Bu etkiler yıllar içinde değişiyor mu?
+
+> **Uygulama 2.7 · `UKgas` serisini okuyun** (R, ~6 dk)
+>
+> ```r
+> seri <- UKgas                                       # İngiltere'de çeyreklik gaz tüketimi, 1960-1986
+> frequency(seri)                                     # 1) bir yılda kaç gözlem var?
+> m <- matrix(seri, ncol = 4, byrow = TRUE)           # her satır bir yıl (Uygulama 2.3)
+> boy     <- apply(m, 1, max) - apply(m, 1, min)      # 2) her yılın dalga boyu (Uygulama 2.4)
+> boy_log <- apply(log(m), 1, max) - apply(log(m), 1, min)
+> round(boy[c(1, 14, 27)])                            # 1960, 1973, 1986
+> round(boy_log[c(1, 14, 27)], 2)
+> ayr <- decompose(seri, type = "multiplicative")     # 3) çarpımsal ayrıştırma
+> round(ayr$figure, 2)                                # dört çeyreğin mevsim katsayısı
+> esnek <- stl(log(seri), s.window = 13)              # 4) mevsim deseni yıllar içinde değişiyor mu?
+> k1 <- esnek$time.series[cycle(seri) == 1, "seasonal"]   # her yılın 1. çeyrek etkisi
+> round(exp(k1[c(1, 14, 27)]), 2)                     # log ölçeğinden katsayıya geri çevir
+> ```
+>
+> `apply(m, 1, max)` her satırın, yani her yılın en büyük değerini verir; en küçüğü çıkarınca o yılın dalga boyu bulunur. `boy[c(1, 14, 27)]` 27 yıldan ilkini, ortadakini ve sonuncusunu seçer. Son satırdaki `exp()`, 2.5'te gördüğümüz gibi log ölçeğindeki mevsim etkisini çarpımsal katsayıya geri çevirir.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+> [1] 4
+> [1]  75 213 817
+> [1] 0.64 0.85 1.21
+> [1] 1.45 0.96 0.56 1.03
+> [1] 1.37 1.48 1.81
+> ```
+>
+> Dört adımı okuyalım:
+>
+> 1. **Frekans 4'tür:** çeyreklik veri, $`s = 4`$. Mevsimsel fark alınacaksa `lag = 4` yazılır (2.1).
+> 2. **Huni çok belirgindir.** Ham dalga boyu 75'ten 817'ye, yaklaşık 11 kat büyür; seri çarpımsal yapıdadır (2.4). Log ölçeğinde büyüme 0.64'ten 1.21'e, yaklaşık 2 kata iner. Log büyük ölçüde yardım eder, ama `AirPassengers`'taki kadar eşitlemez.
+> 3. **Mevsim katsayıları** kışın (1. çeyrek) tüketimin trendin yaklaşık %45 üstünde, yazın (3. çeyrek) yaklaşık %44 altında olduğunu söyler. Dört katsayının ortalaması 1'dir.
+> 4. **Mevsim deseni sabit değildir.** Esnek STL'de 1. çeyreğin katsayısı 1960'ta 1.37, 1973'te 1.48, 1986'da 1.81'dir: Kış zirvesi trendin %37 üstünden %81 üstüne çıkmıştır. Adım 2'deki log dalga boyunun da büyümesinin nedeni budur. `decompose()`'un tek katsayısı (1.45) bu değişimin ortalamasıdır; ilk yıllar için fazla, son yıllar için azdır. 2.5'teki "STL'nin asıl üstünlüğü" tam olarak bu durum içindir.
+>
+> **Şimdi siz:** Aynı dört adımı Mauna Loa'daki aylık karbondioksit ölçümlerine (`co2`, 1959–1997) uygulayın. `seri <- co2` yazın, `ncol = 4`'ü `ncol = 12` yapın ve `c(1, 14, 27)` yerine `c(1, 20, 39)` kullanın (39 yıl var). 3. adımda hangi `type`'ı seçersiniz?
+>
+> <details><summary>Cevap</summary>
+>
+> Frekans 12'dir. Ham dalga boyu 1959'da 4.9, 1978'de 5.5, 1997'de 6.6 ppm'dir; log dalga boyu 0.016, 0.016 ve 0.018'dir. Seviye 316'dan 364'e çıkarken dalga boyu çok az değişir, `UKgas`'taki gibi bir huni yoktur. Toplamsal model yeterlidir: `decompose(co2)` (varsayılan `type = "additive"`) mevsim etkilerini ppm olarak verir; Mayıs'ta +3.00, Ekim'de −3.25 ppm. Toplamsal modelde bu etkiler oran değil, sabit miktardır.
+>
+> </details>
 
 ---
 
