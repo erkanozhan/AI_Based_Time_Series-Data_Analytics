@@ -1,11 +1,12 @@
 # %% [markdown]
 # # Bölüm 11 — XGBoost ile Zaman Serisi Tahmini
-# Ders notu: notlar/11_xgboost_ile_zaman_serisi_tahmini.md (11.4 Python ile XGBoost Uygulaması ve 11.4.2 Fark Üzerinden Tahmin).
+# Ders notu: notlar/11_xgboost_ile_zaman_serisi_tahmini.md (giriş örneği, 11.4 Python ile XGBoost Uygulaması,
+# 11.4.2 Fark Üzerinden Tahmin ve 11.6 Laboratuvar).
 # Bu dosya bölümdeki Python kodlarının tamamını içerir.
 # Çalıştırma: depo kök dizininden `python Codes/python/ch11_xgboost.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
-# Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, xgboost (Colab'da hepsi kurulu).
+# Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, xgboost, statsmodels (11.6 için; Colab'da hepsi kurulu).
 
 # %%
 import numpy as np
@@ -26,6 +27,26 @@ def veri_yolu(dosya):
         if aday.exists():
             return str(aday)
     return DATA_URL + dosya
+
+# %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# Aynı XGBoost modeli iki hedefle: seviye (yolcu sayısı) ve yıllık fark (y - lag_12). Test yılı 1960.
+
+# %%
+df0 = pd.read_csv(veri_yolu("AirPassengers.csv"), parse_dates=["Month"], index_col="Month")
+t0 = pd.DataFrame({"y": df0["Passengers"]})
+for k in range(1, 13):
+    t0[f"lag_{k}"] = t0["y"].shift(k)              # 12 gecikme: seriyi tabloya çevir
+t0["ay"] = t0.index.month
+t0 = t0.dropna()
+X0, y0 = t0.drop(columns="y"), t0["y"]
+X0_tr, X0_te, y0_tr, y0_te = X0.iloc[:-12], X0.iloc[-12:], y0.iloc[:-12], y0.iloc[-12:]   # 1960 test
+ayar0 = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+p1 = xgb.XGBRegressor(**ayar0).fit(X0_tr, y0_tr).predict(X0_te)                         # hedef: seviye
+p2 = X0_te["lag_12"].values + xgb.XGBRegressor(**ayar0).fit(X0_tr, y0_tr - X0_tr["lag_12"]).predict(X0_te)   # hedef: yıllık fark
+for ad, p in [("Seviye hedefi", p1), ("Yıllık fark hedefi", p2)]:
+    print(f"{ad:18s}  MAE: {(y0_te - p).abs().mean():5.2f}   en büyük tahmin: {p.max():.0f}")
+# Beklenen: seviye 31.02 / 545, yıllık fark 19.29 / 596
 
 # %% [markdown]
 # ## 11.4 Python ile XGBoost Uygulaması
@@ -427,3 +448,40 @@ print("=" * 50)
 calculate_metrics(y_test, y_test_pred, "Seviye modeli")
 calculate_metrics(y_test, y_test_pred_diff, "Fark modeli")
 print(f"\nFark modelinin testteki en büyük tahmini: {y_test_pred_diff.max():.0f}")
+
+
+# %% [markdown]
+# ## 11.6 Laboratuvar: Tavanı başka bir seride yakalayın
+# Mauna Loa CO2 (statsmodels), aylık. Son 5 yıl (1997-2001) test: seviye modeli, iki fark modeli ve mevsimsel naive.
+# Şimdi siz: h = 24 ve h = 120 deneyin.
+
+# %%
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+import xgboost as xgb
+
+co2 = sm.datasets.co2.load_pandas().data["co2"].resample("MS").mean().interpolate()   # aylık; 5 eksik ay doldurulur
+t = pd.DataFrame({"y": co2})
+for k in range(1, 13):
+    t[f"lag_{k}"] = t["y"].shift(k)                       # 12 gecikme (Uygulama 11.1.4'teki düzen)
+t["ay"] = t.index.month
+t = t.dropna()
+X, y = t.drop(columns="y"), t["y"]
+h = 60                                                    # son 5 yıl (1997-2001) test
+X_tr, X_te, y_tr, y_te = X.iloc[:-h], X.iloc[-h:], y.iloc[:-h], y.iloc[-h:]
+ayar = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+
+def fark_modeli(baz):                                     # hedef: y - baz; geri dönüş: baz + tahmin
+    m = xgb.XGBRegressor(**ayar).fit(X_tr, y_tr - X_tr[baz])
+    return X_te[baz].values + m.predict(X_te)
+
+tahminler = {"Seviye hedefi": xgb.XGBRegressor(**ayar).fit(X_tr, y_tr).predict(X_te),
+             "Yıllık fark (lag_12)": fark_modeli("lag_12"),
+             "Aylık fark (lag_1)": fark_modeli("lag_1"),
+             "Mevsimsel naive": X_te["lag_12"].values}    # geçen yılın aynı ayı
+print("eğitimdeki en büyük değer:", round(y_tr.max(), 2), " testteki:", round(y_te.max(), 2))
+for ad, p in tahminler.items():
+    print(f"{ad:21s} MAE: {np.mean(np.abs(y_te.values - p)):.2f}   en büyük tahmin: {p.max():.2f}")
+# Beklenen (h = 60): seviye 3.68 (en büyük 364.95), yıllık fark 0.64, aylık fark 0.25, mevsimsel naive 1.65
+# h = 24: 1.04 / 0.66 / 0.24 / 1.31     h = 120: 5.71 / 0.61 / 0.27 / 1.53

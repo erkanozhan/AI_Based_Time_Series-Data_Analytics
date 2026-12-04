@@ -6,7 +6,40 @@
 
 Bu dönüşümün özü şu soruda yatar: *"Geçmiş değerleri ve takvim bilgisini biliyorsam, gelecek değeri tahmin edebilir miyim?"* Bunun için geçmiş gözlemleri (gecikme/lag özellikleri) ve takvim bilgilerini (ay, çeyrek) girdi olarak kullanırız. Zaman serisini bu şekilde denetimli öğrenme formatına çevirmenin genel mantığını Bölüm 10'da görmüştük; bu bölümde onu somut bir modelle uygulayacağız.
 
-Bölümün akışı şöyledir: önce XGBoost'un dayandığı kavramları (karar ağacı, gradient boosting, düzenlileştirme) ele alacağız; ardından ağaç modellerinin zaman serilerinde karşılaştığı en önemli sınırlılığı, yani **ekstrapolasyon yapamamayı** tartışacağız. Son olarak modeli önce Python ile, sonra kod yazmadan Weka Explorer ile uygulayacağız.
+**Önce sonucu görelim.** Bölümün bütün hikâyesi aşağıdaki kodda. `AirPassengers`'ı 12 gecikme ve ay bilgisiyle bir tabloya çeviriyor, 1960'ı test yılı olarak ayırıyor ve aynı XGBoost modelini iki farklı hedefle eğitiyoruz: önce yolcu sayısının kendisi (seviye), sonra geçen yılın aynı ayına göre değişim (yıllık fark).
+
+```python
+import pandas as pd
+import xgboost as xgb
+
+df = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")
+t = pd.DataFrame({"y": df["Passengers"]})
+for k in range(1, 13):
+    t[f"lag_{k}"] = t["y"].shift(k)              # 12 gecikme: seriyi tabloya çevir
+t["ay"] = t.index.month
+t = t.dropna()
+X, y = t.drop(columns="y"), t["y"]
+X_tr, X_te, y_tr, y_te = X.iloc[:-12], X.iloc[-12:], y.iloc[:-12], y.iloc[-12:]   # 1960 test
+ayar = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+p1 = xgb.XGBRegressor(**ayar).fit(X_tr, y_tr).predict(X_te)                        # hedef: seviye
+p2 = X_te["lag_12"].values + xgb.XGBRegressor(**ayar).fit(X_tr, y_tr - X_tr["lag_12"]).predict(X_te)   # hedef: yıllık fark
+for ad, p in [("Seviye hedefi", p1), ("Yıllık fark hedefi", p2)]:
+    print(f"{ad:18s}  MAE: {(y_te - p).abs().mean():5.2f}   en büyük tahmin: {p.max():.0f}")
+```
+
+```text
+Seviye hedefi       MAE: 31.02   en büyük tahmin: 545
+Yıllık fark hedefi  MAE: 19.29   en büyük tahmin: 596
+```
+
+Eğitimdeki en büyük değer 559, 1960'ın zirvesi 622'dir. Seviyeyi tahmin eden model 545'i geçemez; aynı model hedef değişince 596'ya çıkar ve hatası yaklaşık %38 azalır. Bölüm bu farkın nedenini adım adım açıklıyor:
+
+1. XGBoost nasıl çalışır: karar ağacı, boosting, düzenlileştirme? (11.1)
+2. Bir zaman serisi XGBoost'un anlayacağı tabloya nasıl çevrilir? (11.2)
+3. Seviye modeli neden 559'un üstüne çıkamaz? (11.3)
+4. Tam bir Python programı ve fark üzerinden tahmin (11.4); aynı fikir kod yazmadan Weka'da (11.5).
+
+Sondaki laboratuvarda (11.6) aynı sorunu, sürekli yükselen bir seride çok daha belirgin biçimde göreceksiniz.
 
 ### 11.1. Temel Fikir: Karar Ağacından Gradient Boosting'e
 
@@ -20,13 +53,9 @@ Bölümün akışı şöyledir: önce XGBoost'un dayandığı kavramları (karar
 
 *Şekil 11.1 — `AirPassengers` (Şubat 1949 – Aralık 1959) üzerinde, yalnızca `lag_1` özelliğiyle kurulmuş derinliği 2 olan bir regresyon ağacı (scikit-learn ile gerçek uyum). Her yaprağın tahmini, o yaprağa düşen ayların ortalamasıdır. Turuncu yol Ocak 1960'ın tahminini izler. En sağdaki yaprak, eğitimdeki en büyük değer 559 olsa bile 465.8'in üzerine çıkamaz.*
 
-**Tanım:** Bir regresyon ağacı, girdi uzayını (girdilerin alabileceği tüm değer bileşimlerini) $T$ adet ayrık bölgeye ( $R_1, R_2, \dots, R_T$ ) ayırır ve her bölgeye sabit bir değer atar. Bir gözlemin tahmini, düştüğü yaprağın değeridir:
-
-$$\hat{y}(x) = w_j \quad \text{eğer } x \in R_j$$
+**Tanım:** Bir regresyon ağacı, girdi uzayını (girdilerin alabileceği tüm değer bileşimlerini) $T$ adet ayrık bölgeye, yani yaprağa ayırır ve her yaprağa sabit bir değer $w_j$ atar. Bir satırın tahmini, düştüğü yaprağın değeridir: Satır $j$'inci yaprağa düşüyorsa $\hat{y} = w_j$ olur. Burada girdi, serinin tek bir değeri değil, satırın bütün özellikleridir (ör. `lag_1` = 405).
 
 Kare hata kullanıldığında $w_j$, eğitimde o yaprağa düşen hedef değerlerin **ortalamasıdır**. Bu ayrıntı, 11.3'te göreceğimiz ekstrapolasyon sorununun kaynağıdır.
-
-> **Simge notu:** $`x`$: burada serinin tek bir değeri değil, bir satırın bütün özellikleri (ör. `lag_1` = 405) · $`\hat{y}`$ *(y şapka)*: modelin tahmini · $`w_j`$ *(w j)*: j. yaprağın tahmin değeri (yaprak ağırlığı) · $`\in`$ *(elemanıdır)*: "içinde yer alır"; $`x \in R_j`$ "x, j. bölgeye düşüyor" demektir. Bu işaret epsilon (ε) harfi değildir · $`R_j`$ *(R j)*: ağacın j. bölgesi (yaprağı) · $`T`$: yaprak sayısı (Şekil 11.1'de 4)
 
 Şekildeki turuncu yolu izleyelim: Ocak 1960'ı tahmin ederken `lag_1` Aralık 1959'un değeri olan 405'tir. İlk soru "405 ≤ 261.5 mi?" sorusudur; cevap hayır olduğu için sağa gidilir. İkinci soru "405 ≤ 410 mu?" sorusudur; cevap evet olduğu için tahmin, bu yapraktaki 49 ayın ortalaması olan **331.3** olur (gerçek değer 417'dir; iki soruluk bir ağaç kaba bir tahmincidir).
 
@@ -101,21 +130,25 @@ Ağaç 1'in {B, C} yaprağı, iki artığın ortalamasıdır: $(0 + 30) / 2 = 15
 
 *Şekil 11.2 — Gradient boosting mekanizması. (1) İlk ağaç veriye kaba bir basamak fonksiyonu uydurur. (2–3) Sonraki her ağaç, o ana kadarki toplam modelin artıklarını (kırmızı) öğrenir. (4) Ağaçların toplamı veriye giderek daha iyi uyar; yüzlerce küçük adımla (η = 0.1) pürüzsüz bir uyum elde edilir.*
 
-**Tanım (Gradient Boosting):** Başlangıç tahmini $f_0$ (genellikle hedefin ortalaması) olmak üzere, $m$. adımda önce her gözlemin artığı hesaplanır:
+**Tanım (Gradient Boosting):** Başlangıç tahmini $f_0$ genellikle hedefin ortalamasıdır. $m$. adımda önce her gözlemin artığı (gerçek değer − önceki tahmin) hesaplanır, bu artıklara yeni bir ağaç $f_m$ uydurulur ve model küçük bir adımla güncellenir:
+
+```math
+\underbrace{\hat{y}_i^{(m)}}_{\text{yeni tahmin}} = \underbrace{\hat{y}_i^{(m-1)}}_{\text{önceki tahmin}} + \overbrace{\eta}^{\text{öğrenme oranı}} \underbrace{f_m(x_i)}_{\substack{m\text{. ağacın}\\\text{düzeltmesi}}}
+```
+
+**Ne anlatıyor?** Yeni tahmin, önceki tahmine $m$. ağacın düzeltmesinin öğrenme oranıyla küçültülmüş hâlinin eklenmesiyle elde edilir. Tablodaki "Tahmin 1 = önceki + 0.5 × ağaç 1" satırının formül hâlidir. Üstteki $(m)$ bir üs değil, adım numarasıdır; $\eta$ (*eta*) öğrenme oranıdır.
+
+$M$ ağaçtan sonra nihai tahmin, başlangıç tahmini ile bütün ağaçların küçültülmüş katkılarının toplamıdır.
+
+<details><summary>Matematiğini merak edenler için: artığın ve nihai tahminin formülleri</summary>
+
+Artık, $m$. ağacın öğreneceği hedeftir:
 
 ```math
 \underbrace{r_i^{(m)}}_{\substack{m\text{. ağacın}\\\text{öğreneceği hedef}}} = \underbrace{y_i}_{\text{gerçek değer}} - \underbrace{\hat{y}_i^{(m-1)}}_{\substack{\text{önceki adımların}\\\text{toplam tahmini}}}
 ```
 
 **Ne anlatıyor?** $m$. ağacın öğreneceği hedef, her gözlemin gerçek değeri ile önceki adımların toplam tahmini arasındaki farktır, yani artıktır. Tablodaki Artık 1 satırı (−30, 0, 30) bu formülle bulunur.
-
-Ardından bu artıklara yeni bir ağaç $f_m$ uydurulur ve model küçük bir adımla güncellenir:
-
-```math
-\underbrace{\hat{y}_i^{(m)}}_{\text{yeni tahmin}} = \underbrace{\hat{y}_i^{(m-1)}}_{\text{önceki tahmin}} + \overbrace{\eta}^{\text{öğrenme oranı}} \underbrace{f_m(x_i)}_{\substack{m\text{. ağacın}\\\text{düzeltmesi}}}
-```
-
-**Ne anlatıyor?** Yeni tahmin, önceki tahmine $m$. ağacın düzeltmesinin öğrenme oranıyla küçültülmüş hâlinin eklenmesiyle elde edilir. Tablodaki "Tahmin 1 = önceki + 0.5 × ağaç 1" satırının formül hâlidir.
 
 $M$ ağaç kurulduktan sonra nihai tahmin, tüm ağaçların katkılarının toplamıdır:
 
@@ -125,9 +158,11 @@ $M$ ağaç kurulduktan sonra nihai tahmin, tüm ağaçların katkılarının top
 
 **Ne anlatıyor?** Nihai tahmin, başlangıç tahmini ile $M$ ağacın öğrenme oranıyla küçültülmüş katkılarının toplamıdır. Her ağaç, kendinden öncekilerin bıraktığı hatanın bir bölümünü düzeltir.
 
-> **Simge notu:** $`i`$ (alt indis): kaçıncı gözlem olduğu (yukarıdaki örnekte A, B, C) · $`(m)`$ (parantez içindeki üst simge): kaçıncı adım olduğu; **bir üs değildir**, "m'nin kuvveti" diye okunmaz · $`r_i^{(m)}`$ *(r i, m. adım)*: m. ağacın öğrendiği artık · $`\hat{y}_i^{(m-1)}`$: bir önceki adımdaki tahmin · $`\eta`$ *(eta)*: öğrenme oranı (learning rate), her ağacın katkısını küçülten katsayı; Latin n harfine benzer ama Yunanca eta harfidir · $`f_m(x_i)`$ *(f m, x i)*: m. ağacın i. gözlem için verdiği değer · $`\sum_{m=1}^{M}`$ *(büyük sigma, toplam)*: m'yi 1'den M'ye kadar değiştirip terimleri topla; yani $`f_1(x_i) + f_2(x_i) + \dots + f_M(x_i)`$ · $`M`$: toplam ağaç sayısı
+Simgeler: $`i`$ (alt indis): kaçıncı gözlem olduğu (yukarıdaki örnekte A, B, C) · $`(m)`$ (parantez içindeki üst simge): kaçıncı adım olduğu; **bir üs değildir**, "m'nin kuvveti" diye okunmaz · $`r_i^{(m)}`$ *(r i, m. adım)*: m. ağacın öğrendiği artık · $`\hat{y}_i^{(m-1)}`$: bir önceki adımdaki tahmin · $`\eta`$ *(eta)*: öğrenme oranı (learning rate), her ağacın katkısını küçülten katsayı; Latin n harfine benzer ama Yunanca eta harfidir · $`f_m(x_i)`$ *(f m, x i)*: m. ağacın i. gözlem için verdiği değer · $`\sum_{m=1}^{M}`$ *(büyük sigma, toplam)*: m'yi 1'den M'ye kadar değiştirip terimleri topla; yani $`f_1(x_i) + f_2(x_i) + \dots + f_M(x_i)`$ · $`M`$: toplam ağaç sayısı
 
-Örnekteki A ayı için son formül şöyle işler: $130 + 0.5 \cdot (-30) + 0.5 \cdot (-11.25) = 130 - 15 - 5.625 = 109.375$.
+</details>
+
+Örnekteki A ayının iki ağaçtan sonraki nihai tahmini: $130 + 0.5 \cdot (-30) + 0.5 \cdot (-11.25) = 130 - 15 - 5.625 = 109.375$.
 
 > **Uygulama 11.1.2 · Boosting tablosunu üç turda bilgisayara hesaplatın** (Python, ~5 dk)
 >
@@ -171,6 +206,10 @@ $M$ ağaç kurulduktan sonra nihai tahmin, tüm ağaçların katkılarının top
 >
 > </details>
 
+Yöntemin adındaki "gradyan" şuradan gelir: Kare hata kullanıldığında artık, kaybı en hızlı azaltan yönü gösterir. Artıklara ağaç uydurmak bu yüzden **gradyan inişiyle** (Bölüm 10.2.1, sisli dağ örneği) aynı şeydir. Başka kayıp fonksiyonlarında ağaçlar artık yerine bu yöne, yani negatif gradyana uydurulur.
+
+<details><summary>Matematiğini merak edenler için: neden "gradyan" boosting?</summary>
+
 Yönteme "gradient" (gradyan) denmesinin nedeni şudur. **Kayıp** (loss), bir tahminin ne kadar kötü olduğunu ölçen sayıdır; kare hata kaybı $L = \frac{1}{2}(y - \hat{y})^2$'dir (baştaki ½ yalnızca hesabı sadeleştirmek içindir). **Türev**, tahmin çok az değiştiğinde kaybın ne hızla değiştiğini (eğimini) söyler. Kare hata kaybının tahmine göre türevinin ters işaretlisi tam olarak artıktır:
 
 ```math
@@ -181,7 +220,9 @@ Yönteme "gradient" (gradyan) denmesinin nedeni şudur. **Kayıp** (loss), bir t
 
 Sayılarla deneyelim: $y = 100$ ve $\hat{y} = 90$ iken kayıp $\frac{1}{2} \cdot 10^2 = 50$'dir. Tahmini 1 artırıp 91 yaparsak kayıp $\frac{1}{2} \cdot 9^2 = 40.5$ olur; yani tahmindeki 1 birimlik artış kaybı yaklaşık 10 birim azaltır. Eğim yaklaşık −10'dur, ters işaretlisi +10'dur ve bu da artığın kendisidir ($100 - 90 = 10$). Yani artıklara ağaç uydurmak, kaybı en hızlı azaltan yönde (gradyanın tersi yönünde) adım atmakla, yani **gradyan inişiyle** aynı şeydir (gradyan inişi: Bölüm 10.2.1; sisli dağ örneği). Başka kayıp fonksiyonları (ör. mutlak hata) kullanıldığında ağaçlar artık yerine bu negatif gradyana uydurulur.
 
-> **Simge notu:** $`L`$: tek bir gözlemin kaybı · $`\partial`$ *(kısmi türev, "del")*: bir büyüklüğün diğerine göre değişim hızı; $`\partial L / \partial \hat{y}`$ "tahmin çok az değişince kayıp ne kadar değişir?" demektir
+Simgeler: $`L`$: tek bir gözlemin kaybı · $`\partial`$ *(kısmi türev, "del")*: bir büyüklüğün diğerine göre değişim hızı; $`\partial L / \partial \hat{y}`$ "tahmin çok az değişince kayıp ne kadar değişir?" demektir
+
+</details>
 
 #### 11.1.3. XGBoost'u Farklı Kılan: Düzenlileştirme
 
@@ -197,9 +238,7 @@ XGBoost, gradient boosting'in hızlı ve düzenlileştirilmiş (regularized) bir
 
 **Ne anlatıyor?** XGBoost'un küçülttüğü toplam puan, bütün gözlemlerin tahmin hatalarının toplamı ile bütün ağaçların karmaşıklık cezalarının toplamıdır. Bir ağacın cezası, yaprak sayısıyla orantılı sabit bir ceza ile yaprak değerlerinin kareleriyle büyüyen bir cezadan oluşur.
 
-Burada ilk terim tahmin hatasını (ör. kare hata), ikinci terim ise her ağacın karmaşıklığını ölçer. $T$ ağaçtaki yaprak sayısıdır.
-
-> **Simge notu:** $`\mathcal{L}`$ *(kaligrafik L)*: en küçüklenecek toplam amaç fonksiyonu · $`l(y_i, \hat{y}_i)`$ *(küçük l)*: tek bir gözlemin kaybı, ör. $`\frac{1}{2}(y_i - \hat{y}_i)^2`$ (½ katsayısı türevi sadeleştirir; yaprak değeri formülü bu kayıpla geçerlidir) · $`\sum_{i=1}^{n}`$: i'yi 1'den n'ye (tüm eğitim gözlemleri) kadar değiştirip topla · $`\Omega`$ *(büyük omega)*: ağaç karmaşıklığı cezası · $`\gamma`$ *(gama)*: her yeni yaprak için ödenen ceza · $`\lambda`$ *(lambda)*: yaprak değerlerinin büyüklüğüne verilen ceza (L2 düzenlileştirme) · $`w_j^2`$: j. yaprağın değerinin karesi (burada üst simge 2 gerçekten bir üstür)
+Burada ilk terim tahmin hatasını (ör. kare hata), ikinci terim ise her ağacın karmaşıklığını ölçer. $T$ ağaçtaki yaprak sayısıdır, $w_j$ ise $j$'inci yaprağın değeridir. $\gamma$ (*gama*) her yeni yaprak için ödenen cezadır; $\lambda$ (*lambda*) büyük yaprak değerlerine verilen cezadır (L2 düzenlileştirme).
 
 **Sayısal örnek:** $\gamma = 1$ ve $\lambda = 1$ olsun. Üç yapraklı, yaprak değerleri 2, −1 ve 3 olan bir ağacın cezası $\Omega = 1 \cdot 3 + \frac{1}{2} \cdot 1 \cdot (2^2 + (-1)^2 + 3^2) = 3 + \frac{1}{2} \cdot 14 = 3 + 7 = 10$'dur. İki yapraklı, yaprak değerleri 1 ve −1 olan daha sade bir ağacın cezası ise $2 + \frac{1}{2} \cdot (1 + 1) = 3$'tür. Karmaşık ağaç amaç fonksiyonundaki tahmin hatası terimini sade ağaca göre en az $10 - 3 = 7$ birim daha fazla azaltmıyorsa XGBoost sade ağacı tercih eder.
 
@@ -361,7 +400,7 @@ Bu bölümün belki de en önemli uyarısı budur. **Ekstrapolasyon** (dışdeğ
 
 $$\min_i y_i \le \hat{y}(x) \le \max_i y_i$$
 
-> **Simge notu:** $`\le`$ *(küçük eşittir)* · $`\min_i y_i`$, $`\max_i y_i`$ *(minimum, maksimum)*: i'yi tüm eğitim gözlemleri üzerinde gezdirerek bulunan en küçük ve en büyük y değeri
+Formül şunu söyler: Tahmin, eğitimdeki en küçük $y$ ile en büyük $y$ arasında kalır.
 
 Bunu Uygulama 11.1.1'de doğrudan gördük: `lag_1` = 600 için bile tahmin 465.8'de kalır. Gradient boosting topluluğunda bu sınır tam olarak kesin olmasa da (çok sayıda ağacın küçük katkıları toplanır) pratikte geçerlidir: model, eğitimde gördüğü düzeyin belirgin biçimde üstüne çıkamaz.
 
@@ -460,7 +499,9 @@ y_test_pred = model.predict(X_test)
 test_mae, test_rmse, test_mape = calculate_metrics(y_test, y_test_pred, "Test Seti")
 ```
 
-Bu satırların her biri belirli bir iş görür:
+Kısaca: Özellikler yalnızca geçmişten üretilir, veri karıştırılmadan bölünür (1959 doğrulama, 1960 test), ağaç sayısı doğrulama yılında erken durdurmayla seçilir ve model bu sayıyla bütün eğitim verisinde yeniden eğitilir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. **Gecikmeler:** `range(1, 13)` 1'den 12'ye kadar sayıları üretir (13 dahil değildir). Her tur için `shift(lag)` ile `lag_1` … `lag_12` sütunları oluşur (10.1.2'deki `shift` açıklaması).
 2. **Hareketli ortalama ve yıllık değişim:** `shift(1).rolling(12).mean()` her ayın yanına kendisinden önceki 12 ayın ortalamasını yazar. `seasonal_diff`, `shift(1) - shift(13)` yani `lag_1 − lag_13` farkıdır (11.2'deki örnek: 68).
@@ -470,6 +511,8 @@ Bu satırların her biri belirli bir iş görür:
 6. **Erken durdurma:** `XGBRegressor(n_estimators=1000, early_stopping_rounds=50, ...)` en fazla 1000 ağaç kurmaya hazırdır, ama doğrulama hatası art arda 50 ağaç boyunca iyileşmezse durur. `fit(X_tr_in, y_tr_in, eval_set=[(X_val, y_val)], verbose=False)` modeli asıl eğitim verisiyle kurar; `eval_set`, içinde `(girdi, hedef)` çiftleri bulunan bir listedir ve model her yeni ağaçtan sonra bu kümedeki hatayı (varsayılan olarak RMSE) ölçer. `verbose=False`, her turun hatasının ekrana yazdırılmasını engeller. `eval_set` olarak test setini vermek sızıntıdır: Test bilgisi model seçimine karışır ve sonuçlar olduğundan iyi görünür; bu yüzden doğrulama yılı eğitimin içinden ayrılır. (`early_stopping_rounds`'un neden kurucuya yazıldığı için bkz. 11.1.4'teki tablo.)
 7. **`best_iteration`:** Doğrulama hatasının en düşük olduğu turun numarasıdır. Python'da sayma 0'dan başladığı için bu numaranın 1 fazlası ağaç sayısıdır: `best_n = best_iteration + 1`. Bizim çalıştırmamızda `best_iteration` = 213, yani `best_n` = 214'tür; eğitim, 214. ağaçtan sonra 50 tur daha denenip iyileşme görülmeyince 264. ağaçta durmuştur.
 8. **Yeniden eğitim ve tahmin:** `XGBRegressor(n_estimators=best_n, **params)` aynı ayarlarla, ama tam 214 ağaçlık yeni bir model kurar ve `fit(X_train, y_train)` ile doğrulama yılı dahil bütün eğitim verisinde eğitir. `model.predict(X_test)` 12 test ayı için 12 sayılık bir NumPy dizisi döndürür. `calculate_metrics` ise üç değer döndürür; `a, b, c = ...` yazımı bu üç değeri sırayla üç değişkene atar.
+
+</details>
 
 Dosyadaki tam program bu satırlara ek olarak 3/6/12 aylık hareketli ortalamaları, 3 ve 12 aylık hareketli standart sapmaları, çeyreği ve normalize yılı, yani (yıl − 1949) / 11 değerini üretir (toplam 21 özellik). Ayrıca özellik önemi ve test grafiklerini çizer ve eğitim verisinde 5 fold'lu `TimeSeriesSplit` ile çapraz doğrulama yapar (Bölüm 14).
 
@@ -913,6 +956,76 @@ Burada önemli bir ayrıma dikkat edin. Yukarıdaki işlem, elimizde zaten var o
 Bu bölümde temel mantığı kavramak için `Explorer` ekranındaki `Classify` sekmesini kullandık. Geleceğe yönelik bir tahmin raporu hazırlayacaksanız, burada öğrendiğiniz veri hazırlığı mantığıyla `Forecast` sekmesini kullanmanız daha doğru olacaktır. Bir sonraki bölüm tamamen bu sekmeye ayrılmıştır.
 
 **Kaynak.** [Chen ve Guestrin, XGBoost](https://arxiv.org/abs/1603.02754).
+
+---
+
+### 11.6. Laboratuvar: Tavanı Başka Bir Seride Yakalayın
+
+11.3'teki sınırlılığı `AirPassengers`'ta gördük; ama orada test yılı eğitimdeki en büyük değeri yalnızca biraz aşıyordu (559'a karşı 622). Sürekli yükselen bir seride sorun çok daha büyür. Bu laboratuvarda Uygulama 9.2.1b'deki Mauna Loa CO₂ ölçümlerini kullanacağız: 1958'den 2001'e kadar her yıl biraz daha yükselen, düzenli bir yıllık dalgası olan bir seri. Son beş yılı (1997–2001) test dönemi yapıp seviye modelini, iki fark modelini ve mevsimsel naive'i aynı tabloda karşılaştıracağız.
+
+> **Uygulama 11.6 · CO₂ serisinde seviye mi, fark mı?** (Python, ~5 dk)
+>
+> ```python
+> import numpy as np
+> import pandas as pd
+> import statsmodels.api as sm
+> import xgboost as xgb
+>
+> co2 = sm.datasets.co2.load_pandas().data["co2"].resample("MS").mean().interpolate()   # aylık; 5 eksik ay doldurulur
+> t = pd.DataFrame({"y": co2})
+> for k in range(1, 13):
+>     t[f"lag_{k}"] = t["y"].shift(k)                       # 12 gecikme (Uygulama 11.1.4'teki düzen)
+> t["ay"] = t.index.month
+> t = t.dropna()
+> X, y = t.drop(columns="y"), t["y"]
+> h = 60                                                    # son 5 yıl (1997-2001) test
+> X_tr, X_te, y_tr, y_te = X.iloc[:-h], X.iloc[-h:], y.iloc[:-h], y.iloc[-h:]
+> ayar = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+>
+> def fark_modeli(baz):                                     # hedef: y - baz; geri dönüş: baz + tahmin
+>     m = xgb.XGBRegressor(**ayar).fit(X_tr, y_tr - X_tr[baz])
+>     return X_te[baz].values + m.predict(X_te)
+>
+> tahminler = {"Seviye hedefi": xgb.XGBRegressor(**ayar).fit(X_tr, y_tr).predict(X_te),
+>              "Yıllık fark (lag_12)": fark_modeli("lag_12"),
+>              "Aylık fark (lag_1)": fark_modeli("lag_1"),
+>              "Mevsimsel naive": X_te["lag_12"].values}    # geçen yılın aynı ayı
+> print("eğitimdeki en büyük değer:", round(y_tr.max(), 2), " testteki:", round(y_te.max(), 2))
+> for ad, p in tahminler.items():
+>     print(f"{ad:21s} MAE: {np.mean(np.abs(y_te.values - p)):.2f}   en büyük tahmin: {p.max():.2f}")
+> ```
+>
+> `interpolate()`, ölçüm yapılamamış 5 ayı komşu aylar arasına düz bir çizgi çekerek doldurur; gecikme sütunlarında boşluk kalmasın diye gereklidir. `fark_modeli()` Uygulama 11.4.2'deki iki satırı tek bir fonksiyonda toplar: `baz` olarak hangi gecikme verilirse model "bu değerden ne kadar farklı?" sorusunu öğrenir.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+> eğitimdeki en büyük değer: 365.32  testteki: 373.8
+> Seviye hedefi         MAE: 3.68   en büyük tahmin: 364.95
+> Yıllık fark (lag_12)  MAE: 0.64   en büyük tahmin: 373.17
+> Aylık fark (lag_1)    MAE: 0.25   en büyük tahmin: 373.28
+> Mevsimsel naive       MAE: 1.65   en büyük tahmin: 371.65
+> ```
+>
+> Tabloyu okuyalım:
+>
+> 1. **Seviye modeli tavana takılır.** En büyük tahmini (364.95), eğitimdeki en büyük değerin (365.32) bile altındadır. CO₂ test döneminde 373.8'e çıkarken model beş yıl boyunca aşağı yukarı aynı düzeyde kalır; son yılın ortalamasını 364.4 tahmin eder, gerçek değer 370.9'dur.
+> 2. **Seviye modeli mevsimsel naive'e bile kaybeder** (3.68'e karşı 1.65). "Geçen yılın aynı ayı" tavana takılmaz, çünkü tahmini doğrudan son gözlemden alır. Yüzlerce ağaçlı bir model, tek satırlık bir referansın gerisinde kalmıştır.
+> 3. **Fark hedefleri tavanı kaldırır.** Yıllık fark MAE'yi 0.64'e, aylık fark 0.25'e indirir. Aylık farkın bu kadar iyi olmasının bir nedeni de değerlendirme düzenidir: Testteki `lag_1` her ay gerçek değerdir, yani bu bir **tek adımlı** tahmindir (11.4.1). Model yalnızca "bu ay geçen aya göre ne kadar değişecek?" sorusunu cevaplar.
+>
+> **Şimdi siz:** `h = 60` yerine önce `h = 24` (yalnızca 2000–2001 test), sonra `h = 120` (1992–2001 test) yazın. Seviye modelinin MAE'si nasıl değişir? Fark modellerininki?
+>
+> <details><summary>Cevap</summary>
+>
+> | Test dönemi | Seviye | Yıllık fark | Aylık fark | Mevsimsel naive |
+> | --- | --- | --- | --- | --- |
+> | 2 yıl (`h = 24`) | 1.04 | 0.66 | 0.24 | 1.31 |
+> | 5 yıl (`h = 60`) | 3.68 | 0.64 | 0.25 | 1.65 |
+> | 10 yıl (`h = 120`) | 5.71 | 0.61 | 0.27 | 1.53 |
+>
+> Seviye modelinin hatası test dönemi uzadıkça büyür: Test, eğitimdeki tavanın ne kadar üstüne çıkarsa model o kadar geride kalır. İki yıllık testte tavan (370.98) gerçek değerlere yakın olduğu için sorun gizlenir; seviye modeli mevsimsel naive'i bile yener. Fark modellerinin hatası ise üç dönemde de neredeyse aynıdır. Ders: Ağaç modelini kısa bir test döneminde denemek, ekstrapolasyon sorununu gözden kaçırmanıza yol açabilir.
+>
+> </details>
 
 ---
 
