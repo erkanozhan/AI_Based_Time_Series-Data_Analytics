@@ -1,7 +1,7 @@
 # %% [markdown]
 # # Bölüm 14 — TimeSeriesSplit: Zaman Serisinde Çapraz Doğrulama
-# Ders notu: notlar/14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md (14.3 parametre demosu, 14.4 fold içinde ön işleme,
-# 14.5 kapsamlı örnek, 14.6 tahminleri birleştirmek, 14.7 tahmin aralığı).
+# Ders notu: notlar/14_timeseriessplit_zaman_serisinde_capraz_dogrulama.md (giriş: önce sonucu görelim, 14.3 parametre demosu,
+# 14.4 fold içinde ön işleme, 14.5 kapsamlı örnek, 14.6 tahminleri birleştirmek, 14.7 tahmin aralığı, 14.8 laboratuvar).
 # Bu dosya bölümdeki Python kodlarının tamamını içerir.
 # Çalıştırma: depo kök dizininden `python Codes/python/ch14_timeseriessplit.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
@@ -22,6 +22,26 @@ def veri_yolu(dosya):
         if aday.exists():
             return str(aday)
     return DATA_URL + dosya
+
+# %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# Aynı model, aynı veri, aynı metrik; yalnızca bölme biçimi değişiyor.
+
+# %%
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import KFold, TimeSeriesSplit, cross_val_score
+
+seri0 = pd.read_csv(veri_yolu("AirPassengers.csv"))["Passengers"]
+X0 = pd.DataFrame({f"lag_{l}": seri0.shift(l) for l in range(1, 13)}).dropna()   # 12 gecikme
+y0 = seri0.loc[X0.index]
+model0 = RandomForestRegressor(random_state=0)
+for ad, cv in [("Rastgele KFold ", KFold(n_splits=5, shuffle=True, random_state=0)),
+               ("TimeSeriesSplit", TimeSeriesSplit(n_splits=5, test_size=12))]:
+    mae = -cross_val_score(model0, X0, y0, cv=cv, scoring="neg_mean_absolute_error")
+    print(f"{ad}  fold MAE'leri {mae.round(1)}  ortalama {mae.mean():.2f}")
+# Rastgele KFold   fold MAE'leri [14.4 14.1 15.3 15.3 16. ]  ortalama 15.02
+# TimeSeriesSplit  fold MAE'leri [21.  29.9 45.4 30.2 26.3]  ortalama 30.57
 
 # %% [markdown]
 # ## 14.3 `TimeSeriesSplit` Parametreleri
@@ -598,3 +618,49 @@ plt.title('1960: kayan kalibrasyon ve kantil regresyonu')
 plt.ylabel('Yolcu Sayısı'); plt.legend(); plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
+
+# %% [markdown]
+# ## 14.8 Laboratuvar: Bir Karşılaştırma Raporu Hazırlayın
+# Ridge (Pipeline içinde ölçekli), rastgele orman ve mevsimsel naive aynı beş fold'da; fold fold MAE ve eşleşmiş fark.
+
+# %%
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import Ridge
+
+seri8 = pd.read_csv(veri_yolu("AirPassengers.csv"), parse_dates=["Month"], index_col="Month")["Passengers"]
+X8 = pd.DataFrame({f"lag_{l}": seri8.shift(l) for l in range(1, 13)}).dropna()   # 12 gecikme
+y8 = seri8.loc[X8.index]
+
+def karsilastirma_raporu(cv):
+    modeller = {"Ridge": make_pipeline(StandardScaler(), Ridge()),
+                "RF": RandomForestRegressor(random_state=0)}
+    satirlar = []
+    for tr, va in cv.split(X8):
+        satir = {"yil": y8.index[va[0]].year,                                    # doğrulama yılı
+                 "Snaive": (y8.iloc[va] - X8["lag_12"].iloc[va]).abs().mean()}  # referans
+        for ad, m in modeller.items():
+            m.fit(X8.iloc[tr], y8.iloc[tr])                                       # her fold'da sıfırdan
+            satir[ad] = (y8.iloc[va] - m.predict(X8.iloc[va])).abs().mean()       # MAE
+        satirlar.append(satir)
+    rapor = pd.DataFrame(satirlar).set_index("yil")
+    rapor["Ridge-RF"] = rapor["Ridge"] - rapor["RF"]       # eşleşmiş fark: eksiyse Ridge kazanır
+    print(rapor.round(2))
+    print(rapor.mean().round(2))
+    print("Ridge'in RF'yi yendiği yıl:", (rapor["Ridge-RF"] < 0).sum(), "/", len(rapor))
+    return rapor
+
+rapor = karsilastirma_raporu(TimeSeriesSplit(n_splits=5, test_size=12))
+# Ortalamalar: Snaive 38.43, Ridge 15.13, RF 30.57; Ridge 5 yılın 5'inde kazanır.
+
+# %% [markdown]
+# ### Şimdi siz (cevap): kayan pencere (son 24 ay) ve 10 fold
+
+# %%
+_ = karsilastirma_raporu(TimeSeriesSplit(n_splits=5, test_size=12, max_train_size=24))
+# Ortalamalar: Ridge 32.08, RF 32.95; Ridge yalnızca 2 yılda kazanır.
+_ = karsilastirma_raporu(TimeSeriesSplit(n_splits=10, test_size=12))
+# Ortalamalar: Snaive 33.93, Ridge 15.30, RF 26.91; Ridge 10 yılın 9'unda kazanır.

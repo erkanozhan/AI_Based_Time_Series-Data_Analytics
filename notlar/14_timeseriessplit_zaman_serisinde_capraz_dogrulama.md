@@ -6,6 +6,37 @@ Bölüm 8'de modeli eğitim ve test olarak ikiye ayırıp hata metrikleriyle de�
 
 Makine öğrenmesinde bu sorunun standart çözümü **çapraz doğrulamadır (cross-validation)**: Veri birkaç kez farklı biçimlerde bölünür, model her bölmede yeniden eğitilir ve performans bölmelerin ortalaması olarak raporlanır. Ancak alışılmış çapraz doğrulama zaman serisinde doğrudan kullanılamaz. Bu bölümde nedenini ve doğru yöntemi, `TimeSeriesSplit`'i ele alıyoruz. Bölümün sonunda aynı fold'ları iki konu için daha kullanacağız: farklı modellerin tahminlerini birleştirmek (14.6) ve makine öğrenmesi modellerinde tahmin aralığı kurmak (14.7).
 
+**Önce sonucu görelim.** Aynı modeli, aynı veriyi ve aynı metriği kullanıp yalnızca **bölme biçimini** değiştirelim. Depo kök dizininde bir Python oturumu açın (VS Code, Jupyter ya da Colab):
+
+```python
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import KFold, TimeSeriesSplit, cross_val_score
+
+seri = pd.read_csv("data/AirPassengers.csv")["Passengers"]
+X = pd.DataFrame({f"lag_{l}": seri.shift(l) for l in range(1, 13)}).dropna()   # 12 gecikme
+y = seri.loc[X.index]
+model = RandomForestRegressor(random_state=0)
+for ad, cv in [("Rastgele KFold ", KFold(n_splits=5, shuffle=True, random_state=0)),
+               ("TimeSeriesSplit", TimeSeriesSplit(n_splits=5, test_size=12))]:
+    mae = -cross_val_score(model, X, y, cv=cv, scoring="neg_mean_absolute_error")
+    print(f"{ad}  fold MAE'leri {mae.round(1)}  ortalama {mae.mean():.2f}")
+```
+
+```text
+Rastgele KFold   fold MAE'leri [14.4 14.1 15.3 15.3 16. ]  ortalama 15.02
+TimeSeriesSplit  fold MAE'leri [21.  29.9 45.4 30.2 26.3]  ortalama 30.57
+```
+
+Model aynıdır, ama iki satır iki farklı model anlatıyor gibidir. Rastgele bölme hatayı yarı yarıya küçük gösterir ve beş fold'un hepsinde 14–16 arasında, birbirine çok yakın sonuçlar verir. `TimeSeriesSplit` ise 1956'dan 1960'a her yılı ayrı ayrı test eder: Hata yıldan yıla 21 ile 45 arasında değişir. Bölümün yol haritası:
+
+1. **Rastgele bölme neden iyimserdir?** (14.1)
+2. **Eğitim penceresi büyümeli mi, kaymalı mı?** (14.2) ve **`TimeSeriesSplit` nasıl ayarlanır?** (14.3)
+3. **Ölçekleme gibi ön işlemler fold'a nasıl sızar?** (14.4)
+4. **İki model aynı fold'larda nasıl karşılaştırılır?** (14.5), tahminleri birleştirmek (14.6) ve aralık tahmini (14.7)
+
+Bölüm, bütün bunları tek bir karşılaştırma tablosunda birleştiren bir laboratuvarla (14.8) biter.
+
 ### 14.1. Neden Rastgele K-Fold Zaman Serisinde Yanlıştır?
 
 **Tanım (K-fold çapraz doğrulama):** Veri $K$ eşit parçaya (fold) bölünür. Her turda bir parça doğrulama, kalan $K-1$ parça eğitim için kullanılır. $K$ turun hatalarının ortalaması modelin performans kestirimidir. Genellikle bölmeden önce veri **rastgele karıştırılır** (`shuffle=True`). Dikkat: `cross_val_score(..., cv=5)` gibi bir **tamsayı** verildiğinde scikit-learn regresyonda karıştırmasız `KFold` kullanır; bu bölme de zaman serisinde geleceği eğitime sızdırır (Uygulama 14.4b).
@@ -110,7 +141,15 @@ Doğru değerlendirme **gerçek tahmin koşulunu taklit etmelidir**. Tahminin ya
 
 Zamana saygılı çapraz doğrulamanın iki temel biçimi vardır. Günlük hayattan bir benzetmeyle: **Genişleyen pencere**, her yeni tahminde doğduğunuz günden bu yana tuttuğunuz bütün günlükleri yeniden okumaktır; okunacak sayfa sayısı her seferinde artar. **Kayan pencere** ise yalnızca son altı ayın günlüklerini okumaktır; yeni bir ay eklendiğinde en eski ay rafa kaldırılır ve okunan miktar hep aynı kalır. (Bölüm 10.1.1'deki model girdi penceresiyle karıştırmayın: Burada pencere, eğitim verisinin uzunluğudur.)
 
-Bunu kesin olarak yazmak için birkaç harf kullanacağız. $n$ gözlemli bir seride $k$. fold'un doğrulama kümesi $t_k$ anından hemen sonra başlayan $h$ gözlemden oluşsun.
+Bunu kesin olarak yazmak için birkaç harf kullanacağız. $n$ gözlemli bir seride $K$ fold olsun. $k$. fold'da eğitim $t_k$ anında biter (tahmin başlangıç noktası) ve doğrulama kümesi hemen ardından gelen $h$ gözlemden oluşur. Kayan pencerenin sabit eğitim uzunluğunu $m$ ile göstereceğiz.
+
+**Tanım 1 (Genişleyen pencere, expanding window):** $k$. fold'da eğitim kümesi serinin başından $t_k$'ye kadar olan tüm gözlemlerdir. Başlangıç noktaları ileri kaydıkça eğitim her fold'da uzar.
+
+**Tanım 2 (Kayan pencere, sliding / rolling window):** Eğitim kümesi yalnızca $t_k$ anında biten son $m$ gözlemdir. Pencerenin iki ucu da ileri kayar, uzunluğu hep $m$ kalır.
+
+Her iki tanımda doğrulama aynıdır: $t_k$'den sonraki $h$ gözlem.
+
+<details><summary>Matematiğini merak edenler için: iki pencerenin küme gösterimi</summary>
 
 **Tanım 1 (Genişleyen pencere, expanding window):** $k$. fold'da eğitim kümesi serinin başından $t_k$'ye kadar olan tüm gözlemlerdir:
 
@@ -128,7 +167,17 @@ Bunu kesin olarak yazmak için birkaç harf kullanacağız. $n$ gözlemli bir se
 
 **Ne anlatıyor?** Eğitim kümesi yalnızca $t_k$ anında biten son $m$ gözlemden oluşur; doğrulama kümesi Tanım 1'deki gibidir. Pencerenin iki ucu da $t_k$ ile birlikte ileri kayar; uzunluğu hep $t_k - (t_k - m + 1) + 1 = m$ gözlemdir.
 
-> **Simge notu:** $`\lbrace \dots \rbrace`$ *(küme parantezi)*: içine yazılan gözlem sıra numaralarının oluşturduğu küme; $`\lbrace 1, \dots, 12 \rbrace`$ "1'den 12'ye kadar bütün gözlemler" diye okunur, üç nokta aradaki sayıların atlandığını gösterir · $`k`$ *(küçük k)*: fold'un sıra numarası (1., 2., …) · $`K`$ *(büyük K)*: toplam fold sayısı · $`t_k`$ *(t k)*: $`k`$. fold'da eğitimin bittiği an (tahmin başlangıç noktası); alt indis $`k`$ bu anın hangi fold'a ait olduğunu söyler · $`t_1 < t_2 < \dots < t_K`$: her fold'un başlangıç noktası bir öncekinden daha ileridedir · $`h`$: doğrulama kümesinin uzunluğu (her doğrulama kümesi $`h`$ aylık bir dönemi kapsar; tahminlerin tek adımlı mı özyinelemeli mi yapıldığı ayrıca belirtilmelidir, bkz. Uygulama 14.5b) · $`m`$: kayan penceredeki sabit eğitim uzunluğu · "Eğitim" ve "Doğrulama" yanındaki alt indis $`k`$: o kümelerin $`k`$. fold'a ait olduğu
+Küme parantezi $`\lbrace \dots \rbrace`$ içine yazılan gözlem sıra numaralarının kümesidir; $`\lbrace 1, \dots, 12 \rbrace`$ "1'den 12'ye kadar bütün gözlemler" diye okunur. Diğer simgeler:
+
+- $`k`$ *(küçük k)*: fold'un sıra numarası (1., 2., …)
+- $`K`$ *(büyük K)*: toplam fold sayısı
+- $`t_k`$ *(t k)*: $`k`$. fold'da eğitimin bittiği an (tahmin başlangıç noktası); alt indis $`k`$ bu anın hangi fold'a ait olduğunu söyler
+- $`t_1 < t_2 < \dots < t_K`$: her fold'un başlangıç noktası bir öncekinden daha ileridedir
+- $`h`$: doğrulama kümesinin uzunluğu (her doğrulama kümesi $`h`$ aylık bir dönemi kapsar; tahminlerin tek adımlı mı özyinelemeli mi yapıldığı ayrıca belirtilmelidir, bkz. Uygulama 14.5b)
+- $`m`$: kayan penceredeki sabit eğitim uzunluğu
+- "Eğitim" ve "Doğrulama" yanındaki alt indis $`k`$: o kümelerin $`k`$. fold'a ait olduğu
+
+</details>
 
 **Sayısal örnek:** $n = 24$ gözlem, $K = 5$ fold ve $h = 4$ olsun. Fold'ların başlangıç noktaları $t_1 = 4$, $t_2 = 8$, $t_3 = 12$, $t_4 = 16$, $t_5 = 20$ olur. 3. fold'a bakalım ($t_3 = 12$):
 
@@ -232,11 +281,7 @@ scikit-learn'deki `TimeSeriesSplit` sınıfı, yukarıdaki iki yöntemi dört pa
 
 Tablodaki `//` işareti Python'da **tam sayı bölmesidir**: Bölümün yalnızca tam kısmı alınır, küsurat atılır. 24 gözlem ve 5 fold için varsayılan doğrulama uzunluğu $24 / 6 = 4$; 131 gözlem için (14.5'teki XGBoost özellik tablosu) $131 / 6 = 21.83…$ olduğundan `131 // 6 = 21` olur. `None` "değer verilmedi" anlamına gelir; `max_train_size=None` eğitim uzunluğuna sınır konmadığını, yani genişleyen pencereyi gösterir.
 
-```math
-\underbrace{h}_{\substack{\text{doğrulama}\\\text{uzunluğu}}} = \underbrace{\big\lfloor n / (K + 1) \big\rfloor}_{\substack{\text{bölümün tam kısmı}\\\text{(Python'da //)}}}
-```
-
-**Ne anlatıyor?** Her doğrulama kümesinin uzunluğu, gözlem sayısının fold sayısının bir fazlasına bölünüp aşağı yuvarlanmasıyla bulunur. Burada $n$ gözlem sayısı, $K$ fold sayısıdır (`n_splits`). Seri $K + 1$ eşit parçaya bölünür; ilk parça (bölmeden artan gözlemlerle birlikte) yalnızca eğitimde kalır, kalan $K$ parçanın her biri sırayla bir fold'un doğrulama kümesi olur.
+Kısacası seri $K + 1$ eşit parçaya bölünür. İlk parça (bölmeden artan gözlemlerle birlikte) yalnızca eğitimde kalır; kalan $K$ parçanın her biri sırayla bir fold'un doğrulama kümesi olur.
 
 `TimeSeriesSplit` fold'ları serinin **sonundan geriye doğru** yerleştirir. Doğrulama kümelerinin toplamı $K \cdot h$ gözlemdir ve son doğrulama kümesi serinin son gözlemiyle biter. Bu yüzden ilk doğrulama kümesi $n - K \cdot h$ numaralı gözlemden başlar (Python'un 0'dan sayan numaralandırmasıyla). Her fold'da eğitimin son gözlemi ile doğrulamanın ilk gözlemi arasında `gap` kadar gözlem atlanır.
 
@@ -402,7 +447,9 @@ for k, (train_idx, val_idx) in enumerate(tscv.split(values), 1):
 print(f"\nGRU çapraz doğrulama RMSE: {np.mean(fold_rmse):.2f} ± {np.std(fold_rmse):.2f}")
 ```
 
-Kodun Bölüm 13'teki koddan farklı olan kısımları döngünün içindedir. Ayrıca burada `batch_size=8` kullanılır (13.3'te 1); bu, her fold'daki eğitimi hızlandırır:
+Kodun Bölüm 13'teki koddan farklı olan kısımları döngünün içindedir: Her fold'da yeni bir ölçekleyici yalnızca eğitim aylarıyla fit edilir, yeni bir model sıfırdan kurulur ve hata orijinal ölçekte hesaplanır. Ayrıca burada `batch_size=8` kullanılır (13.3'te 1); bu, her fold'daki eğitimi hızlandırır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `read_csv` satırı Uygulama 11.1.1'deki gibidir; `rename`, bazı kopyalardaki `#Passengers` adını `Passengers` yapar.
 2. `TimeSeriesSplit(n_splits=5, test_size=12)` 144 aylık seride son $5 \cdot 12 = 60$ ayı beş yıllık doğrulama dilimine ayırır; ilk doğrulama dilimi $144 - 60 = 84$ numaralı gözlemde, yani Ocak 1956'da başlar. `tscv.split(values)` her turda `train_idx` (eğitim aylarının sıra numaraları) ve `val_idx` (doğrulama aylarının sıra numaraları) verir.
@@ -410,7 +457,9 @@ Kodun Bölüm 13'teki koddan farklı olan kısımları döngünün içindedir. A
 4. Pencereler bütün seriden bir kez kurulur; sonra her pencerenin hedefinin hangi aya düştüğüne bakılarak ayrılır. `target_idx = np.arange(12, 144)` her pencerenin hedef ayının sıra numarasıdır (1. pencerenin hedefi 12 numaralı ay, yani Ocak 1950, …). `target_idx <= train_idx[-1]` her pencere için "hedefi eğitimin son ayında ya da öncesinde mi?" sorusunu sorar ve `True`/`False` değerlerinden oluşan bir **maske** üretir. `train_idx[-1]` eğitimin son ayının numarasıdır (`[-1]` "sondan birinci eleman"). `np.isin(target_idx, val_idx)` ise "hedefi doğrulama aylarından biri mi?" sorusunun maskesidir. `X_all[tr_mask]` yalnızca maskesi `True` olan satırları seçer.
 5. Her fold'da model **sıfırdan** kurulur. Önceki fold'un ağırlıklarıyla devam etmek, o fold'un doğrulama yılını görmüş bir modelle başlamak, yani sızıntı olurdu.
 6. Tahminler ve gerçek değerler `inverse_transform` ile yolcu sayısına çevrilir, RMSE hesaplanır ve `fold_rmse` listesine eklenir. `{df.index[train_idx[0]]:%Y-%m}` biçimi bir tarihi "yıl-ay" olarak yazar.
-7. Son satır beş RMSE'nin **ortalamasını** (`np.mean`) ve **standart sapmasını** (`np.std`, Bölüm 2.2) yazdırır; `np.std` burada farkların karelerini fold sayısına ($K$'ye) böler ($K - 1$'e değil).
+7. Son satır beş RMSE'nin **ortalamasını** (`np.mean`) ve **standart sapmasını** (`np.std`, Bölüm 2.2) yazdırır.
+
+</details>
 
 Bizim çalıştırmamızda çıktı şöyle oldu (GRU'nun rastgele başlangıcı yüzünden sizin sayılarınız birkaç birim farklı olabilir; tarih aralıkları ise hep aynıdır):
 
@@ -426,11 +475,7 @@ GRU çapraz doğrulama RMSE: 32.17 ± 5.09
 
 Ortalama $(31.67 + 25.72 + 33.82 + 40.78 + 28.84) / 5 = 160.83 / 5 \approx 32.17$'dir. ± işaretinin ("artı eksi") sağındaki 5.09 standart sapmadır ve fold hatalarının ortalamanın çevresinde tipik olarak 5 birim kadar dağıldığını söyler. Bu bir güven ya da tahmin aralığı değildir; yalnızca fold hatalarının dağılımını özetler.
 
-```math
-\underbrace{\overline{\text{RMSE}}}_{\substack{\text{çapraz doğrulama}\\\text{sonucu}}} = \overbrace{\frac{1}{K}\sum_{k=1}^{K}}^{K\text{ fold'un ortalaması}} \underbrace{\text{RMSE}_k}_{\substack{k\text{. fold'un}\\\text{doğrulama hatası}}}, \qquad \text{rapor: } \overline{\text{RMSE}} \pm \underbrace{\sigma}_{\substack{\text{fold hatalarının}\\\text{standart sapması}}}
-```
-
-**Ne anlatıyor?** Çapraz doğrulama sonucu, $K$ fold'un doğrulama RMSE'lerinin ortalamasıdır ve fold hatalarının standart sapmasıyla birlikte raporlanır. Burada $\sigma$, fold hatalarının Bölüm 2.2'deki standart sapmasıdır (`np.std`); ortalama tipik performansı, standart sapma ise bu performansın dönemden döneme ne kadar değiştiğini gösterir.
+Rapor kalıbı şudur: **çapraz doğrulama RMSE'si = $K$ fold'un RMSE'lerinin ortalaması ± fold hatalarının standart sapması.** Ortalama tipik performansı, standart sapma ise bu performansın dönemden döneme ne kadar değiştiğini gösterir. `np.std` burada farkların karelerini fold sayısına ($K$'ye) böler ($K - 1$'e değil).
 
 **Çıktının yorumu:** Beş fold, 1956'dan 1960'a kadar her yılı ayrı ayrı test eder ve eğitim kümesi her fold'da bir yıl büyür (genişleyen pencere). Fold'ların RMSE değerleri birbirinden belirgin biçimde farklıdır: En kolay yıl (1957) ile en zor yıl (1959) arasında 15 birimden fazla fark vardır. Yolcu sayısı ve mevsimsel dalgalanmalar yıllar içinde büyüdüğü için son yıllarda hata büyüme eğilimindedir, ama bu artış düzenli değildir; bir yılın kolay ya da zor olması o yılın kendine özgü hareketlerine de bağlıdır. Bu nedenle performansı tek bir sayı olarak değil, **ortalama ± standart sapma** olarak raporlamak gerekir. Standart sapmanın büyük olması, modelin dönemden döneme kararsız olduğunu gösterir. İki modeli karşılaştırırken asıl kontrol, her fold'daki farka (model A − model B) bakmaktır: Farkların hepsi ya da çoğu aynı işaretteyse üstünlük inandırıcıdır, işaretler karışıksa değildir. Ortalamalar arasındaki farkın bu standart sapmadan küçük olması ise yalnızca kaba bir uyarı işaretidir, çünkü standart sapma iki modelin ortak yaşadığı "kolay yıl, zor yıl" farklarını da içerir: Her yıl 5 birim geride kalan bir model, standart sapma 10 olsa bile açıkça daha kötüdür. Yalnızca 1956'yı test etseydik (Fold 1) bu modelin hatasını 31.67 sanacaktık; yalnızca 1959'u test etseydik 40.78. Hangisinin "doğru" olduğunu tek bir dönemle bilemeyiz.
 
@@ -667,13 +712,19 @@ Her dış fold'da GRU önce ölçekleyiciyi iç eğitim diliminde uydurur ve son
 
 ### 14.6. Tahminleri Birleştirmek
 
-Aynı başlangıçtaki iki tahmini eşit ağırlıkla birleştirirsek hata da iki hatanın aritmetik ortalaması olur:
+Aynı başlangıçtaki iki tahminin ortalamasını almak basit ama güçlü bir fikirdir: Birleşimin MAE'si, iki modelin MAE'lerinin ortalamasından **hiçbir zaman büyük olamaz**. Bir model fazla, öteki eksik tahmin ettiğinde hatalar birbirini kısmen götürür ve birleşim ikisinden de iyi olabilir. Her ikisi aynı yönde yanılıyorsa kazanç azdır.
+
+<details><summary>Matematiğini merak edenler için: birleşim neden zarar vermez?</summary>
+
+İki tahminin hataları $e^{(1)}$ ve $e^{(2)}$ ise eşit ağırlıklı birleşimin hatası bu iki hatanın aritmetik ortalamasıdır:
 
 ```math
 \left|\frac{e^{(1)}+e^{(2)}}{2}\right|\leq\frac{|e^{(1)}|+|e^{(2)}|}{2}.
 ```
 
 Ters işaretli hatalar birbirini kısmen götürebilir. Eşitsizlik birleşimin MAE'sini bileşen MAE'lerinin ortalamasıyla sınırlar. En iyi tek modelden daha düşük hata elde etmek için bileşenlerin hatalarının birlikte nasıl değiştiğine bakılır.
+
+</details>
 
 **AirPassengers deneyi.** Her fold'un ilk ayından önce 12 aylık tahmin dizisi üretilir. Holt–Winters trend ve mevsim durumunu ileri taşır. XGBoost her yeni ayın gecikme özelliklerini kendi önceki tahminleriyle hesaplar. Mevsimsel naive eğitimdeki son 12 ayı kopyalar. Uygulama aynı bilgi kümesinden üretilen bu tahminlerin basit ortalamasını ve medyanını da raporlar. Ocak tahmininin 14.5'teki tek adımlı tahminle eşleşmesi beklenir. İki düzen Şubat'tan itibaren ayrılır.
 
@@ -706,11 +757,15 @@ Ters işaretli hatalar birbirini kısmen götürebilir. Eşitsizlik birleşimin 
 
 **Ne anlatıyor?** Kapsama (coverage), gerçek değerin aralığın içine düştüğü ayların oranıdır; genişlik, aralıkların ortalama boyudur. %80'lik bir aralığın kapsaması yaklaşık 0.80, %95'liğinki yaklaşık 0.95 olmalıdır.
 
-> **Simge notu:** $`L_t`$, $`U_t`$ *(lower, upper)*: $`t`$ ayı için aralığın alt ve üst sınırı · $`\mathbf{1}[\cdot]`$ *(gösterge fonksiyonu)*: köşeli parantezdeki koşul doğruysa 1, değilse 0 (9.1.3) · $`N`$: test dönemindeki ay sayısı
+Formüldeki $\mathbf{1}[\cdot]$ *(gösterge fonksiyonu, 9.1.3)* köşeli parantezdeki koşul doğruysa 1, değilse 0 verir; yani kapsama, gerçek değerin aralığa düştüğü ayları sayıp $N$'ye böler.
 
 İki ölçüt birlikte okunur. "Yolcu sayısı 0 ile 10 milyon arasında olacak" her zaman doğrudur ama işe yaramaz; çok dar bir aralık ise güven verir ama sık sık yanılır. Uygulama 9.3a'da Prophet'ın %80'lik bandı 1960'ın 12 ayından yalnızca 4'ünü ya da 6'sını kapsamıştı: dar ama gerçeğe uymayan bir aralık. Önce hedef kapsama tutturulur, sonra aynı kapsamayı sağlayanlar arasından daha dar olan seçilir. 12 aylık bir testte kapsama 1/12'lik adımlarla değişir: %80'lik bir aralık için 9 ya da 10 ay (0.75 ya da 0.83) hedefle uyumludur; tek bir yıl kesin bir yargı için azdır.
 
-**Aralık skoru.** Daha küçük değer daha iyidir. Genişlik her zaman, gözlem dışarıda kalınca da aşılan mesafe cezalandırılır:
+**Kapsama ve genişliği tek sayıda birleştirmek.** Modelleri karşılaştırırken iki ölçütü tek bir puanda toplamak işe yarar. **Aralık skoru** her aralığa genişliği kadar ceza verir; gerçek değer aralığın dışında kalırsa aşılan mesafe ek ve ağır bir ceza getirir. Küçük skor iyidir. Model bir aralık yerine bütün bir olasılık dağılımı üretiyorsa aynı işi **CRPS** yapar.
+
+<details><summary>Matematiğini merak edenler için: aralık skoru ve CRPS</summary>
+
+**Aralık skoru:** Genişlik her zaman, gözlem dışarıda kalınca da aşılan mesafe cezalandırılır:
 
 ```math
 \mathrm{IS}_{\alpha}(L,U;y)=U-L+
@@ -718,11 +773,15 @@ Ters işaretli hatalar birbirini kısmen götürebilir. Eşitsizlik birleşimin 
 \frac{2}{\alpha}(y-U)\mathbf{1}[y>U].
 ```
 
-Aynı nominal düzeydeki modellerin aralık skorunu ufuk bazında karşılaştırın. Tam dağılım $F$ üretildiğinde **CRPS**, tüm eşiklerde tahmin edilen birikimli olasılığı gerçekleşmenin eşik göstergesiyle kıyaslar:
+Aynı nominal düzeydeki modellerin aralık skorunu ufuk bazında karşılaştırın. %80'lik bir aralıkta $\alpha = 0.2$ olduğundan dışarıda kalan her birim $2/0.2 = 10$ kat cezalandırılır.
+
+**CRPS:** Tam dağılım $F$ üretildiğinde, tüm eşiklerde tahmin edilen birikimli olasılığı gerçekleşmenin eşik göstergesiyle kıyaslar:
 
 ```math
 \mathrm{CRPS}(F,y)=\int_{-\infty}^{\infty}(F(z)-\mathbf{1}[y\le z])^2\,dz.
 ```
+
+</details>
 
 **Alıştırma.** Gerçekleşme 14, nominal düzey %80 ve aralıklar [8, 12] ile [6, 16] olsun. Genişlikleri ve aralık skorlarını hesaplayın. Ardından her model için çok sayıda başlangıçta $h=1$ ve $h=12$ kapsamalarını ve ortalama skorlarını ayrı raporlayın. [Gneiting ve Raftery, 2007](https://doi.org/10.1198/016214506000001437)
 
@@ -740,7 +799,7 @@ Fikir basittir: Modelin **görmediği** veride ne kadar yanıldığını ölç v
 
 **Ne anlatıyor?** $`n_{\text{kal}}`$ kalibrasyon skoru küçükten büyüğe sıralanır ve $`\lceil (n_{\text{kal}} + 1)(1 - \alpha) \rceil`$'inci skor $q$ olarak seçilir; her test tahmininin altına ve üstüne bu kadar eklenir. $`n_{\text{kal}} + 1`$'deki fazladan 1, küçük örneklem için bir düzeltmedir: Yeni test ayının skoru da kalibrasyon skorlarıyla birlikte $`n_{\text{kal}} + 1`$ skorlu bir torbanın üyesi sayılır. Skorlar aşağıda anlatılan "değiştirilebilirlik" koşulunu sağlıyorsa bu kural, kapsamanın ortalamada en az $1 - \alpha$ olmasını garanti eder.
 
-> **Simge notu:** $`\alpha`$ *(alfa)*: aralığın dışında kalmasına izin verilen oran; $`\alpha = 0.2`$ %80'lik aralık demektir · $`\lceil \cdot \rceil`$ *(yukarı yuvarlama, ceiling)*: sayıyı bir üstteki tam sayıya yuvarlar; $`\lceil 39.2 \rceil = 40`$ · $`n_{\text{kal}}`$: kalibrasyon skoru sayısı (14.2–14.3'teki seri uzunluğu $`n`$ ile karıştırılmamalıdır; koddaki `n` değişkeni budur) · $`s_i`$: $`i`$. kalibrasyon ayının skoru · $`\hat{y}_t`$: modelin test ayı tahmini
+Formülde $\alpha$ *(alfa)* aralığın dışında kalmasına izin verilen orandır ($\alpha = 0.2$, %80'lik aralık demektir). $\lceil \cdot \rceil$ sayıyı bir üstteki tam sayıya yuvarlar ($\lceil 39.2 \rceil = 40$). $`n_{\text{kal}}`$ kalibrasyon skoru sayısıdır; koddaki `n` değişkeni budur, 14.2–14.3'teki seri uzunluğu $n$ ile karıştırılmamalıdır.
 
 **Sayısal örnek:** $`n_{\text{kal}} = 48`$ ve $\alpha = 0.2$ için $(48 + 1) \cdot 0.8 = 39.2$, yukarı yuvarlanınca 40'tır; sıralanmış 48 skorun 40'ıncısı $q$ olur. $\alpha = 0.05$ için $49 \cdot 0.95 = 46.55$, yani 47'nci skor. Kalibrasyon yalnızca 12 aysa $13 \cdot 0.95 = 12.35$ yukarı yuvarlanınca 13 olur ve 12 skorun 13'üncüsü yoktur: Bu kadar az kalibrasyon verisiyle %95'lik aralık kurulamaz (aralık sonsuz genişlikte olur). %95'lik aralık için en az 19 skor gerekir.
 
@@ -798,7 +857,7 @@ L_{\tau}(y_t, \hat{q}_t) = \begin{cases} \underbrace{\tau}_{\substack{\text{eksi
 
 **Ne anlatıyor?** Ceza asimetriktir. $\tau = 0.9$ için gerçek değerin tahminin üstünde kaldığı her birim 0.9, altında kaldığı her birim 0.1 ceza getirir. Model bu yüzden tahminini yukarı iter; denge, gözlemlerin yaklaşık %90'ının tahminin altında, %10'unun üstünde kaldığı noktada, yani %90 kantilinde kurulur. $\tau = 0.5$ iki yönü eşit cezalandırır; kayıp mutlak hatanın yarısıdır ve model medyanı öğrenir.
 
-> **Simge notu:** $`\tau`$ *(tau)*: hedeflenen kantil (ör. 0.1 ya da 0.9) · $`\hat{q}_t`$: modelin $`t`$ ayı için $`\tau`$ kantili tahmini · $`L_{\tau}`$: o ayın kaybı; eğitimde bütün ayların kayıpları toplanıp küçültülür
+Burada $\tau$ *(tau)* hedeflenen kantil (ör. 0.1 ya da 0.9), $\hat{q}_ t$ modelin $t$ ayı için bu kantil tahminidir. Eğitimde bütün ayların kayıpları toplanıp küçültülür.
 
 **Sayısal örnek:** $y = 100$ ve $\tau = 0.9$ olsun. Tahmin 90 ise (10 eksik) ceza $0.9 \cdot 10 = 9$; tahmin 110 ise (10 fazla) ceza $0.1 \cdot 10 = 1$'dir. Aynı 10 birimlik yanılgı eksik tarafta 9 kat pahalıdır.
 
@@ -892,6 +951,94 @@ alt, ust = scaler.inverse_transform(alt.reshape(-1, 1)), scaler.inverse_transfor
 > </details>
 
 **Kaynak:** J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani ve L. Wasserman (2018), "Distribution-Free Predictive Inference for Regression", *Journal of the American Statistical Association* 113(523); A. N. Angelopoulos ve S. Bates (2021), "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification", arXiv:2107.07511; Y. Romano, E. Patterson ve E. Candès (2019), "Conformalized Quantile Regression", *NeurIPS*; R. Koenker ve G. Bassett (1978), "Regression Quantiles", *Econometrica* 46(1).
+
+---
+
+### 14.8. Laboratuvar: Bir Karşılaştırma Raporu Hazırlayın
+
+Bu bölümün araçlarını tek bir tabloda birleştirelim. Bir proje raporunda iki modeli karşılaştırırken okuyucunun görmek istediği şey, her doğrulama yılı için her modelin hatası, bir referans ve iki model arasındaki **eşleşmiş farktır** (14.4). Bu laboratuvarda 12 gecikmeli iki modeli, doğrusal bir model (Ridge) ile bir ağaç modelini (rastgele orman), mevsimsel naive ile birlikte aynı beş fold'da karşılaştıracağız.
+
+> **Uygulama 14.8 · Fold fold karşılaştırma tablosu** (Python, ~6 dk)
+>
+> Ridge, Bölüm 10'daki doğrusal regresyonun katsayıları biraz küçültülmüş hâlidir; 12 gecikme birbirine çok benzediği için katsayıların kararlı kalmasına yardım eder. Ölçekleyiciyle birlikte bir `Pipeline` içinde olduğu için ölçekleme her fold'da yalnızca eğitim verisiyle öğrenilir (Uygulama 14.4b).
+>
+> ```python
+> import pandas as pd
+> from sklearn.pipeline import make_pipeline
+> from sklearn.preprocessing import StandardScaler
+> from sklearn.linear_model import Ridge
+> from sklearn.ensemble import RandomForestRegressor
+> from sklearn.model_selection import TimeSeriesSplit
+>
+> seri = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")["Passengers"]
+> X = pd.DataFrame({f"lag_{l}": seri.shift(l) for l in range(1, 13)}).dropna()   # 12 gecikme
+> y = seri.loc[X.index]
+> modeller = {"Ridge": make_pipeline(StandardScaler(), Ridge()),
+>             "RF": RandomForestRegressor(random_state=0)}
+> satirlar = []
+> for tr, va in TimeSeriesSplit(n_splits=5, test_size=12).split(X):
+>     satir = {"yil": y.index[va[0]].year,                                     # doğrulama yılı
+>              "Snaive": (y.iloc[va] - X["lag_12"].iloc[va]).abs().mean()}     # referans
+>     for ad, m in modeller.items():
+>         m.fit(X.iloc[tr], y.iloc[tr])                                          # her fold'da sıfırdan
+>         satir[ad] = (y.iloc[va] - m.predict(X.iloc[va])).abs().mean()          # MAE
+>     satirlar.append(satir)
+> rapor = pd.DataFrame(satirlar).set_index("yil")
+> rapor["Ridge-RF"] = rapor["Ridge"] - rapor["RF"]          # eşleşmiş fark: eksiyse Ridge kazanır
+> print(rapor.round(2))
+> print(rapor.mean().round(2))
+> print("Ridge'in RF'yi yendiği yıl:", (rapor["Ridge-RF"] < 0).sum(), "/", len(rapor))
+> ```
+>
+> Her fold bir sözlük (`satir`) üretir: anahtarlar sütun adları, değerler o yılın MAE'leridir. `pd.DataFrame(satirlar)` bu sözlükleri satır satır bir tabloya dizer, `set_index("yil")` yılı satır etiketi yapar. `rapor.mean()` her sütunun beş yıllık ortalamasıdır.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+>       Snaive  Ridge     RF  Ridge-RF
+> yil
+> 1956   44.25   9.07  20.97    -11.90
+> 1957   40.17   9.51  29.93    -20.43
+> 1958   12.58  27.52  45.42    -17.90
+> 1959   47.33  15.23  30.23    -15.00
+> 1960   47.83  14.32  26.30    -11.99
+> Snaive      38.43
+> Ridge       15.13
+> RF          30.57
+> Ridge-RF   -15.44
+> dtype: float64
+> Ridge'in RF'yi yendiği yıl: 5 / 5
+> ```
+>
+> Raporu okuyalım:
+>
+> 1. **Ridge, RF'yi beş yılın beşinde yener.** Farkların hepsi aynı işaretli ve 12–20 birim büyüklüktedir; 14.4'teki ölçüte göre bu inandırıcı bir üstünlüktür. Nedeni 11.3'teki tavan sorunudur: Ağaçlar eğitimde gördükleri en yüksek değerin üstünde tahmin üretemez, büyüyen bir seride her yeni yıl biraz "tavana" çarpar. Doğrusal model ise büyümeyi sürdürebilir.
+> 2. **İki model de mevsimsel naive'i ortalamada açık farkla yener**, ama 1958'de ikisi de ona kaybeder. Bölüm 8.6'da SARIMA için gördüğümüz büyümesiz yıl budur: "Geçen yılı kopyala" o yıl neredeyse doğru cevaptır. Ortalama tek başına bu yılı gizlerdi.
+> 3. **Rapor bir yöntem karşılaştırmasıdır.** Bu beş yıl, bölümdeki başka uygulamalarda da kullanıldı. Son bir performans iddiası için model ve ayarlar donduktan sonra hiç kullanılmamış bir test dönemi gerekir (14.5 ve 8.5).
+>
+> **Şimdi siz:**
+>
+> 1. Kayan pencereyi deneyin: `TimeSeriesSplit(...)` içine `max_train_size=24` ekleyin (her fold yalnızca son iki yılla eğitilir). Ridge'in üstünlüğü sürer mi? Nedenini düşünün: Ridge 24 satırla kaç katsayı kestiriyor?
+> 2. Fold sayısını artırın: `n_splits=10`. Doğrulama artık 1951'den başlar. Ridge kaç yılda kazanır?
+>
+> <details><summary>Cevap</summary>
+>
+> 1. Üstünlük kaybolur:
+>
+>    ```text
+>          Snaive  Ridge     RF  Ridge-RF
+>    yil
+>    1956   44.25  33.12  20.06     13.06
+>    1957   40.17   7.05  28.18    -21.13
+>    1958   12.58  21.12  44.11    -22.99
+>    1959   47.33  46.52  41.63      4.88
+>    1960   47.83  52.57  30.79     21.77
+>    ```
+>
+>    Ortalamalar 32.08 (Ridge) ve 32.95 (RF) olur; Ridge yalnızca 2 yılda kazanır ve 1960'ta mevsimsel naive'den bile kötüdür. Ridge 24 satırla 12 katsayı ve bir sabit kestirmeye çalışır; bu kadar az veriyle katsayılar yıldan yıla savrulur. Kayan pencere rejim değişikliğinde yararlıdır (Uygulama 14.2b), ama pencere modelin ihtiyaç duyduğu veriden kısa olmamalıdır.
+> 2. Ridge 10 yılın 9'unda kazanır; yalnızca 1952'de RF daha iyidir (17.75'e karşı 14.85). Ortalamalar 15.30 (Ridge), 26.91 (RF) ve 33.93 (mevsimsel naive) olur. Daha çok fold, üstünlüğün tesadüf olmadığına dair daha güçlü bir kanıttır; ama ilk fold'lar çok az veriyle eğitilir (1951 fold'u yalnızca 1950'nin 12 satırıyla), bu yüzden erken yılların hataları son yıllarınkiyle tam karşılaştırılamaz.
+>
+> </details>
 
 ---
 
