@@ -12,6 +12,41 @@ Bu bölüm, sonraki bölümlerin ortak zeminini hazırlar:
 
 Burada önce bir zaman serisinin bu algoritmaların anlayacağı biçime nasıl dönüştürüleceğini, ardından derin öğrenme modellerinin "hafıza" fikrini kavramsal olarak ele alacağız.
 
+**Önce sonucu görelim.** Bölümün ana fikri birkaç satıra sığar: Seriyi bir tabloya çevir, sonra tabloyu hazır bir regresyon algoritmasına ver. Depo kök dizininde bir Python oturumu açın (VS Code, Jupyter ya da Colab):
+
+```python
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+
+seri = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")["Passengers"]
+tablo = pd.DataFrame({"y": seri,                     # hedef: bu ay
+                      "lag_1": seri.shift(1),        # özellik: geçen ay
+                      "lag_12": seri.shift(12)})     # özellik: geçen yılın aynı ayı
+tablo = tablo.dropna()                               # geçmişi eksik ilk 12 ay atılır
+X, y = tablo[["lag_1", "lag_12"]], tablo["y"]
+for model in [LinearRegression(), RandomForestRegressor(random_state=0)]:
+    model.fit(X.loc[:"1959-12"], y.loc[:"1959-12"])  # eğitim: 1950-1959 (karıştırma yok)
+    mae = (y.loc["1960"] - model.predict(X.loc["1960"])).abs().mean()
+    print(type(model).__name__, round(mae, 2))
+print("Mevsimsel naive", round((y.loc["1960"] - X.loc["1960", "lag_12"]).abs().mean(), 2))
+```
+
+```text
+LinearRegression 15.64
+RandomForestRegressor 23.66
+Mevsimsel naive 47.83
+```
+
+İki sütunluk bir tablo ve hazır bir algoritma, 1960'ın aylık yolcu sayısını ortalama 15.6 bin yolcu hatayla tahmin eder. Bu, "her ay = geçen yılın aynı ayı" diyen mevsimsel naive yöntemin hatasının üçte biridir. Bölümün geri kalanı bu satırların arkasındaki kararları anlatır:
+
+- Tablo nasıl kurulur, hangi sütunlar eklenir? (10.1.1–10.1.2)
+- Birden fazla ay ileriye nasıl tahmin yapılır? (10.1.3)
+- Sinir ağları için veri neden ölçeklenir, sızıntıdan nasıl kaçınılır? (10.1.4–10.1.5)
+- Derin öğrenme modelleri seriyi nasıl "hatırlar"? (10.2)
+
+Random Forest'ın burada doğrusal regresyonun gerisinde kalmasının nedeni Bölüm 11.3'tedir: Ağaçlar eğitimde görmedikleri düzeyin üstüne çıkamaz. 10.4'teki laboratuvarda yukarıdaki skorun neden **iyimser** olduğunu, 12 ay ileri tahmin yapıldığında nasıl değiştiğini kendiniz göreceksiniz. Formüllerin ayrıntısı **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır.
+
 ---
 
 ### 10.1. Problemi Yeniden Çerçevelemek: Denetimli Öğrenmeye Dönüştürme
@@ -30,7 +65,7 @@ Bir dondurmacıyı düşünün: Bugünkü satışı tahmin etmek isteyen dükkâ
 
 **Ne anlatıyor?** Bugünkü değer, son $p$ gözlemden ve takvim bilgisinden veriyle öğrenilen bir kuralın sonucu ile önceden bilinemeyen bir hatanın toplamı olarak ifade edilir. Böylece zaman serisi problemi, geçmiş değerlerin ve takvimin özellik, bugünkü değerin hedef olduğu bir denetimli öğrenme problemine dönüşür.
 
-> **Simge notu:** $`y_t`$ *(y t)*: t anındaki (bugünkü) değer; alttaki küçük $`t`$ (alt indis) değerin hangi zamana ait olduğunu gösterir · $`y_{t-1}`$ *(y t eksi bir)*: bir önceki dönemin değeri; $`y_{t-p}`$: p dönem önceki değer · $`f(\dots)`$ *(f fonksiyonu)*: parantez içindeki girdileri alıp tek bir sayı üreten kural; veriden öğrenilecektir ve doğrusal olması gerekmez · $`\dots`$ *(üç nokta)*: aradaki terimler · $`p`$: kaç geçmiş gözleme bakıldığı (pencere boyutu) · $`\varepsilon_t`$ *(epsilon t)*: modelin açıklayamadığı hata (sürpriz). ε (epsilon) bir Yunan harfidir; "elemanıdır" anlamındaki ∈ işaretiyle karıştırmayın.
+Formülde $p$, kaç geçmiş gözleme bakıldığıdır (pencere boyutu). $f$ veriden öğrenilecek kuraldır ve doğrusal olması gerekmez. $\varepsilon_t$ (epsilon) ise modelin açıklayamadığı hatadır.
 
 **Küçük bir örnek:** Aylık `AirPassengers` serisinde (bin yolcu) Ocak 1950'yi tahmin etmek isteyelim. Çok basit bir kural seçelim: "$`f`$ = geçen yılın aynı ayı + 10". Ocak 1949'da değer 112 olduğuna göre tahmin $112 + 10 = 122$ olur. Gerçek değer 115'tir, dolayısıyla hata $\varepsilon = 115 - 122 = -7$ bulunur. Makine öğrenmesinin işi, bu tür hataları bütün geçmiş satırlarda olabildiğince küçültecek $f$ kuralını veriden kendisinin bulmasıdır.
 
@@ -77,11 +112,7 @@ Bölüm 7'deki AR($p$) modeli de aslında aynı şeyi yapar, ancak $f$'yi **doğ
 
 Dönüşümün en temel yolu **kayan penceredir**: $p$ uzunluğunda bir pencere serinin başından itibaren birer adım kaydırılır. Her konumda pencerenin içindeki $p$ değer bir satırın girdilerini (`X`), pencereden hemen sonraki değer ise o satırın hedefini (`y`) oluşturur.
 
-```math
-\underbrace{y_{t-p},\ \dots,\ y_{t-2},\ y_{t-1}}_{\substack{\text{girdiler (}X\text{):}\\\text{penceredeki }p\text{ değer}}} \;\longrightarrow\; \underbrace{y_t}_{\substack{\text{hedef (}y\text{):}\\\text{pencereden sonraki değer}}}, \qquad \overbrace{t = p+1,\ p+2,\ \dots,\ n}^{(n-p)\ \text{satır}}
-```
-
-**Ne anlatıyor?** Penceredeki $p$ ardışık değer bir satırın girdilerini, pencereden hemen sonraki değer ise o satırın hedefini oluşturur. $t$'nin her değeri tablonun bir satırıdır; Şekil 10.1'de $p = 3$ ve $n = 10$ için $t = 4, 5, \dots, 10$ olur, yani 7 satır.
+Örneğin $p = 3$ ise $y_{t-3}, y_{t-2}, y_{t-1}$ girdiler, $y_t$ hedeftir. $t$'nin her değeri tablonun bir satırıdır; Şekil 10.1'de $p = 3$ ve $n = 10$ için $t = 4, 5, \dots, 10$ olur, yani 7 satır.
 
 **Günlük hayattan bir örnek:** Bir spor yorumcusunun, bir takımın sonraki maçını yalnızca son üç maçının skoruna bakarak tahmin ettiğini düşünün. Her hafta yeni maç listeye eklenir, en eskisi listeden düşer; yorumcu hep "son üç maç"a bakar. Geçmiş haftaların her biri "üç maçlık geçmiş → sonraki maç" biçiminde bir örnek satır oluşturur. Benzetmenin sınırı: Yorumcu sakatlık haberlerini de duyar; kayan pencere ise dışsal değişken eklenmedikçe yalnızca serinin kendi geçmiş değerlerini görür (10.1.2).
 
@@ -267,7 +298,15 @@ Bu tablo artık herhangi bir regresyon algoritmasına verilebilir. Bölüm 11'de
 
 #### 10.1.3. Tek Adımlı ve Çok Adımlı Tahmin
 
-Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen geçmişle yalnızca bir sonraki ayı tahmin ederiz. Oysa pratikte çoğu zaman birkaç adım ilerisi gerekir (ör. önümüzdeki 12 ay). Buna **çok adımlı (multi-step)** tahmin denir ve iki temel stratejisi vardır. Aşağıdaki formüllerde şapkalı $\hat{y}$ "tahmin edilen değer", şapkasız $y$ ise "gözlenmiş gerçek değer" anlamına gelir:
+Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen geçmişle yalnızca bir sonraki ayı tahmin ederiz. Oysa pratikte çoğu zaman birkaç adım ilerisi gerekir (ör. önümüzdeki 12 ay). Buna **çok adımlı (multi-step)** tahmin denir ve iki temel stratejisi vardır; üçüncüsü sinir ağlarında kullanılır:
+
+- **Özyinelemeli (recursive) strateji:** Tek bir tek-adım modeli eğitilir. Bir sonraki adımı tahmin eder, bu tahmini gerçek değermiş gibi pencereye ekler ve bir sonraki adıma geçer. Basittir, ancak her adımdaki hata bir sonraki adımın girdisine karışır ve **hatalar birikir**.
+- **Doğrudan (direct) strateji:** Her ufuk $h$ için ayrı bir model eğitilir: "1 ay sonrası modeli", "2 ay sonrası modeli" vb. Örneğin 2 ay sonrası modelinin eğitim tablosunda girdi son üç ay, hedef ise iki ay sonraki değerdir (aradaki ay atlanır). Hata birikimi yoktur, ancak $H$ tane model eğitmek gerekir ve modeller birbirinden habersizdir.
+- **Çok çıktılı (MIMO) strateji:** Özellikle sinir ağlarında tek bir model, çıktı katmanında $H$ değeri birden üretir. Derin öğrenme modellerinde sık kullanılır.
+
+<details><summary>Matematiğini merak edenler için: iki stratejinin formülü</summary>
+
+Aşağıdaki formüllerde şapkalı $\hat{y}$ "tahmin edilen değer", şapkasız $y$ ise "gözlenmiş gerçek değer" anlamına gelir:
 
 ```math
 \begin{aligned}
@@ -280,9 +319,7 @@ Yukarıdaki tablo **tek adımlı (one-step-ahead)** bir tahmin kurar: Bilinen ge
 
 > **Simge notu:** $`t`$: elimizdeki son gözlemin zamanı ("şimdi") · $`\hat{y}_{t+h}`$ *(y şapka t artı h)*: $`h`$ adım sonrası için yapılan tahmin; şapka (^) "bu bir tahmindir" demektir · $`H`$: tahmin ufku (kaç adım ileriye tahmin yapıldığı) · $`h = 1, 2, \dots, H`$: h sırayla 1, 2, ..., H değerlerini alır · $`f_h`$ *(f h)*: yalnızca $`h`$ adım ilerisi için eğitilmiş ayrı model
 
-- **Özyinelemeli (recursive) strateji:** Tek bir tek-adım modeli eğitilir. Bir sonraki adımı tahmin eder, bu tahmini gerçek değermiş gibi pencereye ekler ve bir sonraki adıma geçer. Basittir, ancak her adımdaki hata bir sonraki adımın girdisine karışır ve **hatalar birikir**.
-- **Doğrudan (direct) strateji:** Her ufuk $h$ için ayrı bir model eğitilir: "1 ay sonrası modeli", "2 ay sonrası modeli" vb. Örneğin 2 ay sonrası modelinin eğitim tablosunda girdi son üç ay, hedef ise iki ay sonraki değerdir (aradaki ay atlanır). Hata birikimi yoktur, ancak $H$ tane model eğitmek gerekir ve modeller birbirinden habersizdir.
-- **Çok çıktılı (MIMO) strateji:** Özellikle sinir ağlarında tek bir model, çıktı katmanında $H$ değeri birden üretir. Derin öğrenme modellerinde sık kullanılır.
+</details>
 
 **Günlük hayattan bir örnek:** Özyinelemeli tahmin, tünele giren bir aracın navigasyonuna benzer. Sinyal kesilince cihaz yeni konumu, bir önceki tahmin ettiği konuma hız ve yönü ekleyerek bulur; tünel uzadıkça küçük hatalar birikir. Doğrudan strateji ise her mesafeyi ayrı bir rehbere sormaktır: "1 km sonra" ve "5 km sonra" sorularını farklı kişiler, ikisi de son bilinen gerçek konumdan yola çıkarak cevaplar. Benzetmenin sınırı: Rehberler birbirinden habersiz olduğu için cevapları birbiriyle tutarsız olabilir; doğrudan stratejideki ayrı modeller için de bu geçerlidir.
 
@@ -377,7 +414,7 @@ Bölüm 13'te kullanacağımız `MinMaxScaler` ölçeklemeyi şu dönüşümle y
 
 **Ne anlatıyor?** MinMax ölçekleme, her değerin eğitim setindeki en küçük değerden uzaklığını aralığın genişliğine oranlar; sonuç, değerin eğitim aralığı içindeki göreli konumudur.
 
-> **Simge notu:** $`y'_t`$ *(y kesme t; "y üssü t" diye de okunur, ancak burada bir üs ya da türev yoktur)*: ölçeklenmiş değer · $`y_{\min}, y_{\max}`$: **eğitim setindeki** en küçük ve en büyük değer; buradaki "min" ve "max" bir zaman indisi değil, yalnızca bir etikettir
+Burada $y'_t$ ölçeklenmiş değerdir (kesme işareti bir üs ya da türev değildir). $y_{\min}$ ve $y_{\max}$ ise **eğitim setindeki** en küçük ve en büyük değerdir.
 
 Sözle: Değerden en küçük değeri çıkarırız (en küçük değer 0'a gelir), sonra aralığın genişliğine böleriz (en büyük değer 1'e gelir). `AirPassengers`'ın ilk 132 ayında (1949–1959) en küçük değer 104, en büyük değer 559'dur; aralığın genişliği $559 - 104 = 455$'tir:
 
@@ -385,15 +422,7 @@ Sözle: Değerden en küçük değeri çıkarırız (en küçük değer 0'a geli
 - 300 → $(300 - 104) / 455 = 196 / 455 \approx 0.431$
 - Test dönemindeki 622 (Temmuz 1960) → $(622 - 104) / 455 = 518 / 455 \approx 1.138$. Değer 1'i aşar; bu bir hata değildir, test döneminde eğitimde görülmemiş bir seviyeye çıkıldığını gösterir.
 
-Model 0–1 ölçeğinde tahmin üretir. Sonucu yolcu sayısı olarak okumak için formülü tersine çeviririz (**ters dönüşüm**, `inverse_transform`):
-
-```math
-\underbrace{y_t}_{\substack{\text{yolcu sayısı}\\\text{(özgün ölçek)}}} = \underbrace{y'_t}_{\substack{\text{modelin 0--1}\\\text{ölçeğindeki tahmini}}} \cdot \overbrace{(y_{\max} - y_{\min})}^{\text{aralığın genişliği}} + \overbrace{y_{\min}}^{\text{en küçük değer}}
-```
-
-Örneğin 0.5 tahmini $0.5 \cdot 455 + 104 = 331.5$ bin yolcuya karşılık gelir.
-
-**Ne anlatıyor?** Ölçeklemenin iki adımı ters sırayla geri alınır: Önce aralığın genişliğiyle çarpılır, sonra en küçük değer eklenir. Böylece modelin 0–1 ölçeğindeki tahmini yeniden yolcu sayısına çevrilir.
+Model 0–1 ölçeğinde tahmin üretir. Sonucu yolcu sayısı olarak okumak için formülü tersine çeviririz (**ters dönüşüm**, `inverse_transform`): Önce aralığın genişliğiyle çarpar, sonra en küçük değeri ekleriz, $y_t = y'_t \cdot (y_{\max} - y_{\min}) + y_{\min}$. Örneğin 0.5 tahmini $0.5 \cdot 455 + 104 = 331.5$ bin yolcuya karşılık gelir.
 
 **Not —** Ölçekleyici (`scaler`) **yalnızca eğitim verisiyle** uydurulmalı (`fit`: en küçük ve en büyük değeri hesaplama), test verisine ise aynı parametrelerle yalnızca dönüştürme (`transform`: formülü uygulama) yapılmalıdır. Tüm veriyle uydurmak, test dönemindeki en büyük ve en küçük değerin bilgisini eğitime sızdırır. Örneğin ölçekleyici tüm seriyle uydurulsaydı en büyük değer 622 olurdu ve eğitimdeki tepe 559, 1 yerine $455 / 518 \approx 0.878$'e dönüşürdü; model, eğitim sırasında "ileride daha yüksek bir değer gelecek" bilgisini dolaylı olarak almış olurdu.
 
@@ -500,6 +529,14 @@ Bu mimarilere geçmeden önce bir sinir ağının ne hesapladığını görelim.
 | **Sigmoid** | Her sayıyı 0 ile 1 arasına sıkıştırır | sigmoid(−3) ≈ 0.05, sigmoid(0) = 0.5, sigmoid(3) ≈ 0.95 |
 | **tanh** *(tanjant hiperbolik)* | Her sayıyı −1 ile 1 arasına sıkıştırır | tanh(−3) ≈ −0.995, tanh(0) = 0, tanh(0.5) ≈ 0.46 |
 
+Yan yana duran nöronların oluşturduğu gruba **katman (layer)** denir. Keras'taki `Dense` katmanı, her nöronun önceki katmanın bütün çıktılarına bağlı olduğu en basit katmandır. Ağırlıklar ve yanlılıklar başta rastgele küçük sayılardır. **Eğitim**, bu sayıları modelin tahmin hatası küçülecek biçimde adım adım düzeltme işidir. Hatayı ölçen formüle **kayıp fonksiyonu (loss)**, düzeltmeyi yapan yönteme **optimizasyon algoritması (optimizer)** denir. Bu ikisini 13.2'de kodla birlikte ayrıntılı göreceğiz. Zaman serisi tahmininde kayıp olarak çoğunlukla Bölüm 8.2.2'deki MSE, yani hataların karelerinin ortalaması kullanılır.
+
+Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yapar, hatasını ölçer ve her ağırlığı hatayı biraz azaltan yönde küçük bir adımla düzeltir; bu tekrar tekrar yapılır. *Gradyan*, "bu ağırlığı çok az artırırsam hata ne kadar ve hangi yönde değişir?" sorusunun cevabı olan sayıdır (bir eğim). Adımın büyüklüğünü **öğrenme oranı** belirler. Örneğin öğrenme oranı 0.1 ve eğim 2 ise ağırlık $0.1 \cdot 2 = 0.2$ azalır; eğim negatif olsaydı artardı.
+
+**Günlük hayattan bir örnek:** Sisli bir dağda vadiye inmeye çalışan bir yürüyüşçü uzağı göremez. Yalnızca ayağının altındaki eğime bakıp en dik inen yöne küçük bir adım atar ve bunu tekrarlar. Gradyan bu eğimdir, öğrenme oranı adımın boyudur: Adım çok büyükse karşı yamaca sıçrar, çok küçükse iniş çok uzun sürer. Benzetmenin sınırı: Yürüyüşçü en derin vadiye değil, yakındaki bir çukura inebilir; gradyan inişi de en iyi ağırlıkları bulmayı garanti etmez.
+
+<details><summary>Matematiğini merak edenler için: nöron, aktivasyon, kayıp ve gradyan inişi</summary>
+
 ```math
 \underbrace{a}_{\substack{\text{nöronun}\\\text{çıktısı}}} = \overbrace{g}^{\text{aktivasyon}}(u), \qquad u = \underbrace{w_1 x_1 + w_2 x_2 + \dots + w_n x_n}_{\substack{\text{her girdi kendi ağırlığıyla}\\\text{çarpılıp toplanır}}} + \underbrace{b}_{\text{yanlılık}}
 ```
@@ -512,15 +549,11 @@ Bu mimarilere geçmeden önce bir sinir ağının ne hesapladığını görelim.
 
 **Ne anlatıyor?** ReLU negatif girdileri sıfırlar, pozitifleri olduğu gibi bırakır; sigmoid her girdiyi 0 ile 1, tanh ise −1 ile 1 arasına sıkıştırır. $u$ büyüdükçe $e^{-u}$ sıfıra yaklaşır; sigmoid de tanh de 1'e dayanır. $u$ çok küçüldükçe sigmoid 0'a, tanh −1'e dayanır. Şekil 10.3'teki düzleşme budur.
 
-Yan yana duran nöronların oluşturduğu gruba **katman (layer)** denir. Keras'taki `Dense` katmanı, her nöronun önceki katmanın bütün çıktılarına bağlı olduğu en basit katmandır. Ağırlıklar ve yanlılıklar başta rastgele küçük sayılardır. **Eğitim**, bu sayıları modelin tahmin hatası küçülecek biçimde adım adım düzeltme işidir. Hatayı ölçen formüle **kayıp fonksiyonu (loss)**, düzeltmeyi yapan yönteme **optimizasyon algoritması (optimizer)** denir. Bu ikisini 13.2'de kodla birlikte ayrıntılı göreceğiz.
-
 ```math
 \underbrace{L(w)}_{\substack{\text{kayıp: ağırlıklara}\\\text{bağlı tek bir sayı}}} = \frac{1}{n}\sum_{i=1}^{n} \big(\overbrace{y_i - \hat{y}_i(w)}^{i\text{. örneğin hatası}}\big)^2
 ```
 
 **Ne anlatıyor?** Kayıp, örneklerin hatalarının karelerinin ortalamasıdır; bu, Bölüm 8.2.2'deki MSE'dir. Buradaki $w$ ağın bütün ağırlık ve yanlılıklarını birlikte temsil eder; tahminler ağırlıklara bağlı olduğu için kayıp da onlara bağlıdır ve eğitim, ağırlıkları değiştirerek bu sayıyı küçültmeye çalışır.
-
-Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yapar, hatasını ölçer ve her ağırlığı hatayı biraz azaltan yönde küçük bir adımla düzeltir; bu tekrar tekrar yapılır. *Gradyan*, "bu ağırlığı çok az artırırsam hata ne kadar ve hangi yönde değişir?" sorusunun cevabı olan sayıdır (bir eğim). Adımın büyüklüğünü **öğrenme oranı** belirler.
 
 ```math
 \underbrace{w_{\text{yeni}}}_{\text{düzeltilmiş ağırlık}} = w_{\text{eski}} - \underbrace{\eta}_{\text{öğrenme oranı}} \cdot \overbrace{\frac{\partial L}{\partial w}}^{\substack{\text{gradyan: kaybın}\\\text{bu ağırlığa göre eğimi}}}
@@ -528,7 +561,7 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 
 **Ne anlatıyor?** Her ağırlık, kaybın o ağırlığa göre eğiminin öğrenme oranıyla çarpımı kadar düzeltilir. Eğim pozitifse (ağırlığı artırmak kaybı artırıyorsa) ağırlık azaltılır, negatifse artırılır; eksi işareti her adımın yokuş aşağı atılmasını sağlar. Örneğin $\eta = 0.1$ ve eğim 2 ise ağırlık 0.2 azalır.
 
-**Günlük hayattan bir örnek:** Sisli bir dağda vadiye inmeye çalışan bir yürüyüşçü uzağı göremez. Yalnızca ayağının altındaki eğime bakıp en dik inen yöne küçük bir adım atar ve bunu tekrarlar. Gradyan bu eğimdir, öğrenme oranı adımın boyudur: Adım çok büyükse karşı yamaca sıçrar, çok küçükse iniş çok uzun sürer. Benzetmenin sınırı: Yürüyüşçü en derin vadiye değil, yakındaki bir çukura inebilir; gradyan inişi de en iyi ağırlıkları bulmayı garanti etmez.
+</details>
 
 > **Uygulama 10.2.1 · Tek bir nöronu elle hesaplayın** (Python, ~3 dk)
 >
@@ -577,7 +610,7 @@ Düzeltme **gradyan inişiyle** (gradient descent) yapılır: Ağ bir tahmin yap
 
 **Ne anlatıyor?** Yeni gizli durum, eski özet ile yeni gözlemin ağırlıklı toplamına sabit eklenip sonuç tanh ile −1 ile 1 arasına sıkıştırılarak elde edilir. Tahmin ise bu yeni gizli durumdan bir ağırlık ve bir sabitle üretilir.
 
-> **Simge notu:** $`h_t`$ *(h t)*: t anındaki gizli durum (ağın "hafızası"); $`h_{t-1}`$: bir önceki adımdaki gizli durum · $`x_t`$: t anındaki girdi (ör. bu ayın ölçeklenmiş yolcu sayısı) · $`W_h, W_x, W_y`$ *(W h, W x, W y)*: öğrenilen ağırlıklar; buradaki alt indis zaman değil, ağırlığın neyle çarpıldığını gösteren bir etikettir · $`b, c`$: sabit (bias) terimleri · $`\tanh`$ *(tanjant hiperbolik, "tanh" diye okunur)*: girdisini −1 ile 1 arasına sıkıştıran aktivasyon fonksiyonu (Şekil 10.3) · $`\hat{y}_t`$ *(y şapka t)*: t anındaki tahmin
+Burada $h_t$ gizli durumdur (ağın hafızası), $x_t$ o anki girdidir (ör. bu ayın ölçeklenmiş yolcu sayısı). $W_h$, $W_x$ ve $W_y$ öğrenilen ağırlıklar, $b$ ve $c$ sabit terimlerdir; ağırlıklardaki alt indis zaman değil, neyle çarpıldıklarını gösteren bir etikettir.
 
 **Günlük hayattan bir örnek:** Bir diziyi bölüm bölüm izlerken her bölümün sonunda aklınızda "şimdiye kadar neler oldu?" diye kısa bir özet tutarsınız; yeni bölümü bu özetle birleştirip özeti güncellersiniz. Gizli durum $h_t$ bu özettir; $W_h$ ağırlığı eski özete ne kadar tutunduğunuzu belirler. Benzetmenin sınırı: Basit RNN'de neyin özette kalıp neyin silineceğini seçen bir kapı yoktur; bu seçiciliği LSTM getirir (10.2.3).
 
@@ -642,7 +675,11 @@ Denklemdeki `tanh` ile LSTM'de kullanacağımız `sigmoid`, girdiyi dar bir aral
 | 10 | 0.00098 | 0.904 | 57.7 |
 | 20 | 0.00000095 | 0.818 | 3325 |
 
-Örneğin çarpan 0.5 ise 10 adım sonra $0.5^{10} = 0.5 \cdot 0.5 \cdot \ldots \cdot 0.5$ (10 kez) $= 1/1024 \approx 0.001$ olur: 10 ay önceki bir gözlemin hataya katkısı binde bire iner. 20 adımda $0.5^{20} \approx 0.000001$, yani neredeyse sıfırdır ve ağ bu uzak ilişkiyi **öğrenemez**. Aynı fikrin matematiksel yazımı şöyledir:
+Örneğin çarpan 0.5 ise 10 adım sonra $0.5^{10} = 0.5 \cdot 0.5 \cdot \ldots \cdot 0.5$ (10 kez) $= 1/1024 \approx 0.001$ olur: 10 ay önceki bir gözlemin hataya katkısı binde bire iner. 20 adımda $0.5^{20} \approx 0.000001$, yani neredeyse sıfırdır ve ağ bu uzak ilişkiyi **öğrenemez**.
+
+<details><summary>Matematiğini merak edenler için: geri yayılımdaki çarpım</summary>
+
+Tablodaki fikrin matematiksel yazımı şöyledir:
 
 ```math
 \underbrace{\frac{\partial h_t}{\partial h_{t-k}}}_{\substack{k\text{ adım önceki durumun}\\\text{bugüne etkisi}}} = \underbrace{\prod_{j=0}^{k-1}}_{k\text{ çarpanın çarpımı}} \overbrace{\frac{\partial h_{t-j}}{\partial h_{t-j-1}}}^{\substack{\text{tek adımlık}\\\text{duyarlılık}}}
@@ -651,6 +688,8 @@ Denklemdeki `tanh` ile LSTM'de kullanacağımız `sigmoid`, girdiyi dar bir aral
 **Ne anlatıyor?** $k$ adım önceki gizli durumun bugünkü duruma etkisi, aradaki her adımın tek adımlık duyarlılıklarının çarpımıdır. Bu çarpanlar 1'den küçükse çarpım $k$ büyüdükçe hızla sıfıra yaklaşır ve uzak geçmişin etkisi öğrenilemez.
 
 > **Simge notu:** $`\partial`$ *(kısmi türev, "del")*: yuvarlak yazılmış bir d harfidir; $`\partial h_t / \partial h_{t-k}`$ "$`h_{t-k}`$ çok az değişirse $`h_t`$ ne kadar değişir?" sorusunun cevabı olan duyarlılık (eğim) sayısıdır · $`\prod`$ *(büyük pi, çarpım)*: altındaki ve üstündeki sınırlar arasındaki terimleri birbiriyle **çarp** demektir; 3.14 olan π sayısı değildir. Toplam sembolü Σ (büyük sigma) terimleri toplar, ∏ ise çarpar · $`j = 0`$'dan $`k - 1`$'e: sayaç j sırayla 0, 1, ..., k − 1 olur; böylece tam $`k`$ tane çarpan vardır
+
+</details>
 
 Günlük hayattan bir benzetme: Kulaktan kulağa oyununda mesaj her kişide biraz bozulur; zincir uzadıkça ilk söylenen cümle sona hiç ulaşmaz. Çarpanlar 1'den büyükse bunun tersi olur ve gradyan kontrolsüzce büyür (tablodaki 1.5 sütunu: 10 adımda yaklaşık 58 kat); buna **patlayan gradyan** (*exploding gradient*) denir. Bu durum genellikle gradyanı bir üst sınırla kırparak (*gradient clipping*) önlenir: Gradyanın büyüklüğü belirlenen eşiği (ör. 1) aşarsa eşiğe indirilir.
 
@@ -674,7 +713,33 @@ Aşağıdaki şema, bir LSTM hücresinin içsel çalışma mekanizmasını kavra
 
 *Şekil 10.4 — LSTM hücresinin iç yapısı: Üstteki turuncu bant hücre durumudur (uzun süreli hafıza). Unutma, giriş ve çıkış kapıları (σ) bu bant üzerindeki bilgi akışını 0–1 arası oranlarla düzenler. Şekildeki küçük sayılar, aşağıdaki sayısal örneği izler.*
 
-**Tanım (LSTM denklemleri):** Her zaman adımında hücre, önceki gizli durum $h_{t-1}$ ile yeni girdi $x_t$'yi birleştirir ve şu hesapları yapar:
+**LSTM'in kalbi: hafıza güncellemesi.** Her zaman adımında hücre, kapıları önceki çıktı $h_{t-1}$ ile yeni girdi $x_t$'den hesaplar ve hafızayı şöyle günceller:
+
+```math
+\underbrace{C_t}_{\text{yeni hafıza}} = \underbrace{f_t \odot C_{t-1}}_{\substack{\text{eski hafızadan}\\\text{korunan kısım}}} + \underbrace{i_t \odot \tilde{C}_t}_{\substack{\text{yeni bilgiden}\\\text{eklenen kısım}}}
+```
+
+**Ne anlatıyor?** Yeni hafıza, eski hafızanın unutma kapısından geçen kısmı ile yeni aday bilginin giriş kapısından geçen kısmının toplamıdır. $f_t$ (unutma) ve $i_t$ (giriş) 0 ile 1 arasında oranlardır, $\tilde{C}_ t$ hafızaya eklenmeye aday yeni bilgidir, $\odot$ ise eleman eleman çarpma demektir. Bu adımın çıktısı, hafızanın çıkış kapısı $o_t$'nin izin verdiği kadarıdır: $h_t = o_t \odot \tanh(C_t)$.
+
+**Sayısal örnek:** Hafızayı tek bir sayı olarak düşünelim. Önceki hafıza $C_{t-1} = 10$ olsun (ör. "yaz zirvesi yaklaşıyor" bilgisini taşıyan büyük bir değer). Kapılar bu adımda $f_t = 0.9$, $i_t = 0.2$ ve aday bilgi $\tilde{C}_ t = 0.5$ üretmiş olsun:
+
+1. Unutma: $f_t \cdot C_{t-1} = 0.9 \cdot 10 = 9$ (eski bilginin %90'ı korunur)
+2. Ekleme: $i_t \cdot \tilde{C}_ t = 0.2 \cdot 0.5 = 0.1$ (yeni bilginin %20'si eklenir)
+3. Yeni hafıza: $C_t = 9 + 0.1 = 9.1$
+4. Çıktı: $o_t = 0.5$ ise $h_t = 0.5 \cdot \tanh(9.1) \approx 0.5 \cdot 1 = 0.5$
+
+Unutma kapısı $f_t = 0$ üretseydi $C_t = 0 + 0.1 = 0.1$ olurdu, yani eski bilgi tamamen silinirdi. Unutma kapısı 12 ay boyunca 0.99 civarında kalırsa hafızadaki 10'un $10 \cdot 0.99^{12} \approx 8.86$'sı bir yıl sonra hâlâ duruyor olur. Basit RNN'deki 0.5 çarpanında aynı oran $0.5^{12} \approx 0.00024$ idi.
+
+**Denklemlerin yorumu:**
+
+- $f_t$, $i_t$ ve $o_t$ kapılarının her elemanı 0 ile 1 arasındadır. 0 "tamamen kapalı", 1 "tamamen açık" demektir.
+- Hafıza denklemi LSTM'in kalbidir: Yeni hafıza $C_t$, eski hafızanın unutma kapısından geçen kısmı ($f_t \odot C_{t-1}$) ile yeni aday bilginin giriş kapısından geçen kısmının ($i_t \odot \tilde{C}_ t$) **toplamıdır**.
+- Bu toplama yolu kaybolan gradyan sorununun çaresidir. Unutma kapısı 1'e yakın tutulduğunda bilgi (ve hata sinyali) hücre durumu boyunca neredeyse hiç zayıflamadan birçok adım taşınabilir (10.2.2'deki tablonun 0.99 sütunu). RNN'deki gibi her adımda bir `tanh` ile yeniden sıkıştırılmaz.
+- Son satırda çıkış kapısı, hafızanın ne kadarının bu adımın çıktısı $h_t$ olarak dışarı verileceğini belirler.
+
+<details><summary>Matematiğini merak edenler için: LSTM'in bütün denklemleri</summary>
+
+Her zaman adımında hücre, önceki gizli durum $h_{t-1}$ ile yeni girdi $x_t$'yi birleştirir ve şu hesapları yapar:
 
 ```math
 \begin{aligned}
@@ -693,27 +758,13 @@ Aşağıdaki şema, bir LSTM hücresinin içsel çalışma mekanizmasını kavra
 
 $W_f [h_{t-1}, x_t]$ yazımı, $W_{f,h}\thinspace  h_{t-1} + W_{f,x}\thinspace  x_t$ ile aynı şeydir: Ağırlık tablosu, dünkü hafızayı çarpan parça ile bugünkü girdiyi çarpan parça olmak üzere ikiye bölünüp sonuçlar toplanır. Örneğin $h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$ ve $W_f = [0.4, 0.6, 1.0]$ ise birleşik yazımla $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) + 1.0 \cdot 0.5 = 0.08 - 0.06 + 0.5 = 0.52$ bulunur; ayrık yazımla da hafıza parçası $0.4 \cdot 0.2 + 0.6 \cdot (-0.1) = 0.02$, girdi parçası $1.0 \cdot 0.5 = 0.5$ ve toplam yine $0.52$'dir. Bölüm 13.2 bu ikinci yazımı kullanır: Girdiyi çarpan ağırlığa $W$, önceki gizli durumu çarpan ağırlığa $U$ der ($W x_t + U h_{t-1} + b$).
 
-**Sayısal örnek:** Hafızayı tek bir sayı olarak düşünelim. Önceki hafıza $C_{t-1} = 10$ olsun (ör. "yaz zirvesi yaklaşıyor" bilgisini taşıyan büyük bir değer). Kapılar bu adımda $f_t = 0.9$, $i_t = 0.2$ ve aday bilgi $\tilde{C}_ t = 0.5$ üretmiş olsun:
-
-1. Unutma: $f_t \cdot C_{t-1} = 0.9 \cdot 10 = 9$ (eski bilginin %90'ı korunur)
-2. Ekleme: $i_t \cdot \tilde{C}_ t = 0.2 \cdot 0.5 = 0.1$ (yeni bilginin %20'si eklenir)
-3. Yeni hafıza: $C_t = 9 + 0.1 = 9.1$
-4. Çıktı: $o_t = 0.5$ ise $h_t = 0.5 \cdot \tanh(9.1) \approx 0.5 \cdot 1 = 0.5$
-
-Unutma kapısı $f_t = 0$ üretseydi $C_t = 0 + 0.1 = 0.1$ olurdu, yani eski bilgi tamamen silinirdi. Unutma kapısı 12 ay boyunca 0.99 civarında kalırsa hafızadaki 10'un $10 \cdot 0.99^{12} \approx 8.86$'sı bir yıl sonra hâlâ duruyor olur. Basit RNN'deki 0.5 çarpanında aynı oran $0.5^{12} \approx 0.00024$ idi.
-
-**Denklemlerin yorumu:**
-
-- $f_t$, $i_t$ ve $o_t$ kapılarının her elemanı 0 ile 1 arasındadır. 0 "tamamen kapalı", 1 "tamamen açık" demektir.
-- Dördüncü satır LSTM'in kalbidir: Yeni hafıza $C_t$, eski hafızanın unutma kapısından geçen kısmı ($f_t \odot C_{t-1}$) ile yeni aday bilginin giriş kapısından geçen kısmının ($i_t \odot \tilde{C}_ t$) **toplamıdır**.
-- Bu toplama yolu kaybolan gradyan sorununun çaresidir. Unutma kapısı 1'e yakın tutulduğunda bilgi (ve hata sinyali) hücre durumu boyunca neredeyse hiç zayıflamadan birçok adım taşınabilir (10.2.2'deki tablonun 0.99 sütunu). RNN'deki gibi her adımda bir `tanh` ile yeniden sıkıştırılmaz.
-- Son satırda çıkış kapısı, hafızanın ne kadarının bu adımın çıktısı $h_t$ olarak dışarı verileceğini belirler.
+</details>
 
 LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve giriş kapılarını tek bir "güncelleme kapısı"nda birleştirir ve ayrı bir hücre durumu tutmaz. GRU, LSTM ve 1D-CNN'in Python uygulamaları Bölüm 13'te ele alınmaktadır.
 
 > **Uygulama 10.2.3 · Bir unutma kapısını numpy ile hesaplayın** (Python, ~5 dk)
 >
-> Nottaki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
+> LSTM denklemleri kutusundaki örnek girdiler ($h_{t-1} = [0.2, -0.1]$, $x_t = [0.5]$, $W_f = [0.4, 0.6, 1.0]$) ile önce unutma kapısını, sonra yeni hafızayı hesaplayalım. Notun sayısal örneğindeki $f_t = 0.9$ yerine bu kez kapıyı gerçekten sigmoid'den hesaplıyoruz.
 >
 > ```python
 > import numpy as np
@@ -737,7 +788,7 @@ LSTM'in daha sade bir akrabası olan **GRU** (Gated Recurrent Unit), unutma ve g
 > C = 6.371  h = 0.5
 > ```
 >
-> $z = 0.52$ notta elle bulunan değerdir; sigmoid onu 0.627'ye çevirir. Kapı bu kez %90 değil %63 açık olduğu için hafıza 10'dan 6.37'ye düşer.
+> $z = 0.52$, kutuda elle bulunan değerdir; sigmoid onu 0.627'ye çevirir. Kapı bu kez %90 değil %63 açık olduğu için hafıza 10'dan 6.37'ye düşer.
 >
 > **Şimdi siz:** (1) Kapıya bir sabit terim ekleyin: `z = W_f @ birlesik + 3` ($b_f = 3$). `f` ve `C` ne olur? (2) Kapı 12 ay boyunca bu değerde kalsaydı hafızadaki 10'un ne kadarı kalırdı? `print(10 * f ** 12)` ile iki durum için (sabit 0 ve 3) hesaplayın.
 >
@@ -753,7 +804,9 @@ Başlangıçta doğal dil işleme (NLP) için geliştirilen **Transformer** mima
 
 Fikri bir kütüphane benzetmesiyle anlatabiliriz: Aradığınız konuyu bir fişe yazarsınız (**sorgu**), raflardaki her kitabın sırtında bir etiket vardır (**anahtar**), kitabın içeriği ise **değerdir**. Fişiniz hangi etiketlere çok benziyorsa o kitaplardan daha çok, az benziyorsa daha az yararlanırsınız. Dikkat mekanizması bu "benzerliğe göre ağırlıklı yararlanma" işini sayılarla yapar.
 
-**Tanım (ölçekli nokta çarpımı dikkati):**
+Sayılarla yapılan iş şudur: Her zaman adımı için üç vektör öğrenilir: sorgu, anahtar ve değer. Sorgu bütün anahtarlarla karşılaştırılır, benzerlik puanları **softmax** ile toplamı 1 olan ağırlıklara çevrilir ve değerlerin bu ağırlıklarla ortalaması alınır.
+
+<details><summary>Matematiğini merak edenler için: ölçekli nokta çarpımı dikkati</summary>
 
 ```math
 \underbrace{\mathrm{Attention}(Q, K, V)}_{\text{dikkat çıktısı}} = \underbrace{\mathrm{softmax}}_{\substack{\text{puanları toplamı 1}\\\text{olan ağırlıklara çevirir}}}\left(\frac{\overbrace{Q K^{\top}}^{\substack{\text{sorgu-anahtar}\\\text{benzerlikleri}}}}{\underbrace{\sqrt{d_k}}_{\text{ölçekleme}}}\right) \overbrace{V}^{\text{değerler}}
@@ -762,6 +815,8 @@ Fikri bir kütüphane benzetmesiyle anlatabiliriz: Aradığınız konuyu bir fi�
 **Ne anlatıyor?** Her sorgu bütün anahtarlarla karşılaştırılır; benzerlik puanları ölçeklenip softmax ile toplamı 1 olan ağırlıklara çevrilir ve değerlerin bu ağırlıklarla ağırlıklı ortalaması alınır. Böylece model, her zaman adımında geçmişin hangi adımlarına ne kadar dikkat edeceğini veriden öğrenir.
 
 > **Simge notu:** $`Q, K, V`$: her zaman adımından öğrenilen "sorgu" (query), "anahtar" (key) ve "değer" (value) vektörlerinin alt alta dizildiği tablolar (matrisler) · $`K^{\top}`$ *(K transpoz)*: K tablosunun satır ve sütunlarının yer değiştirmiş hâli; $`Q K^{\top}`$ çarpımı, her sorguyu her anahtarla karşılaştıran bir benzerlik tablosu üretir · nokta çarpımı: iki listenin eleman eleman çarpılıp toplanması; ör. $`[1, 0]`$ ile $`[2, 1]`$ için $`1 \cdot 2 + 0 \cdot 1 = 2`$; listeler aynı yöne baktıkça sonuç büyür · $`\sqrt{d_k}`$ *(karekök d k)*: anahtar vektörlerinin uzunluğunun (eleman sayısının) karekökü; puanların aşırı büyümesini önleyen bölen · $`\mathrm{softmax}`$: bir sayı listesini toplamı 1 olan pozitif ağırlıklara çeviren fonksiyon
+
+</details>
 
 **Sayısal örnek (softmax ve ağırlıklı ortalama):** Model Temmuz 1960'ı tahmin ederken üç geçmiş adıma bakıyor olsun: geçen yılın aynı ayı (Temmuz 1959, 548), geçen ay (Haziran 1960, 535) ve altı ay önce (Ocak 1960, 417). Sorgunun bu üç anahtarla ölçeklenmiş benzerlik puanları 2, 1 ve 0 çıkmış olsun. Softmax önce her puanı $e \approx 2.718$ sayısının kuvveti yapar, sonra toplama böler:
 
@@ -843,6 +898,85 @@ Bilinmesi gereken birkaç nokta:
 > <details><summary>Cevap</summary>
 >
 > Çıta satırı `[1] 47.83333`, yeni kural `[1] 14.91667` verir: Trendi kaba bir büyüme oranıyla ekleyen bu basit kural, 11.4'teki seviye XGBoost modelinden (27.49) daha iyidir. Karmaşık bir modeli her zaman basit referanslarla karşılaştırmanın nedeni budur.
+>
+> </details>
+
+---
+
+### 10.4. Laboratuvar: Tek Adımlı Skor Sizi Kandırmasın
+
+Girişteki modelin test hatası (15.64) bir **tek adımlı** skordur: 1960'ın her ayı tahmin edilirken bir önceki ayın **gerçek** değeri biliniyordu (`lag_1`). Oysa Aralık 1959'da oturup bütün 1960'ı tahmin etmeniz istenirse Mart'ı tahmin ederken Şubat'ın gerçek değerini bilemezsiniz; ancak kendi tahmininizi kullanabilirsiniz (10.1.3'teki özyinelemeli strateji). Bu laboratuvarda aynı modeli iki yolla ölçecek ve **hangi gecikmeleri seçtiğinizin** bu farkı nasıl belirlediğini göreceksiniz.
+
+> **Uygulama 10.4 · Hangi geçmiş önemli?** (Python, ~6 dk)
+>
+> `dene()` fonksiyonu verilen gecikmelerle bir doğrusal regresyon kurar ve 1960 için iki hata hesaplar: Tek adımlı MAE (gerçek geçmiş bilinir) ve 12 ay ileri MAE (Aralık 1959'dan sonrası bilinmez; her tahmin bir sonrakinin girdisi olur).
+>
+> ```python
+> import numpy as np, pandas as pd
+> from sklearn.linear_model import LinearRegression
+>
+> seri = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")["Passengers"]
+> egitim, test = seri[:"1959-12"], seri["1960"]
+>
+> def dene(gecikmeler):
+>     t = pd.DataFrame({f"lag_{k}": seri.shift(k) for k in gecikmeler})
+>     t["y"] = seri
+>     t = t.dropna()
+>     X, y = t.drop(columns="y"), t["y"]
+>     model = LinearRegression().fit(X.loc[:"1959-12"], y.loc[:"1959-12"])
+>     tek = (test - model.predict(X.loc["1960"])).abs().mean()        # tek adım: gerçek geçmiş bilinir
+>     gecmis = list(egitim.values)                                      # 12 ay ileri: özyinelemeli
+>     for h in range(12):
+>         girdi = pd.DataFrame([[gecmis[-k] for k in gecikmeler]], columns=X.columns)
+>         gecmis.append(model.predict(girdi)[0])                        # tahmin geçmişe eklenir
+>     coklu = np.abs(test.values - np.array(gecmis[-12:])).mean()
+>     print(f"{str(gecikmeler):10s} tek adım MAE = {tek:6.2f}   12 ay ileri MAE = {coklu:6.2f}")
+>     return np.array(gecmis[-12:])
+>
+> print("mevsimsel naive 12 ay ileri MAE =", round(np.abs(test.values - egitim.values[-12:]).mean(), 2))
+> yakin = dene([1, 2, 3])          # yalnızca son üç ay
+> dene([1, 12])                    # girişteki model
+> dene([12])                       # yalnızca geçen yılın aynı ayı
+> print(yakin.round(0))            # [1, 2, 3] modelinin 12 aylık tahmini
+> print(test.values)               # 1960'ın gerçek değerleri
+> ```
+>
+> `gecmis[-k]`, listenin sonundan $k$. elemandır: `gecmis[-1]` geçen ay, `gecmis[-12]` geçen yılın aynı ayıdır. Döngü ilerledikçe listenin sonuna tahminler eklendiği için bu elemanlar gerçek değer yerine tahmin olmaya başlar.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+> mevsimsel naive 12 ay ileri MAE = 47.83
+> [1, 2, 3]  tek adım MAE =  39.66   12 ay ileri MAE =  91.68
+> [1, 12]    tek adım MAE =  15.64   12 ay ileri MAE =  16.16
+> [12]       tek adım MAE =  14.92   12 ay ileri MAE =  14.92
+> [425. 419. 407. 400. 395. 390. 385. 381. 377. 373. 369. 365.]
+> [417 391 419 461 472 535 622 606 508 461 390 432]
+> ```
+>
+> Satır satır okuyalım:
+>
+> 1. **`[1, 2, 3]`:** Tek adımda 39.66 ile mevsimsel naive'den (47.83) iyi görünür. 12 ay ileride ise hata 91.68'e çıkar; naive'in neredeyse iki katıdır. Son satırlar nedenini gösterir: Model yazın 622'ye çıkan seriyi 425'ten 365'e **inen** düz bir çizgiyle tahmin eder. Mevsimselliği yalnızca "geçen ay ne oldu?" bilgisinden çıkarıyordu; tahminler kendi tahminlerinden beslenmeye başlayınca bu bilgi kaybolur.
+> 2. **`[1, 12]`:** İki skor birbirine çok yakındır (15.64 ve 16.16). Modelin asıl dayanağı `lag_12`'dir; 12 ay ileriye kadar `lag_12` hep **gerçek** bir değerdir (1959'un aynı ayı), bu yüzden hata birikmez.
+> 3. **`[12]`:** İki skor birebir aynıdır. Ufuk 12 aydan uzun olmadıkça bu model hiç kendi tahminini kullanmaz; tek adım ile 12 ay ileri aynı şeydir. Tek bir sütunla en iyi sonucu da bu verir.
+>
+> Ders: **Modeli, gerçekte kullanacağınız ufukta ölçün.** Tek adımlı test skoru, 12 ay ileri tahmin yapacak bir model için iyimser bir tahmindir. Gecikmeleri seçerken Bölüm 6'daki ACF/PACF'e ve ufka bakın: Ufuktan kısa gecikmeler özyinelemeli tahminde hata biriktirir.
+>
+> **Şimdi siz:**
+>
+> 1. `dene([1, 2, 3, 12])` ve `dene([12, 24])`'ü çalıştırın. `lag_12` eklemek `[1, 2, 3]` modelini kurtarıyor mu?
+> 2. `dene(list(range(1, 13)))` ile 1'den 12'ye bütün gecikmeleri kullanın. Tek adım skoru mu daha iyi, 12 ay ileri skoru mu? Bu sonuç sizi şaşırttı mı?
+>
+> <details><summary>Cevap</summary>
+>
+> ```text
+> [1, 2, 3, 12] tek adım MAE =  15.05   12 ay ileri MAE =  15.15
+> [12, 24]   tek adım MAE =  15.27   12 ay ileri MAE =  15.27
+> [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] tek adım MAE =  17.19   12 ay ileri MAE =  14.72
+> ```
+>
+> 1. Evet: `lag_12` eklenince 12 ay ileri hata 91.68'den 15.15'e düşer. Mevsimsel gecikme, modele her ay için gerçek bir "geçen yıl" bilgisi sağlar. `[12, 24]` iki gerçek gecikmeye dayandığı için yine iki skor aynıdır.
+> 2. Bu kez 12 ay ileri skor (14.72) tek adım skorundan (17.19) **daha iyidir**. Kendi tahminleriyle beslenen model, bu yıl tesadüfen gerçek değerlerle beslenenden daha az yanılmıştır. Tek bir test yılı, iki skoru güvenilir biçimde sıralamaya yetmez. Birden fazla test dönemiyle ölçmenin yolu Bölüm 14'teki TimeSeriesSplit'tir.
 >
 > </details>
 
