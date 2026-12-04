@@ -8,6 +8,39 @@ Bölüm 7'de ARIMA/SARIMA ile seriyi önce durağanlaştırıp sonra kendi geçm
 
 Bu fikir size tanıdık gelmeli. Bölüm 2.2 ve 2.5'te bir seriyi trend, mevsimsellik ve düzensiz bileşene **ayrıştırmıştık**. Prophet, bu ayrıştırma düşüncesini bir **tahmin modeline** dönüştürür: Bileşenleri yalnızca geçmişte ayırmakla kalmaz, her birini matematiksel bir fonksiyonla ifade edip geleceğe uzatır.
 
+**Önce sonucu görelim.** Bölüm 8'deki deneyi Prophet'la tekrarlayalım: Model 1949–1959'u görüyor, 1960'ın 12 ayını tahmin ediyor.
+
+```python
+import numpy as np
+import pandas as pd
+from prophet import Prophet
+import logging; logging.getLogger("cmdstanpy").disabled = True   # Stan'in bilgi satırlarını gizler
+
+df = pd.read_csv("data/AirPassengers.csv")
+df.columns = ["ds", "y"]                       # Prophet'ın beklediği sütun adları
+df["ds"] = pd.to_datetime(df["ds"])
+train, test = df.iloc[:-12], df.iloc[-12:]     # 1949-1959 eğitim, 1960 test
+m = Prophet(seasonality_mode="multiplicative").fit(train)
+fc = m.predict(test[["ds"]])                   # 1960'ın 12 ayı
+print("Prophet MAE:", round(np.mean(np.abs(test["y"].values - fc["yhat"].values)), 2))
+print(fc[["ds", "trend", "yhat"]].iloc[[6]].round(1))   # Temmuz 1960
+```
+
+```text
+Prophet MAE: 21.87
+          ds  trend   yhat
+6 1960-07-01  462.4  568.9
+```
+
+Fark alma yok, ACF/PACF yok, derece seçimi yok: Beş satırlık bir modelle 1960'ın her ayı ortalama 22 bin yolcu hatayla tahmin edildi. Bu, Bölüm 8'deki mevsimsel naive'den (47.83) çok iyi, log dönüşümlü SARIMA'dan (13.26) ise kötüdür. Temmuz satırı modelin nasıl düşündüğünü gösterir: Trend 462.4 bin yolcu, yaz etkisi bunu %23 büyütür, tahmin 568.9 olur (gerçek değer 622). Bölüm dört soruyu yanıtlıyor:
+
+1. Prophet'ın içinde hangi parçalar var: trend, mevsimsellik, tatil? (9.1)
+2. Model nasıl kurulur, `forecast` tablosu nasıl okunur? (9.2)
+3. Ne kadar iyi tahmin eder, bu seride SARIMA'ya neden kaybeder? (9.3)
+4. Prophet ne zaman tercih edilmeli? (9.4)
+
+Sondaki laboratuvarda (9.5) Prophet'ı asıl alanında, saatlik bir seride adım adım ayarlayacaksınız.
+
 ---
 
 ### 9.1. Model Yapısı
@@ -22,7 +55,7 @@ Matematikte **fonksiyon**, her girdiye bir çıktı karşılık getiren kuraldı
 
 **Ne anlatıyor?** Prophet, gözlenen değeri trend, mevsimsellik ve tatil etkisinin o andaki katkıları ile açıklanamayan hatanın toplamı olarak modeller. Her bileşen ayrı bir fonksiyonla ifade edilir, katsayıları birlikte kestirilir ve katkılar toplanır.
 
-> **Simge notu:** $`y(t)`$: $`t`$ anındaki gözlem; "y t" diye okunur. Parantezli yazım $`y(t)`$ ile alt indisli yazım $`y_t`$ aynı şeyi anlatır: "t zamanındaki y değeri" · $`g(t)`$: trend fonksiyonu (*growth*, büyüme) · $`s(t)`$: mevsimsel (periyodik, düzenli tekrar eden) bileşen (*seasonality*) · $`h(t)`$: tatil/özel gün etkileri (*holidays*) · $`\varepsilon_t`$ *(epsilon t)*: modelin açıklayamadığı rastgele hata. $`\varepsilon`$ bir Yunan harfidir; küme işareti $`\in`$ ("elemanıdır") ile karıştırmayın
+Harfler, bileşenlerin İngilizce adlarının baş harfleridir: $g$ büyüme (*growth*), $s$ mevsimsellik (*seasonality*), $h$ tatiller (*holidays*); $\varepsilon_t$ (*epsilon*) modelin açıklayamadığı hatadır. Parantezli $y(t)$ ile alt indisli $y_t$ aynı şeyi, "$`t`$ zamanındaki $y$ değeri"ni anlatır.
 
 Küçük bir örnek: Bir ayda trend 450 bin yolcuyu, mevsim etkisi +60'ı, tatil etkisi 0'ı gösteriyor ve o ay açıklanamayan bir −5'lik sapma olmuşsa gözlem $450 + 60 + 0 - 5 = 505$ olur. Model, gözlenen 505'i bu dört parçaya ayırmaya çalışır; tahmin yaparken de hata hariç ilk üç parçayı toplar.
 
@@ -38,7 +71,11 @@ Her bileşen ayrı bir fonksiyonla ifade edilir; ama katsayılar tek bir uydurma
 
 Trend, serinin uzun vadeli yönünü taşır. Prophet'ta iki seçenek vardır.
 
-**Tanım 1 (parçalı doğrusal trend, *piecewise linear trend*):** Varsayılan seçenektir. Trendi bir cetvel gibi düz bir doğru olarak düşünün; ama bu cetvel belirli noktalarda bükülebilir. Doğrunun **eğimi** (her zaman adımında ne kadar arttığı) belirli zaman noktalarında değişebilir. Eğimin değiştiği bu noktalara **değişim noktaları (changepoints)** denir. $s_1, s_2, \dots, s_S$ değişim noktaları için basitleştirilmiş gösterim şöyledir:
+**Tanım 1 (parçalı doğrusal trend, *piecewise linear trend*):** Varsayılan seçenektir. Trendi bir cetvel gibi düz bir doğru olarak düşünün; ama bu cetvel belirli noktalarda bükülebilir. Doğrunun **eğimi** (her zaman adımında ne kadar arttığı) belirli zaman noktalarında değişebilir. Eğimin değiştiği bu noktalara **değişim noktaları (changepoints)** denir. Her değişim noktası eğime küçük bir ayar ekler: İlk noktadan sonra trend biraz daha dik ya da biraz daha yatık devam eder ve doğru parçaları kopmadan birbirine bağlanır (Şekil 9.2).
+
+<details><summary>Matematiğini merak edenler için: parçalı doğrusal trendin formülü</summary>
+
+$s_1, s_2, \dots, s_S$ değişim noktaları için basitleştirilmiş gösterim şöyledir:
 
 ```math
 g(t) = \overbrace{\Big(\underbrace{k}_{\substack{\text{başlangıç}\\\text{eğimi}}} + \underbrace{\sum_{j: s_j \le t} \delta_j}_{\substack{\text{geçilen değişim}\\\text{noktalarındaki}\\\text{eğim ayarları}}}\Big)}^{t\text{ anındaki eğim}} t + \overbrace{\Big(\underbrace{m}_{\substack{\text{başlangıç}\\\text{seviyesi}}} + \underbrace{\sum_{j: s_j \le t} \gamma_j}_{\substack{\text{kopmayı önleyen}\\\text{düzeltmeler}}}\Big)}^{t\text{ anındaki kesişim}}
@@ -46,32 +83,40 @@ g(t) = \overbrace{\Big(\underbrace{k}_{\substack{\text{başlangıç}\\\text{eği
 
 **Ne anlatıyor?** Trend, eğimi ve kesişimi zamanla değişebilen bir doğrudur. $t$ anına kadar geçilen her değişim noktası eğime kendi ayarını ekler; kesişime eklenen düzeltmeler ise doğru parçalarının kopmadan birleşmesini sağlar.
 
-> **Simge notu:** $`k`$: başlangıç eğimi (büyüme hızı) · $`m`$: başlangıç seviyesi (doğrunun $`t = 0`$'daki değeri, kesişim) · $`s_j`$: j'inci değişim noktasının zamanı (buradaki $`s`$, mevsim uzunluğu değil; $`S`$ de değişim noktalarının sayısıdır) · $`\delta_j`$ *(delta j)*: j'inci değişim noktasında eğime eklenen miktar · $`\gamma_j`$ *(gama j)*: doğru parçalarının kopmadan birleşmesini sağlayan düzeltme terimi · $`\sum_{j: s_j \le t}`$ *(büyük sigma = toplam)*: "$`s_j \le t`$ olan, yani $`t`$ anına kadar geçilmiş bütün değişim noktaları için topla"; henüz gelinmemiş değişim noktaları toplama girmez
+Simgeler: $`k`$: başlangıç eğimi (büyüme hızı) · $`m`$: başlangıç seviyesi (doğrunun $`t = 0`$'daki değeri, kesişim) · $`s_j`$: j'inci değişim noktasının zamanı (buradaki $`s`$, mevsim uzunluğu değil; $`S`$ de değişim noktalarının sayısıdır) · $`\delta_j`$ *(delta j)*: j'inci değişim noktasında eğime eklenen miktar · $`\gamma_j`$ *(gama j)*: doğru parçalarının kopmadan birleşmesini sağlayan düzeltme terimi · $`\sum_{j: s_j \le t}`$ *(büyük sigma = toplam)*: "$`s_j \le t`$ olan, yani $`t`$ anına kadar geçilmiş bütün değişim noktaları için topla"; henüz gelinmemiş değişim noktaları toplama girmez
 
 **Yorum:** $t$ anındaki eğim, başlangıç eğimi $k$'ye o ana kadar geçilen tüm değişim noktalarındaki $\delta_j$ ayarlamalarının eklenmesiyle bulunur. İlk değişim noktasından sonra eğim $k + \delta_1$, ikincisinden sonra $k + \delta_1 + \delta_2$ olur (Şekil 9.2). $\gamma_j$ terimleri ise trend çizgisinin değişim noktalarında "kırılıp" kopmamasını, sürekli kalmasını sağlar; veriden ayrıca öğrenilmezler, $\delta_j$'lerden hesaplanırlar.
+
+</details>
 
 ![Değişim noktaları ile parçalı doğrusal trend](../images/ch09_degisim_noktalari.svg)
 
 *Şekil 9.2 — Parçalı doğrusal trend: Eğim yalnızca değişim noktalarında ($`s_1, s_2, s_3`$) değişir. Tahmin döneminde trend son eğimle uzatılır ve belirsizlik aralığı (*uncertainty interval*) giderek genişler.*
 
-Değişim noktalarını elle vermemiz gerekmez. Prophet varsayılan olarak verinin **ilk %80'lik** kısmına eşit aralıklı 25 **aday** değişim noktası yerleştirir (`n_changepoints=25`, `changepoint_range=0.8`). Her adaydaki eğim değişimi için bir **ön dağılım** (önsel, *prior*), yani veriye bakmadan önceki varsayımımız kullanılır:
+Değişim noktalarını elle vermemiz gerekmez. Prophet varsayılan olarak verinin **ilk %80'lik** kısmına eşit aralıklı 25 **aday** değişim noktası yerleştirir (`n_changepoints=25`, `changepoint_range=0.8`). Her adaydaki eğim değişimi için bir **ön dağılım** (önsel, *prior*), yani veriye bakmadan önceki varsayımımız kullanılır: "Eğim değişikliklerinin çoğu sıfırdır, arada bir büyük olabilir." Bu varsayım bir ceza gibi çalışır: Model eğimi ancak veri bunu açıkça gerektiriyorsa değiştirir, adayların çoğunda eğim değişimi sıfıra yakın kalır. 9.2'deki `AirPassengers` modelinde 25 adayın yalnızca 5'inde (Ağustos 1953 ile Şubat 1955 arası) eğim belirgin biçimde artmıştır; Şekil 9.5'teki trend panelinde 1954 civarındaki hafif bükülme budur.
+
+<details><summary>Matematiğini merak edenler için: eğim değişimlerinin ön dağılımı</summary>
 
 ```math
 \underbrace{\delta_j}_{\substack{j\text{'inci noktadaki}\\\text{eğim değişimi}}} \sim \text{Laplace}\big(0,\ \underbrace{\tau}_{\substack{\text{esneklik ayarı}\\\text{(ölçek)}}}\big)
 ```
 
-**Ne anlatıyor?** Laplace dağılımı sıfırda sivri bir tepe yapar; yani varsayım "eğim değişikliklerinin çoğu sıfırdır, arada bir büyük olabilir" şeklindedir ve bir ceza gibi çalışır: Model eğimi ancak veri bunu açıkça gerektiriyorsa değiştirir, adayların çoğunda $\delta_j \approx 0$ kalır. 9.2'deki `AirPassengers` modelinde 25 adayın yalnızca 5'inde (Ağustos 1953 ile Şubat 1955 arası) eğim belirgin biçimde artmıştır; Şekil 9.5'teki trend panelinde 1954 civarındaki hafif bükülme budur.
+**Ne anlatıyor?** Laplace dağılımı sıfırda sivri bir tepe yapar; bu yüzden adayların çoğunda $\delta_j \approx 0$ kalır.
 
-> **Simge notu:** $`\sim`$: "şu dağılımdan gelir" · $`\tau`$ *(tau)*: dağılımın ölçeği, yani `changepoint_prior_scale` · $`\approx`$ *(yaklaşık eşit)*
+Burada $\sim$ "şu dağılımdan gelir" demektir; $\tau$ (*tau*) dağılımın ölçeğidir, yani `changepoint_prior_scale`.
 
-Cezanın ne kadar gevşek olduğunu `changepoint_prior_scale` parametresi ($\tau$, varsayılan 0.05) ayarlar:
+</details>
+
+Cezanın ne kadar gevşek olduğunu `changepoint_prior_scale` parametresi (varsayılan 0.05) ayarlar:
 
 - **Büyük değer** (ör. 0.5): Ceza hafifler, trend daha esnek olur, her kıvrımı izler. Aşırı öğrenme (overfitting) riski artar.
 - **Küçük değer** (ör. 0.01): Ceza ağırlaşır, trend katılaşır, gerçek yön değişimlerini kaçırabilir.
 
 Bu ayarın test hatasına etkisini, Prophet kodunu ve test değerlendirmesini öğrendikten sonra 9.3'ün sonunda (Uygulama 9.3b) deneyeceğiz.
 
-**Tanım 2 (lojistik büyüme trendi, *logistic growth*):** Bazı seriler sonsuza kadar büyüyemez; bir doygunluk seviyesine yaklaşır (ör. bir ülkedeki internet kullanıcı sayısı nüfusu aşamaz). Böyle bir büyüme önce yavaş başlar, sonra hızlanır, üst sınıra yaklaştıkça yeniden yavaşlar ve durur. Grafiği S harfine benzeyen bu eğri şöyle yazılır:
+**Tanım 2 (lojistik büyüme trendi, *logistic growth*):** Bazı seriler sonsuza kadar büyüyemez; bir doygunluk seviyesine yaklaşır (ör. bir ülkedeki internet kullanıcı sayısı nüfusu aşamaz). Böyle bir büyüme önce yavaş başlar, sonra hızlanır, üst sınıra yaklaştıkça yeniden yavaşlar ve durur. Grafiği S harfine benzer: Başta neredeyse sıfırdır, orta noktada üst sınırın yarısına ulaşır, sonra sınıra yaklaşır ama onu hiç aşmaz.
+
+<details><summary>Matematiğini merak edenler için: lojistik trendin formülü</summary>
 
 ```math
 g(t) = \dfrac{\overbrace{C}^{\text{üst sınır}}}{1 + \underbrace{\exp\big(-k (t - m)\big)}_{\substack{t\text{ büyüdükçe}\\\text{sıfıra yaklaşır}}}}
@@ -79,7 +124,7 @@ g(t) = \dfrac{\overbrace{C}^{\text{üst sınır}}}{1 + \underbrace{\exp\big(-k (
 
 **Ne anlatıyor?** Lojistik trend önce yavaş, sonra hızlı yükselir ve üst sınır $C$'ye yaklaştıkça yavaşlar. Payda hiçbir zaman 1'in altına inmediği için trend $C$'yi aşamaz.
 
-> **Simge notu:** $`C`$: taşıma kapasitesi (*carrying capacity*; serinin ulaşabileceği üst sınır) · $`\exp(x)`$ *(üstel fonksiyon)*: $`e^{x}`$, yani $`e \approx 2.718`$ sayısının $`x`$'inci kuvveti; $`\exp(0) = 1`$, $`x`$ büyüdükçe çok hızlı büyür, $`x`$ negatif yönde büyüdükçe (ör. −5, −10) sıfıra yaklaşır · $`k`$: büyüme hızı · $`m`$: burada başlangıç seviyesi **değil**, eğrinin en hızlı yükseldiği orta noktanın zamanıdır (aynı harf iki tanımda farklı anlamda kullanılır)
+Simgeler: $`C`$: taşıma kapasitesi (*carrying capacity*; serinin ulaşabileceği üst sınır) · $`\exp(x)`$ *(üstel fonksiyon)*: $`e^{x}`$, yani $`e \approx 2.718`$ sayısının $`x`$'inci kuvveti; $`\exp(0) = 1`$, $`x`$ büyüdükçe çok hızlı büyür, $`x`$ negatif yönde büyüdükçe (ör. −5, −10) sıfıra yaklaşır · $`k`$: büyüme hızı · $`m`$: burada başlangıç seviyesi **değil**, eğrinin en hızlı yükseldiği orta noktanın zamanıdır (aynı harf iki tanımda farklı anlamda kullanılır)
 
 $C = 100$, $k = 1$, $m = 5$ alıp birkaç noktada hesaplayalım:
 
@@ -91,7 +136,11 @@ $C = 100$, $k = 1$, $m = 5$ alıp birkaç noktada hesaplayalım:
 | 7 | −2 | ≈ 0.135 | $`100 / 1.135 \approx 88.1`$ |
 | 10 | −5 | ≈ 0.0067 | $`100 / 1.0067 \approx 99.3`$ |
 
-Tablo eğrinin hikâyesini anlatır: Başta neredeyse sıfır, orta noktada ($t = m$) tam olarak üst sınırın yarısı (50), sonra 100'e yaklaşır ama onu hiç aşmaz. Prophet'ta bu seçenek `Prophet(growth='logistic')` ile kullanılır; üst sınırı gösteren bir `cap` sütununun hem eğitim veri çerçevesine hem de `make_future_dataframe()` ile üretilen gelecek tablosuna eklenmesi gerekir (ör. `future['cap'] = 100`). Gelecek tablosunda `cap` sütunu yoksa `predict()` hata verir. Lojistik trendde de büyüme hızı $k$ değişim noktalarında ayarlanabilir. İstenirse alt sınır için bir `floor` sütunu da verilebilir.
+Tablo eğrinin hikâyesini anlatır: Başta neredeyse sıfır, orta noktada ($t = m$) tam olarak üst sınırın yarısı (50), sonra 100'e yaklaşır ama onu hiç aşmaz.
+
+</details>
+
+Prophet'ta bu seçenek `Prophet(growth='logistic')` ile kullanılır; üst sınırı gösteren bir `cap` sütununun hem eğitim veri çerçevesine hem de `make_future_dataframe()` ile üretilen gelecek tablosuna eklenmesi gerekir (ör. `future['cap'] = 100`). Gelecek tablosunda `cap` sütunu yoksa `predict()` hata verir. Lojistik trendde de büyüme hızı $k$ değişim noktalarında ayarlanabilir. İstenirse alt sınır için bir `floor` sütunu da verilebilir.
 
 `AirPassengers` için varsayımsal bir 700 bin yolcu sınırıyla (ör. havalimanı kapasitesi) kısa bir örnek:
 
@@ -139,7 +188,11 @@ s(t) = \underbrace{\sum_{n=1}^{N}}_{N\text{ dalgayı topla}} \Big[ \overbrace{a_
 
 **Ne anlatıyor?** Mevsimsel desen, bir periyotta farklı sayıda tur atan $N$ adet kosinüs ve sinüs dalgasının ağırlıklı toplamı olarak kurulur. Katsayılar veriden öğrenilir; dalga sayısı arttıkça daha karmaşık mevsimsel şekiller yakalanabilir.
 
-> **Simge notu:** $`P`$: periyot, yani desenin kendini tekrarladığı süre (Prophet zamanı gün cinsinden ölçer: yıllık mevsimsellik için $`P = 365.25`$ gün, haftalık için $`P = 7`$) · $`n`$: dalganın sırası; $`n`$'inci dalga bir periyotta $`n`$ tur atar · $`N`$: kullanılan dalga (Fourier terimi) sayısı · $`\sum_{n=1}^{N}`$: "$`n`$'yi 1'den $`N`$'ye kadar artırarak köşeli parantez içindekileri topla" · $`a_n, b_n`$: veriden öğrenilen katsayılar; her dalganın boyunu (genliğini) ve ne kadar kaydığını belirler · $`\pi`$ *(pi)*: 3.14159...; ARIMA'daki $`\phi`$ (fi) ile karıştırmayın
+Burada $P$ periyottur, yani desenin kendini tekrarladığı süre (Prophet zamanı gün olarak ölçer: yıllık mevsimsellik için $P = 365.25$, haftalık için $P = 7$). $N$ kullanılan dalga sayısıdır; $n$'inci dalga bir periyotta $n$ tur atar. $a_n$ ve $b_n$ veriden öğrenilen katsayılardır ve her dalganın boyunu belirler.
+
+`AirPassengers`'ta yılda bir tur atan ilk dalga, Ocak'ta yaklaşık −44, Temmuz'da yaklaşık +44 bin yolcuya karşılık gelir; hesabı aşağıdaki kutuda adım adım yapıyoruz.
+
+<details><summary>Matematiğini merak edenler için: bir Fourier dalgasını elle hesaplayalım</summary>
 
 Parantez içindeki $2\pi n t / P$ ifadesi dalganın "kaçıncı turda" olduğunu söyler: $t$, 0'dan $P$'ye kadar ilerlerken bu açı 0'dan $2\pi n$'ye, yani $n$ tam tura kadar büyür. Bu yüzden $n = 1$ dalgası yılda bir, $n = 2$ dalgası yılda iki, $n = 3$ dalgası yılda üç tur atar. Okumayı kolaylaştırmak için zamanı ay olarak ölçelim ($P = 12$, Ocak $t = 0$) ve $n = 1$ dalgasının değerlerine bakalım:
 
@@ -158,6 +211,8 @@ Parantez içindeki $2\pi n t / P$ ifadesi dalganın "kaçıncı turda" olduğunu
 - Temmuz: $s = -44 \cdot (-1) + 3.6 \cdot 0 = +44$ (yazın ortalamanın üstünde)
 - Ekim: $s = -44 \cdot 0 + 3.6 \cdot (-1) = -3.6$
 
+</details>
+
 Tek bir dalga bile "kış düşük, yaz yüksek" desenini yakalar. Ancak gerçek desen daha keskindir: Temmuz-Ağustos tepesi daha dar ve yüksek, Kasım çukuru daha derindir. Bunu yakalamak için yılda iki ve üç tur atan daha hızlı dalgalar eklenir (Şekil 9.3).
 
 ![Fourier terimleri ile mevsimsellik](../images/ch09_fourier_terimleri.svg)
@@ -170,7 +225,9 @@ Bölüm 2.3'teki ayrımı hatırlayalım: Prophet'ın $s(t)$ bileşeni sabit ve 
 
 #### 9.1.3. Tatil ve Özel Gün Etkileri: h(t)
 
-Bayramlar, Kara Cuma, okul tatilleri veya kampanya günleri gibi olaylar her yıl aynı takvim gününe denk gelmeyebilir (ör. Ramazan Bayramı her yıl yaklaşık 11 gün öne kayar). Bu yüzden periyodu sabit olan Fourier serisiyle yakalanamazlar. Her yıl aynı güne düşen yılbaşı gibi olaylar bile tek günlük ani bir sıçrama yaratır; yavaş salınan birkaç dalga böyle dar bir sıçramayı temsil edemez. Prophet bu günleri kullanıcıdan bir liste olarak alır ve her olay için ayrı bir etki katsayısı öğrenir:
+Bayramlar, Kara Cuma, okul tatilleri veya kampanya günleri gibi olaylar her yıl aynı takvim gününe denk gelmeyebilir (ör. Ramazan Bayramı her yıl yaklaşık 11 gün öne kayar). Bu yüzden periyodu sabit olan Fourier serisiyle yakalanamazlar. Her yıl aynı güne düşen yılbaşı gibi olaylar bile tek günlük ani bir sıçrama yaratır; yavaş salınan birkaç dalga böyle dar bir sıçramayı temsil edemez. Prophet bu günleri kullanıcıdan bir liste olarak alır ve her olay için ayrı bir etki katsayısı ($\kappa$, *kappa*) öğrenir. O gün bir olaya denk geliyorsa olayın etkisi tahmine eklenir, gelmiyorsa eklenmez.
+
+<details><summary>Matematiğini merak edenler için: tatil bileşeninin formülü</summary>
 
 ```math
 h(t) = \underbrace{\sum_{i=1}^{L}}_{L\text{ olayı topla}} \underbrace{\kappa_i}_{\substack{i\text{'inci olayın}\\\text{etkisi}}} \cdot \underbrace{\mathbf{1}\big[t \in D_i\big]}_{\substack{t\text{ o olayın gününde mi?}\\\text{evet: 1, hayır: 0}}}
@@ -178,9 +235,11 @@ h(t) = \underbrace{\sum_{i=1}^{L}}_{L\text{ olayı topla}} \underbrace{\kappa_i}
 
 **Ne anlatıyor?** Her olayın etkisi yalnızca o olayın gerçekleştiği günlerde devreye girer; gösterge fonksiyonu diğer günlerde 0 vererek etkiyi kapatır. Bir gündeki toplam tatil etkisi, o gün geçerli olan olayların etkilerinin toplamıdır.
 
-> **Simge notu:** $`L`$: tanımlanan tatil/olay sayısı · $`D_i`$: i'inci olayın gerçekleştiği tarihler kümesi (ör. bütün yılların Ramazan Bayramı günleri) · $`\in`$ *(elemanıdır)*: $`t`$ tarihinin bu kümede olduğunu belirtir; epsilon ($`\varepsilon`$) ile karıştırmayın · $`\mathbf{1}[\cdot]`$ *(gösterge fonksiyonu, indicator function)*: köşeli parantezdeki koşul doğruysa 1, değilse 0 veren bir açma-kapama anahtarı · $`\kappa_i`$ *(kappa i, "k"ye benzeyen Yunan harfi)*: i'inci olayın seriye eklediği etki
+Simgeler: $`L`$: tanımlanan tatil/olay sayısı · $`D_i`$: i'inci olayın gerçekleştiği tarihler kümesi (ör. bütün yılların Ramazan Bayramı günleri) · $`\in`$ *(elemanıdır)*: $`t`$ tarihinin bu kümede olduğunu belirtir; epsilon ($`\varepsilon`$) ile karıştırmayın · $`\mathbf{1}[\cdot]`$ *(gösterge fonksiyonu, indicator function)*: köşeli parantezdeki koşul doğruysa 1, değilse 0 veren bir açma-kapama anahtarı · $`\kappa_i`$ *(kappa i, "k"ye benzeyen Yunan harfi)*: i'inci olayın seriye eklediği etki
 
-Yani $t$ günü bir tatile denk geliyorsa, o tatilin etkisi $\kappa_i$ tahmine eklenir. Örneğin günlük satış verisinde iki olay tanımlayalım: Ramazan Bayramı ($\kappa_1 = +80$) ve yılbaşı ($\kappa_2 = +120$). Bayram günlerinden birinde $h(t) = 80 \cdot 1 + 120 \cdot 0 = 80$, 31 Aralık'ta $h(t) = 80 \cdot 0 + 120 \cdot 1 = 120$, sıradan bir günde ise $80 \cdot 0 + 120 \cdot 0 = 0$'dır. Tatiller `holidays` parametresiyle bir veri çerçevesi olarak verilir; ülke tatilleri için `m.add_country_holidays(country_name='TR')` kısayolu da vardır. Aylık `AirPassengers` verisinde günlük tatil etkisi anlamlı olmadığından bu bileşeni aşağıdaki uygulamada kullanmıyoruz.
+</details>
+
+Örneğin günlük satış verisinde iki olay tanımlayalım: Ramazan Bayramı ($\kappa_1 = +80$) ve yılbaşı ($\kappa_2 = +120$). Bayram günlerinden birinde $h(t) = 80 \cdot 1 + 120 \cdot 0 = 80$, 1 Ocak'ta $h(t) = 80 \cdot 0 + 120 \cdot 1 = 120$, sıradan bir günde ise $80 \cdot 0 + 120 \cdot 0 = 0$'dır. Tatiller `holidays` parametresiyle bir veri çerçevesi olarak verilir; ülke tatilleri için `m.add_country_holidays(country_name='TR')` kısayolu da vardır. Aylık `AirPassengers` verisinde günlük tatil etkisi anlamlı olmadığından bu bileşeni aşağıdaki uygulamada kullanmıyoruz.
 
 > **Uygulama 9.1.3 · Türkiye tatillerini Prophet'a öğretin** (Python, ~5 dk)
 >
@@ -310,7 +369,9 @@ ds
 1961-12-01  488.9       459.4       518.5
 ```
 
-Kodu adım adım okuyalım:
+Kısaca: Sütunlar `ds` ve `y` olarak adlandırılır, `Prophet(...)` ile boş model kurulur, `fit()` ile eğitilir. `make_future_dataframe()` geçmiş tarihlere 12 yeni ay ekler, `predict()` her tarih için tahmin ve bant üretir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. Kütüphane satırları Bölüm 7.7'deki gibidir; `from prophet import Prophet` ise `prophet` paketinden yalnızca `Prophet` sınıfını (model şablonunu) alır.
 2. `pd.read_csv()` CSV dosyasını satır ve sütunlardan oluşan bir tabloya (DataFrame) okur. Dosyadaki sütunlar `Month` ve `Passengers`'tır; `df.columns = ['ds', 'y']` bu adları sırasıyla Prophet'ın beklediği adlarla değiştirir. `pd.to_datetime()` ise `"1949-01"` gibi metinleri gerçek tarih nesnesine (1949-01-01) çevirir; Prophet zamanı ancak tarih nesnesinden hesaplayabilir. `df['ds']` köşeli parantezle tablodan adı verilen sütunu seçer.
@@ -319,6 +380,8 @@ Kodu adım adım okuyalım:
 5. `m.make_future_dataframe(periods=12, freq='MS')` yalnızca bir `ds` sütunu olan yeni bir tablo üretir: Eğitim verisindeki 144 tarihin hepsi ve ardından gelen 12 yeni tarih, toplam 156 satır. `periods=12` kaç yeni dönem ekleneceğini, `freq='MS'` (*Month Start*, ay başı) bu dönemlerin aralığını belirler: 1961-01-01, 1961-02-01, ... Bu argüman unutulursa varsayılan sıklık **günlük** olur ve Prophet 1961'in 12 ayı yerine Aralık 1960'ın 2'sinden 13'üne kadar 12 gün üretir; aylık veride bu hatalı bir tahmin tablosu demektir.
 6. `np.random.seed(42)`: Prophet, `yhat_lower` ve `yhat_upper` sınırlarını gelecekteki olası trend değişimlerini ve gürültüyü varsayılan olarak 1000 kez rastgele simüle ederek hesaplar. Rastgele sayı üretecinin başlangıç noktasını (tohum, *seed*) sabitlemek, kodu her çalıştırdığınızda aynı sınırları almanızı sağlar; `yhat` ise simülasyona bağlı değildir.
 7. `m.predict(future)` her tarih için tahmini hesaplar ve `trend`, `yearly`, `yhat`, `yhat_lower`, `yhat_upper` gibi çok sayıda sütun içeren bir tablo döndürür. Son satırda `set_index('ds')` tarihleri satır etiketi yapar, `[['yhat', 'yhat_lower', 'yhat_upper']]` (çift köşeli parantez: sütun listesi) yalnızca bu üç sütunu seçer, `tail(12)` son 12 satırı (1961) alır, `round(1)` bir ondalığa yuvarlar.
+
+</details>
 
 Ardından Prophet'ın hazır grafik fonksiyonlarıyla sonuçları çizelim:
 
@@ -350,12 +413,10 @@ plt.show()
 | Sütun | Anlamı | Yorumu |
 | --- | --- | --- |
 | `ds` | Tahmin edilen tarih | 1961-01-01, 1961-02-01, ... |
-| `yhat` | Nokta tahmini; toplamsal modelde $`\hat{y}(t) = g(t) + s(t) + h(t)`$ | "Bu ay için en olası yolcu sayısı" |
+| `yhat` | Nokta tahmini ($`\hat{y}`$, "y şapka"); toplamsal modelde $`\hat{y}(t) = g(t) + s(t) + h(t)`$ | "Bu ay için en olası yolcu sayısı" |
 | `yhat_lower` | Belirsizlik aralığının alt sınırı | Gerçek değerin büyük olasılıkla bu değerin üstünde kalması beklenir |
 | `yhat_upper` | Belirsizlik aralığının üst sınırı | Gerçek değerin büyük olasılıkla bu değerin altında kalması beklenir |
 | `trend`, `yearly` | Bileşenlerin tek tek katkısı | Toplamsal modelde `yhat` = `trend` + `yearly` (tatil eklenmişse onun da katkısı) |
-
-> **Simge notu:** $`\hat{y}`$ *(y şapka)*: modelin tahmin ettiği değer
 
 Örneğin Ocak 1961 satırı şöyle okunur: Model 1961 Ocak'ında yaklaşık 466 bin yolcu bekliyor ve gerçek değerin 437 ile 495 bin arasında kalacağını %80 olasılıkla öngörüyor. Temmuz ve Ağustos (yaklaşık 577) yılın en yüksek, Kasım (yaklaşık 460) ve Şubat (yaklaşık 461) en düşük ayları olarak tahmin edilmiştir.
 
@@ -512,13 +573,17 @@ additive        33.43  43.05      6.61
 multiplicative  21.87  25.83      4.44
 ```
 
-Kodun önemli noktaları şunlardır:
+Kodun özü: Son 12 ay sıraya göre ayrılır, döngü aynı modeli iki `seasonality_mode` ile kurar ve her birini Bölüm 8'in metrikleriyle ölçer. Girişteki kod, bu döngünün çarpımsal turudur.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `df.iloc[:-12]` ve `df.iloc[-12:]`: `.iloc` satırları **sırasına göre** seçer. `:-12` "baştan son 12 satıra kadar" (1949–1959, 132 ay), `-12:` "son 12 satır" (1960) demektir. Kesim sıraya göre yapıldığı için test seti kesin olarak eğitim setinden sonra gelir.
 2. `for mod in ['additive', 'multiplicative']:` döngüsü, girintili bloğu iki kez çalıştırır: önce `mod = 'additive'` (toplamsal), sonra `mod = 'multiplicative'` (çarpımsal). Böylece aynı kodla iki model kurulur ve tek fark `seasonality_mode=mod` argümanıdır (9.1.4).
 3. `model.fit(train)` yalnızca eğitim verisini kullanır. `make_future_dataframe(periods=12, freq='MS')` eğitim verisinin son tarihinden (Aralık 1959) sonra 12 ay ekler; bu 12 ay tam olarak test yılı olan 1960'tır.
 4. `forecast['yhat'].iloc[-12:].values`: Tahmin tablosu 132 geçmiş + 12 gelecek satır içerir; son 12 satır test dönemidir. `.values` tarih indeksini atıp düz bir NumPy dizisi verir; `test['y'].values` da aynı biçimdedir, böylece iki dizi sıralarına göre karşılaştırılır.
 5. Metrik satırları Bölüm 8.4.1'deki `evaluate_model()` fonksiyonunun içindekilerle aynıdır; fonksiyonu tanımladıysanız bu satırların yerine `evaluate_model(test['y'], tahmin, f"Prophet ({mod})")` çağrısını da kullanabilirsiniz. Sonuçlar `sonuclar[mod] = {...}` ile bir sözlükte toplanır; `pd.DataFrame(sonuclar).T` her modeli bir satıra, her metriği bir sütuna yerleştirir.
+
+</details>
 
 **Çıktının yorumu:** Tabloda her satır bir modeli, her sütun bir metriği gösterir; üç metrikte de **küçük değer daha iyidir**. Beklendiği gibi çarpımsal model üç metrikte de belirgin biçimde daha iyidir: MAE 33.43'ten 21.87'ye, RMSE 43.05'ten 25.83'e iner. Nedeni 1960 yazıdır. Toplamsal model, bütün yılların ortalaması olan sabit boyda bir dalga kullandığı için Temmuz 1960'ı yaklaşık 524 bin olarak tahmin eder; gerçek değer 622'dir (yaklaşık 98 bin eksik). Dalga genliği seviyeyle büyüyen çarpımsal model aynı ay için yaklaşık 569 bin tahmin ederek farkı yarıya indirir (Şekil 9.6). Sonuçları yorumlarken Bölüm 8'deki sorular burada da geçerlidir:
 
@@ -721,6 +786,79 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 > </details>
 
 **Kaynak.** [Taylor ve Letham, Forecasting at Scale](https://doi.org/10.1080/00031305.2017.1380080). Prophet aralıklarının nominal kapsama düzeyi, gelecekteki trend değişimlerine ilişkin varsayıma bağlıdır. [Prophet belgesi](https://github.com/facebook/prophet/blob/main/docs/_docs/uncertainty_intervals.md)
+
+---
+
+### 9.5. Laboratuvar: Prophet'ı Saatlik Veride Ayarlayın
+
+9.4'e göre Prophet'ın asıl alanı, birden çok mevsimselliğin bir arada olduğu sık aralıklı iş verileridir. Bu laboratuvarda böyle bir seriyle çalışacağız. `data/ag_trafigi.csv`, bir web sunucusunun 3–30 Mart 2025 arasındaki **sentetik** istek sayılarıdır (Bölüm 15'te anomali tespiti için de kullanılır). Seride hem günlük (gündüz yüksek, gece düşük) hem haftalık (hafta sonu düşük) desen vardır; ayrıca etiketli birkaç olay (saldırı, kesinti) yerleştirilmiştir. Son haftayı saat saat tahmin edip Prophet'ı üç adımda iyileştireceğiz.
+
+> **Uygulama 9.5 · Üç adımda daha iyi bir Prophet** (Python, ~6 dk; dört model birkaç saniyede kurulur)
+>
+> ```python
+> import numpy as np
+> import pandas as pd
+> from prophet import Prophet
+> import logging; logging.getLogger("cmdstanpy").disabled = True
+>
+> v = pd.read_csv("data/ag_trafigi.csv", parse_dates=["zaman"])
+> saat = v.set_index("zaman").resample("h").agg({"istek": "sum", "etiket": "max"})   # 5 dk -> saatlik
+> df = saat.reset_index().rename(columns={"zaman": "ds", "istek": "y"})
+> df["hafta_sonu"] = df["ds"].dt.dayofweek >= 5              # Cumartesi ve Pazar
+> df["hafta_ici"] = ~df["hafta_sonu"]                        # ~: "değil"
+> train, test = df.iloc[:-168], df.iloc[-168:]               # son 7 gün (168 saat) test
+>
+> def mae(tahmin):
+>     return round(np.mean(np.abs(test["y"].values - np.asarray(tahmin))), 1)
+>
+> def kosullu_model():                                       # hafta içi ve hafta sonu için ayrı günlük desen
+>     m = Prophet(daily_seasonality=False)
+>     m.add_seasonality(name="gunluk_ici", period=1, fourier_order=10, condition_name="hafta_ici")
+>     m.add_seasonality(name="gunluk_sonu", period=1, fourier_order=10, condition_name="hafta_sonu")
+>     return m
+>
+> m1 = Prophet().fit(train[["ds", "y"]])                     # 1) varsayılan: günlük + haftalık
+> m2 = kosullu_model().fit(train)                            # 2) koşullu günlük desen
+> temiz = train.copy()
+> temiz.loc[temiz["etiket"] == 1, "y"] = np.nan              # 3) olay saatlerini eğitimden çıkar
+> m3 = kosullu_model().fit(temiz)
+>
+> tahminler = {"1) Varsayılan Prophet": m1.predict(test[["ds"]])["yhat"],
+>              "2) Koşullu günlük desen": m2.predict(test)["yhat"],
+>              "3) + olaylar çıkarılmış": m3.predict(test)["yhat"],
+>              "Haftalık naive": train["y"].iloc[-168:]}       # her saat = geçen haftanın aynı saati
+> for ad, t in tahminler.items():
+>     print(f"{ad:25s} MAE: {mae(t)}")
+> ```
+>
+> Üç adımın her biri tek bir Prophet becerisidir:
+>
+> 1. **Varsayılan model.** Veri saatlik ve üç hafta uzunluğunda olduğu için Prophet günlük ve haftalık mevsimselliği kendiliğinden açar, yıllığı kapatır.
+> 2. **Koşullu mevsimsellik.** Varsayılan modelde günlük desen her gün aynıdır; yalnızca haftalık terim günün seviyesini kaydırır. Bu seride ise hafta sonunun gün içi eğrisi farklıdır. `add_seasonality(..., period=1, condition_name=...)` iki ayrı günlük desen ekler: biri yalnızca `hafta_ici` sütunu `True` olan saatlerde, diğeri yalnızca `hafta_sonu` saatlerinde devreye girer. Koşul sütunları hem eğitim hem tahmin tablosunda bulunmalıdır; bu yüzden `predict(test)` tablonun tamamını alır.
+> 3. **Olayları eğitimden çıkarmak.** Bir saldırı saatinin binlerce fazla isteği, model tarafından "her hafta bu saatte olur" diye öğrenilebilir. Prophet eksik değerleri atladığı için (9.1) bu saatlerin `y` değerini `NaN` yapmak, modele "bu saati görmezden gel" demenin en kısa yoludur.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+> 1) Varsayılan Prophet     MAE: 543.6
+> 2) Koşullu günlük desen   MAE: 443.1
+> 3) + olaylar çıkarılmış   MAE: 410.3
+> Haftalık naive            MAE: 393.5
+> ```
+>
+> Her adım hatayı düşürür: Koşullu desen %18, olayları çıkarmak bir %7 daha kazandırır. Ama "geçen haftanın aynı saatini kopyala" diyen haftalık naive yöntem (Bölüm 8.1.2'deki mevsimsel naive'in saatlik hâli) hâlâ biraz öndedir. Bu sentetik seride her hafta bir öncekinin neredeyse aynısıdır; böyle bir seride geçen hafta zaten çok iyi bir tahmindir. Prophet'ın üç haftalık veriden 168 saatlik bir haftayı Fourier dalgalarıyla yeniden kurması ise kusursuz olamaz. Ders, 9.4'teki ve Bölüm 8'deki kuralın aynısıdır: **Ayar yaptıkça modeli iyileştirdiğinizi görmek yetmez; referansı da aynı tabloya yazın.**
+>
+> **Şimdi siz:**
+>
+> 1. Test haftasında 8 saat olay içerir ve hiçbir model bu ani sıçramaları öngöremez. MAE'yi yalnızca olaysız saatlerde hesaplayın: `normal = (test["etiket"] == 0).values` yazın ve döngüde `np.abs(test["y"].values - np.asarray(t))[normal].mean()` hesaplayın. Sıralama değişir mi?
+> 2. Prophet bu seride naive'i yenemedi. Hangi koşullarda Prophet'ın öne geçmesini beklersiniz? 9.4'teki tabloya bakarak iki koşul sayın.
+>
+> <details><summary>Cevap</summary>
+>
+> 1. Olaysız saatlerde MAE'ler 409.5, 299.6, 271.1 ve 223.7 olur (aynı sırayla). Bütün hatalar küçülür, ama sıralama değişmez: Her Prophet adımı yine bir öncekinden iyidir, haftalık naive yine öndedir. Olay saatleri herkesin hatasını büyütür; karşılaştırmayı bozmaz.
+> 2. Örneğin: (a) Tatil ve özel günler. Geçen haftanın kopyası bayramı bilmez, Prophet'ın tatil listesi bilir (Uygulama 9.1.3). (b) Eksik veri ya da düzensiz aralıklar. Geçen haftanın aynı saati eksikse naive tahmin üretemez, Prophet etkilenmez. (c) Uzun ufuk ve yön değiştiren trend. Haftalık naive trendi hiç izlemez, Prophet trendi uzatır. Bu sentetik seride bunların hiçbiri yoktur; bu yüzden en basit yöntem yeterlidir.
+>
+> </details>
 
 ---
 

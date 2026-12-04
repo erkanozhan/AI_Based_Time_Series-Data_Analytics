@@ -1,6 +1,7 @@
 # %% [markdown]
 # # Bölüm 9 — Facebook Prophet ile `AirPassengers` Tahmini
-# Ders notu: notlar/09_facebook_prophet.md, Bölüm 9. Bu dosya bölümdeki Python kodlarının tamamını içerir.
+# Ders notu: notlar/09_facebook_prophet.md, Bölüm 9. Bu dosya bölümdeki Python kodlarının tamamını içerir
+# (giriş örneği, 9.1-9.3 ve 9.5 Laboratuvar).
 # Çalıştırma: depo kök dizininden `python Codes/python/ch09_prophet.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 # Kurulum: `pip install prophet` (Colab'da genellikle hazır kuruludur).
@@ -21,6 +22,22 @@ def veri_yolu(dosya):
         if aday.exists():
             return str(aday)
     return DATA_URL + dosya
+
+# %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# Model 1949-1959'u görüyor, 1960'ın 12 ayını tahmin ediyor (Bölüm 8'deki deneyin Prophet'lı hâli).
+
+# %%
+import logging; logging.getLogger("cmdstanpy").disabled = True   # Stan'in bilgi satırlarını gizler
+
+df0 = pd.read_csv(veri_yolu("AirPassengers.csv"))
+df0.columns = ["ds", "y"]                       # Prophet'ın beklediği sütun adları
+df0["ds"] = pd.to_datetime(df0["ds"])
+train0, test0 = df0.iloc[:-12], df0.iloc[-12:]  # 1949-1959 eğitim, 1960 test
+m0 = Prophet(seasonality_mode="multiplicative").fit(train0)
+fc0 = m0.predict(test0[["ds"]])                 # 1960'ın 12 ayı
+print("Prophet MAE:", round(np.mean(np.abs(test0["y"].values - fc0["yhat"].values)), 2))   # 21.87
+print(fc0[["ds", "trend", "yhat"]].iloc[[6]].round(1))   # Temmuz 1960: trend 462.4, yhat 568.9
 
 # %% [markdown]
 # ## 9.1.1 Lojistik büyüme trendi (kısa örnek)
@@ -154,3 +171,55 @@ print(df_cv.groupby('cutoff').size())        # her kesim noktası için 12 test 
 print(performance_metrics(df_cv, rolling_window=1)[['mae', 'rmse', 'mape']])
 mae_yil = (df_cv['y'] - df_cv['yhat']).abs().groupby(df_cv['cutoff']).mean()
 print(mae_yil.round(2))                      # her test yılının MAE'si
+
+
+# %% [markdown]
+# ## 9.5 Laboratuvar: Prophet'ı saatlik veride ayarlayın
+# Sentetik ağ trafiği (data/ag_trafigi.csv) saatliğe çevrilir; son 7 gün (168 saat) test edilir.
+# Üç adım: varsayılan model, hafta içi/hafta sonu için koşullu günlük desen, olay saatlerini eğitimden çıkarmak.
+# Referans: haftalık naive (her saat = geçen haftanın aynı saati).
+
+# %%
+import numpy as np
+import pandas as pd
+from prophet import Prophet
+import logging; logging.getLogger("cmdstanpy").disabled = True
+
+v = pd.read_csv(veri_yolu("ag_trafigi.csv"), parse_dates=["zaman"])
+saat = v.set_index("zaman").resample("h").agg({"istek": "sum", "etiket": "max"})   # 5 dk -> saatlik
+df = saat.reset_index().rename(columns={"zaman": "ds", "istek": "y"})
+df["hafta_sonu"] = df["ds"].dt.dayofweek >= 5              # Cumartesi ve Pazar
+df["hafta_ici"] = ~df["hafta_sonu"]                        # ~: "değil"
+train, test = df.iloc[:-168], df.iloc[-168:]               # son 7 gün (168 saat) test
+
+def mae(tahmin):
+    return round(np.mean(np.abs(test["y"].values - np.asarray(tahmin))), 1)
+
+def kosullu_model():                                       # hafta içi ve hafta sonu için ayrı günlük desen
+    m = Prophet(daily_seasonality=False)
+    m.add_seasonality(name="gunluk_ici", period=1, fourier_order=10, condition_name="hafta_ici")
+    m.add_seasonality(name="gunluk_sonu", period=1, fourier_order=10, condition_name="hafta_sonu")
+    return m
+
+m1 = Prophet().fit(train[["ds", "y"]])                     # 1) varsayılan: günlük + haftalık
+m2 = kosullu_model().fit(train)                            # 2) koşullu günlük desen
+temiz = train.copy()
+temiz.loc[temiz["etiket"] == 1, "y"] = np.nan              # 3) olay saatlerini eğitimden çıkar
+m3 = kosullu_model().fit(temiz)
+
+tahminler = {"1) Varsayılan Prophet": m1.predict(test[["ds"]])["yhat"],
+             "2) Koşullu günlük desen": m2.predict(test)["yhat"],
+             "3) + olaylar çıkarılmış": m3.predict(test)["yhat"],
+             "Haftalık naive": train["y"].iloc[-168:]}       # her saat = geçen haftanın aynı saati
+for ad, t in tahminler.items():
+    print(f"{ad:25s} MAE: {mae(t)}")
+# Beklenen: 543.6, 443.1, 410.3 ve haftalık naive 393.5
+
+# %% [markdown]
+# ### Şimdi siz (cevap): yalnızca olaysız saatlerde MAE
+
+# %%
+normal = (test["etiket"] == 0).values                       # test haftasındaki 8 olay saati hariç
+for ad, t in tahminler.items():
+    print(f"{ad:25s} olaysız MAE: {round(np.abs(test['y'].values - np.asarray(t))[normal].mean(), 1)}")
+# Beklenen: 409.5, 299.6, 271.1 ve 223.7
