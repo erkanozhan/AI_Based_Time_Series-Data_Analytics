@@ -12,19 +12,44 @@ Bu durumda ihtiyaç duyduğumuz şey, yalnızca "kendi geçmişine bakarak kendi
 
 Bu bölümde önce modelin tanımını ve varsayımlarını, ardından VAR'a özgü yorum araçlarını (Granger nedenselliği, etki-tepki fonksiyonu, varyans ayrıştırması) ele alacak, son olarak Python ile uçtan uca bir uygulama yapacağız. Aynı modelin Gretl'de menüler ve betik ile nasıl kurulacağı Bölüm 19'da anlatılmaktadır.
 
-Bu bölüm dersin matematik açısından en yoğun bölümüdür. VAR'ı anlatmak için **vektör**, **matris**, **determinant** ve **öz değer** kavramlarına ihtiyaç duyacağız. Bunların hiçbirini bildiğinizi varsaymıyoruz: her birini ilk kullandığımız yerde sıfırdan, iki değişkenli küçük bir örnek üzerinde ve elle yapılan hesaplarla kuracağız.
+Bu bölüm dersin matematik açısından en yoğun bölümüdür. VAR'ı anlatmak için **vektör**, **matris**, **determinant** ve **öz değer** kavramlarına ihtiyaç duyacağız. Bunların hiçbirini bildiğinizi varsaymıyoruz: her birini ilk kullandığımız yerde sıfırdan, iki değişkenli küçük bir örnek üzerinde ve elle yapılan hesaplarla kuracağız. Bu hesapların çoğu "Matematiğini merak edenler için" kutularında; ana metin, kodu çalıştırıp çıktıyı okumak için gerekenleri içerir.
+
+**Önce sonucu görelim.** Bölümün sonunda (18.9) Türkiye'nin 2015–2024 arası aylık enflasyon, faiz ve döviz kuru serileriyle bir VAR kuracağız. Modelin cevaplayabildiği iki soruyu şimdiden soralım: "Faizin geçmişi enflasyonu öngörmeye yardım ediyor mu? Ya kurun geçmişi?"
+
+```python
+import pandas as pd
+from statsmodels.tsa.api import VAR
+
+df = pd.read_csv("data/macro.csv", parse_dates=["date"], index_col="date")
+veri = df[["inflation", "interest", "exchange"]].asfreq("MS")
+sonuc = VAR(veri).fit(2)                 # her seri, üç serinin de son 2 ayına bakar
+for neden in ["interest", "exchange"]:
+    p = sonuc.test_causality(caused="inflation", causing=[neden], kind="f").pvalue
+    print(f"{neden:8s} -> inflation   p = {p:.3f}")
+print(sonuc.fevd(12).decomp[0, 11].round(2))   # 12 ay sonra enflasyon belirsizliğinin kaynakları
+```
+
+```text
+interest -> inflation   p = 0.831
+exchange -> inflation   p = 0.000
+[0.44 0.01 0.55]
+```
+
+Faizin geçmişi enflasyonu öngörmeye yardım etmiyor (p = 0.83); kurun geçmişi ise çok güçlü biçimde yardım ediyor (p < 0.001). Son satır, 12 ay sonrası için yapılan bir enflasyon tahminindeki belirsizliğin %44'ünün enflasyonun kendi şoklarından, %55'inin kur şoklarından, %1'inin faiz şoklarından geldiğini söylüyor. Tek değişkenli bir ARIMA bu soruları soramaz bile. Bölüm şu soruları yanıtlıyor:
+
+1. VAR nedir, AR'dan farkı ne? (18.1 ve 18.2)
+2. Modeli kurmadan önce veri nasıl hazırlanır ve kaç gecikme seçilir? (18.3 ve 18.4)
+3. Model güvenilir mi, yani stabil mi? (18.5)
+4. Granger testi, etki-tepki ve varyans ayrıştırması nasıl okunur? (18.6–18.8)
+5. Bütün bunlar Python'da nasıl yapılır? (18.9)
+
+Sondaki laboratuvarda (18.11) aynı modeli farkı alınmış serilerle kurup bir rapor hâline getireceksiniz.
 
 ---
 
 ### 18.1. AR'dan VAR'a: Temel Fikir
 
-**Açıklama:** Bölüm 7.1.1'deki AR(p) modelinde bir serinin bugünkü değeri, kendi $p$ gecikmesinin doğrusal bir fonksiyonudur. Bölüm 3 ve 7'de $x_t$ ile gösterdiğimiz seriyi bu bölümde, VAR yazınındaki yaygın kullanıma uygun olarak $y_t$ ile gösteriyoruz; model aynıdır:
-
-$$
-y_t = c + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \dots + \phi_p y_{t-p} + \varepsilon_t
-$$
-
-> **Simge notu:** $`y_t`$ *(y t)*: serinin $`t`$ dönemindeki değeri; alt indis (sağ alttaki küçük yazı) zamanı gösterir · $`y_{t-1}`$: bir önceki dönemin değeri, $`y_{t-2}`$: iki önceki dönemin değeri · $`c`$: sabit terim · $`\phi_i`$ *(fi; π "pi" ile karıştırmayın)*: $`i`$. gecikmenin katsayısı · $`p`$: modelin kaç dönem geriye baktığı · $`\varepsilon_t`$ *(epsilon; küme işareti ∈ değildir)*: $`t`$ dönemindeki beklenmedik şok (beyaz gürültü hata terimi) · $`\dots`$ *(üç nokta)*: aradaki terimler
+**Açıklama:** Bölüm 7.1.1'deki AR(p) modelinde bir serinin bugünkü değeri, kendi $p$ gecikmesinin doğrusal bir fonksiyonudur. Bölüm 3 ve 7'de $x_t$ ile gösterdiğimiz seriyi bu bölümde, VAR yazınındaki yaygın kullanıma uygun olarak $y_t$ ile gösteriyoruz; model aynıdır: $y_t = c + \phi_1 y_{t-1} + \dots + \phi_p y_{t-p} + \varepsilon_t$. Burada $c$ sabit, $\phi_i$ (*fi*) $i$. gecikmenin katsayısı, $\varepsilon_t$ (*epsilon*) o dönemin beklenmedik şokudur.
 
 VAR'da ise her değişken için ayrı bir denklem yazılır ve her denklemde **hem kendi gecikmeleri hem de diğer değişkenlerin gecikmeleri** yer alır. İki değişkenli (enflasyon ve faiz) en basit örnek olan VAR(1) modelini düşünelim:
 
@@ -47,22 +72,38 @@ Her denklemde:
 *   **Kendi gecikmesi** yer alır (ör. $y_{1,t-1}$ → $y_{1,t}$, katsayı $a_{11}$). Yalnız bu terim olsaydı, elimizde sıradan bir AR(1) modeli olurdu.
 *   **Diğer değişkenin gecikmesi** yer alır (ör. $y_{2,t-1}$ → $y_{1,t}$, katsayı $a_{12}$). VAR'ı AR'dan ayıran kısım bu **çapraz etkilerdir**: $a_{12} \neq 0$ ise geçmiş faiz bugünkü enflasyonu etkiliyor demektir.
 
-> **Simge notu:** $`c_1, c_2`$: iki denklemin sabit terimleri · $`a_{ij}`$: $`i`$. denklemde $`j`$. değişkenin gecikmesinin katsayısı · $`u_{i,t}`$ *(u)*: $`i`$. denklemin $`t`$ dönemindeki şoku; AR'daki $`\varepsilon_t`$ ile aynı rolü oynar, VAR'da geleneksel olarak u harfi kullanılır · $`\neq`$ *(eşit değil)*
+$c_1$ ve $c_2$ iki denklemin sabitleridir; $u_{1,t}$ ve $u_{2,t}$ iki denklemin şoklarıdır ve AR'daki $\varepsilon_t$ ile aynı rolü oynar (VAR'da geleneksel olarak $u$ harfi kullanılır).
 
 **Sayısal örnek:** Katsayılar $c_1 = 1$, $c_2 = 0.5$, $a_{11} = 0.5$, $a_{12} = 0.2$, $a_{21} = 0.1$, $a_{22} = 0.4$ olsun. Geçen ay enflasyon 10, faiz 8 idi. Bu ayın şoklarını önceden bilemeyiz; ortalamaları sıfır olduğu için tahmin yaparken onları 0 alırız. Bu ay için tahminler:
 
-```math
-\begin{aligned}
-\text{Enflasyon} &= 1 + 0.5 \cdot 10 + 0.2 \cdot 8 = 1 + 5 + 1.6 = 7.6 \\
-\text{Faiz} &= 0.5 + 0.1 \cdot 10 + 0.4 \cdot 8 = 0.5 + 1 + 3.2 = 4.7
-\end{aligned}
-```
+- Enflasyon: $1 + 0.5 \cdot 10 + 0.2 \cdot 8 = 1 + 5 + 1.6 = 7.6$
+- Faiz: $0.5 + 0.1 \cdot 10 + 0.4 \cdot 8 = 0.5 + 1 + 3.2 = 4.7$
 
 Enflasyon tahmininin 1.6 puanı faizden gelir ($a_{12} = 0.2$ çarpı geçen ayın faizi 8). Tek değişkenli bir AR(1) modelinde bu parça hiç olmazdı. (Sayılar yalnızca hesabı göstermek için seçildi; ekonomik bir iddia taşımaz. Aynı katsayıları bölüm boyunca kullanacağız.)
 
 #### 18.1.1. Matris Biçimi
 
-Denklemleri tek tek yazmak değişken sayısı arttıkça zahmetli hâle gelir: 5 değişkenli bir VAR(1)'de 5 denklem ve 25 katsayı vardır. Bu yüzden VAR **vektör** ve **matris** adı verilen iki araçla kısaca yazılır. İkisini sıfırdan kuralım.
+Denklemleri tek tek yazmak değişken sayısı arttıkça zahmetli hâle gelir: 5 değişkenli bir VAR(1)'de 5 denklem ve 25 katsayı vardır. Bu yüzden VAR **vektör** ve **matris** ile kısaca yazılır.
+
+**Vektör**, alt alta yazılmış bir sayı listesidir: Bir dönemdeki bütün değişkenleri tek bir "paket" yapar (geçen ay: enflasyon 10, faiz 8). Vektörleri **kalın** harfle yazarız ($\mathbf{y}$); VAR'daki "V" buradan gelir. **Matris** ise bir sayı tablosudur. VAR(1)'in dört katsayısı bir tabloya dizilir: Her **satır** bir denklem (etkilenen değişken), her **sütun** bir açıklayıcı değişkendir (etkileyen değişken). Tabloyu vektörle çarpmak, her satırı vektörle eşleştirip karşılıklı elemanları çarpmak ve toplamaktır. Bu, 18.1'deki iki denklemi tek seferde çözmek demektir. Python'da tek satırdır:
+
+```python
+import numpy as np
+
+A1 = np.array([[0.5, 0.2],     # 1. satır: enflasyon denklemi
+               [0.1, 0.4]])    # 2. satır: faiz denklemi
+c = np.array([1.0, 0.5])       # sabitler
+y_onceki = np.array([10, 8])   # geçen ay: [enflasyon, faiz]
+
+print(A1 @ y_onceki)           # matris × vektör
+#> [6.6 4.2]
+print(c + A1 @ y_onceki)       # sabit + matris × vektör
+#> [7.6 4.7]
+```
+
+`import numpy as np` satırı sayısal hesap kütüphanesi NumPy'ı `np` kısa adıyla yükler. `np.array([[0.5, 0.2], [0.1, 0.4]])` iç içe bir listeden matris oluşturur: her iç liste bir satırdır, bu yüzden sonuç 2 × 2'lik bir tablodur. Tek katlı liste (`[1.0, 0.5]`) ise bir vektördür. `@` işareti matris çarpımı yapar; "satırla çarp ve topla" işlemini yürütür. (Sıradan `*` işareti elemanları tek tek çarpardı; o başka bir işlemdir.) NumPy vektörleri ekrana yan yana yazar, ama biz onları alt alta (sütun olarak) düşünüyoruz.
+
+<details><summary>Matematiğini merak edenler için: vektör, matris ve matris çarpımı adım adım</summary>
 
 **Vektör:** Alt alta yazılmış bir sayı listesidir. Bir dönemdeki tüm değişkenleri tek bir "paket" hâline getirir. Geçen ayın durumu (üst satır enflasyon, alt satır faiz):
 
@@ -116,23 +157,7 @@ A_1 \mathbf{y}_{t-1} =
 \begin{bmatrix} 7.6 \\ 4.7 \end{bmatrix}
 ```
 
-Bu, 18.1'deki sayısal örnekte iki denklemi ayrı ayrı çözerek bulduğumuz tahminlerin (7.6 ve 4.7) aynısıdır. Hesabı Python ile de kontrol edebiliriz:
-
-```python
-import numpy as np
-
-A1 = np.array([[0.5, 0.2],     # 1. satır: enflasyon denklemi
-               [0.1, 0.4]])    # 2. satır: faiz denklemi
-c = np.array([1.0, 0.5])       # sabitler
-y_onceki = np.array([10, 8])   # geçen ay: [enflasyon, faiz]
-
-print(A1 @ y_onceki)           # matris × vektör
-#> [6.6 4.2]
-print(c + A1 @ y_onceki)       # sabit + matris × vektör
-#> [7.6 4.7]
-```
-
-`import numpy as np` satırı sayısal hesap kütüphanesi NumPy'ı `np` kısa adıyla yükler. `np.array([[0.5, 0.2], [0.1, 0.4]])` iç içe bir listeden matris oluşturur: her iç liste bir satırdır, bu yüzden sonuç 2 × 2'lik bir tablodur. Tek katlı liste (`[1.0, 0.5]`) ise bir vektördür. `@` işareti matris çarpımı yapar; yukarıda elle yaptığımız "satırla çarp ve topla" işlemini yürütür. (Sıradan `*` işareti elemanları tek tek çarpardı; o başka bir işlemdir.) NumPy vektörleri ekrana yan yana yazar, ama biz onları alt alta (sütun olarak) düşünüyoruz.
+Bu, 18.1'deki sayısal örnekte iki denklemi ayrı ayrı çözerek bulduğumuz tahminlerin (7.6 ve 4.7) aynısıdır.
 
 Şimdi aynı çarpımı sayılar yerine harflerle yapalım:
 
@@ -172,15 +197,7 @@ u_{2,t}
 \end{bmatrix}
 ```
 
-Bu gösterimle iki denklem tek satıra iner:
-
-```math
-\underbrace{\mathbf{y}_t}_{\substack{\text{bugünkü değerler}\\\text{vektörü}}} = \overbrace{\mathbf{c}}^{\text{sabitler}} + \underbrace{A_1}_{\substack{\text{katsayı}\\\text{matrisi}}} \overbrace{\mathbf{y}_{t-1}}^{\text{geçen dönem}} + \underbrace{\mathbf{u}_t}_{\text{şoklar}}
-```
-
-**Ne anlatıyor?** İki değişkenin bugünkü değerleri; sabitler, geçen dönemin değerlerinin katsayı matrisiyle çarpımı ve şokların toplamı olarak tek satırda yazılır. Değişken sayısı artsa da denklemin biçimi değişmez.
-
-Bu satırı açık hâliyle yazıp satır satır okursak, 18.1'deki iki denklemi aynen geri elde ederiz:
+Kısa yazımı ($\mathbf{y}_t = \mathbf{c} + A_1 \mathbf{y}_{t-1} + \mathbf{u}_t$) açık hâliyle yazıp satır satır okursak, 18.1'deki iki denklemi aynen geri elde ederiz:
 
 ```math
 \underbrace{\begin{bmatrix} y_{1,t} \\ y_{2,t} \end{bmatrix}}_{\substack{\mathbf{y}_t\\\text{bugünkü değerler}}}
@@ -196,6 +213,20 @@ Bu satırı açık hâliyle yazıp satır satır okursak, 18.1'deki iki denklemi
 **Ne anlatıyor?** İki denklem tek bir matris denklemiyle yazılır: Katsayı matrisinin geçen dönemin değer vektörüyle yan yana yazılması, 18.1.1'deki "satırla çarp ve topla" işlemi demektir.
 
 Yani matris biçimi yeni bir model değildir; aynı iki denklemin kısaltılmış yazımıdır. Avantajı, 3, 5 ya da 10 değişkenli modellerde de aynı tek satırın kullanılabilmesidir.
+
+</details>
+
+Vektör ve matris gösterimiyle iki denklem tek satıra iner:
+
+```math
+\underbrace{\mathbf{y}_t}_{\substack{\text{bugünkü değerler}\\\text{vektörü}}} = \overbrace{\mathbf{c}}^{\text{sabitler}} + \underbrace{A_1}_{\substack{\text{katsayı}\\\text{matrisi}}} \overbrace{\mathbf{y}_{t-1}}^{\text{geçen dönem}} + \underbrace{\mathbf{u}_t}_{\text{şoklar}}
+```
+
+**Ne anlatıyor?** İki değişkenin bugünkü değerleri; sabitler, geçen dönemin değerlerinin katsayı matrisiyle çarpımı ve şokların toplamı olarak tek satırda yazılır. Değişken sayısı artsa da denklemin biçimi değişmez.
+
+Daha uzun hafızalı bir VAR(p) modelinde bu satıra $A_2 \mathbf{y}_{t-2}, \dots, A_p \mathbf{y}_{t-p}$ terimleri eklenir; $A_2$ iki önceki dönemin değerlerini çarpar. Şokların ortalaması sıfırdır ve zaman içinde ilişkisizdir, ama **aynı aydaki** şoklar birbiriyle ilişkili olabilir: Kurda beklenmedik bir sıçrama olduğu ay faizde de beklenmedik bir artış görülebilir. Bu eşanlı ilişkiyi şokların kovaryans matrisi $\Sigma_u$ taşır; 18.7'deki Cholesky şokları bu yüzden gereklidir. Tek değişkenli durumda ($k = 1$) VAR(p), AR(p) modelinin ta kendisidir.
+
+<details><summary>Matematiğini merak edenler için: VAR(p)'nin genel tanımı ve şokların kovaryans matrisi</summary>
 
 **Tanım (VAR(p) modeli):** $k$ değişkenli bir VAR(p) modeli şöyle yazılır:
 
@@ -219,9 +250,11 @@ Burada:
 
 $\Sigma_u$ bir **varyans-kovaryans matrisidir**. İki değişkenli modelde 2 × 2'lik bir tablodur: sol üstten sağ alta inen köşegende her şokun **varyansı** (şokun tipik olarak ne kadar büyük olduğu; karekökü standart sapmadır) yer alır, köşegen dışındaki hücrelerde ise iki şokun **kovaryansı** (aynı ay birlikte aynı yönde gelme eğilimi) bulunur. Kovaryans 0 ise iki şok birbiriyle **ilişkisizdir**: aralarında doğrusal bir birliktelik yoktur. (İlişkisizlik, bağımsızlıkla aynı şey değildir; şoklar normal dağılıyorsa ikisi örtüşür.)
 
-> **Simge notu:** $`\mathbf{y}_t`$ *(kalın y)*: değişkenler vektörü · $`A_i`$: katsayı matrisi · $`\mathrm{E}[\cdot]`$ *(beklenen değer)*: kuramsal ortalama · $`\mathrm{Cov}(\cdot)`$ *(kovaryans)*: varyans-kovaryans matrisi · $`\Sigma_u`$ *(büyük sigma u)*: hata terimlerinin varyans-kovaryans matrisi. Dikkat: burada $`\Sigma`$ bir tablonun **adıdır**, toplam sembolü değildir (toplam anlamındaki $`\sum`$ Bölüm 18.6'da gelecek) · $`\times`$ *(çarpı)*: matris boyutu (satır × sütun) · $`\vdots`$ *(dikey üç nokta)*: aradaki satırlar · $`\mathbf{0}`$: tüm elemanları sıfır olan vektör
+Simgeler: $`\mathbf{y}_t`$ *(kalın y)*: değişkenler vektörü · $`A_i`$: katsayı matrisi · $`\mathrm{E}[\cdot]`$ *(beklenen değer)*: kuramsal ortalama · $`\mathrm{Cov}(\cdot)`$ *(kovaryans)*: varyans-kovaryans matrisi · $`\Sigma_u`$ *(büyük sigma u)*: hata terimlerinin varyans-kovaryans matrisi. Dikkat: burada $`\Sigma`$ bir tablonun **adıdır**, toplam sembolü değildir (toplam anlamındaki $`\sum`$ Bölüm 18.6'da gelecek) · $`\times`$ *(çarpı)*: matris boyutu (satır × sütun) · $`\vdots`$ *(dikey üç nokta)*: aradaki satırlar · $`\mathbf{0}`$: tüm elemanları sıfır olan vektör
 
 **Not —** $k = 1$ alındığında $\mathbf{y}_ t$ tek bir sayıya, $A_i$ matrisleri de tek birer katsayıya ($\phi_i$) iner ve VAR(p), Bölüm 7.1.1'deki AR(p) modelinin ta kendisi olur.
+
+</details>
 
 **Parametre sayısı:** Her denklemde $1 + kp$ katsayı (sabit + $k$ değişkenin $p$ gecikmesi) vardır; toplamda $k(1 + kp)$ parametre kestirilir. Örneğin 3 değişkenli bir VAR(4) modelinde her denklemde $1 + 3 \cdot 4 = 13$, toplamda $3 \cdot 13 = 39$ parametre vardır. Parametre sayısı $p$ ile hızla büyüdüğü için gecikme seçimi (Bölüm 18.4) VAR'da özellikle önemlidir.
 
@@ -376,6 +409,16 @@ VAR(p) modelinde $p$, kaç dönem geriye bakılacağını, yani modelin "hafıza
 
 Bu dengeyi kurmak için **bilgi kriterleri** kullanılır. Hepsi aynı felsefeye, **Occam'ın usturasına** dayanır: benzer uyum sağlayan modeller arasında en basiti tercih edilir. Bir terzi benzetmesiyle: çok az ölçü alınarak dikilen ceket üzerinize oturmaz (yetersiz öğrenme); vücudunuzun o anki her milimetresine göre dikilen ceket ise hareket ettiğiniz anda işe yaramaz (aşırı öğrenme, Bölüm 8.1). Bilgi kriterleri en makul ceketi bulmaya yardım eder.
 
+Üç kriter de aynı biçimdedir: **uyum terimi + karmaşıklık cezası**. Uyum terimi, bütün denklemlerin hatalarının toplam büyüklüğünü tek sayıyla özetler ve hatalar küçüldükçe küçülür. Ceza ise gecikme katsayılarının sayısıyla ($pk^2$, $k$ değişken sayısı) büyür. $p = 1, 2, \dots, p_{max}$ için hesaplanır ve **en küçük değeri veren $`p`$ seçilir** (değerler negatif de olabilir). Kriterler yalnızca ceza katsayısında ayrılır:
+
+*   **AIC (Akaike):** Ceza katsayısı ($2/T$) görece hafiftir. Gerçek dinamiği kaçırmamak için biraz daha büyük modellere izin verir; öngörü odaklı çalışmalarda sık tercih edilir.
+*   **BIC (Bayesci, Schwarz):** Ceza katsayısı AIC'ninkinden büyüktür ve gözlem sayısıyla artar. Bu yüzden daha az gecikmeli, **tutumlu** (*parsimonious*) modelleri seçer; temel yapıyı anlamaya çalışırken güvenilir bir rehberdir.
+*   **HQ (Hannan-Quinn):** Cezası AIC ile BIC arasındadır; ikisi arasında bir uzlaşma sunar.
+
+Bu veride AIC VAR(7)'yi, BIC VAR(2)'yi seçer. İki kriter aynı veriye bakar; farklı karar vermelerinin tek nedeni ceza katsayısıdır (kutudaki sayısal örnek).
+
+<details><summary>Matematiğini merak edenler için: bilgi kriterlerinin formülleri ve determinant</summary>
+
 **Tanım:** $T$ gözlem sayısı, $\hat{\Sigma}_ u(p)$ VAR(p) modelinin kestirilen hata kovaryans matrisi olmak üzere:
 
 ```math
@@ -388,7 +431,7 @@ Bu dengeyi kurmak için **bilgi kriterleri** kullanılır. Hepsi aynı felsefeye
 
 **Ne anlatıyor?** Üç kriterde de ilk terim, hata kovaryans matrisinin determinantı üzerinden modelin uyumunu ölçer ve hatalar küçüldükçe küçülür. İkinci terim parametre sayısıyla ($p k^2$) orantılı bir karmaşıklık cezasıdır; kriterler yalnızca bu cezanın katsayısında ayrılır ve BIC'nin katsayısı daha ağırdır.
 
-> **Simge notu:** $`\hat{\Sigma}_u`$ *(sigma u şapka)*: veriden kestirilen hata kovaryans matrisi; şapka (^) "kestirilen" demektir · $`\lvert \cdot \rvert`$: **burada mutlak değer değil, determinant** anlamındadır (aşağıda) · $`\ln`$ *(doğal logaritma, "el en")*: büyüdükçe yavaş artan bir fonksiyon; burada yalnızca "küçük değer, küçük sonuç" sırasını korumak için kullanılır
+Simgeler: $`\hat{\Sigma}_u`$ *(sigma u şapka)*: veriden kestirilen hata kovaryans matrisi; şapka (^) "kestirilen" demektir · $`\lvert \cdot \rvert`$: **burada mutlak değer değil, determinant** anlamındadır (aşağıda) · $`\ln`$ *(doğal logaritma, "el en")*: büyüdükçe yavaş artan bir fonksiyon; burada yalnızca "küçük değer, küçük sonuç" sırasını korumak için kullanılır
 
 **Determinant nedir?** Bir kare matristen (satır ve sütun sayısı eşit) hesaplanan tek bir sayıdır. 2 × 2'lik bir matris için kural "çapraz çarpımların farkı"dır:
 
@@ -400,13 +443,7 @@ Bu dengeyi kurmak için **bilgi kriterleri** kullanılır. Hepsi aynı felsefeye
 
 Örneğin iki şokun varyansları 4 ve 9, kovaryansları 1 ise $\lvert \Sigma_u \rvert = 4 \cdot 9 - 1 \cdot 1 = 35$ olur. Hata kovaryans matrisinin determinantı, tüm denklemlerin hatalarının **toplam büyüklüğünü** tek sayıyla özetler: hatalar küçüldükçe determinant da küçülür. (Determinantı 18.5'te öz değerleri bulurken yeniden kullanacağız.)
 
-**Açıklama:** Mantık, Bölüm 7.4'teki AIC ve BIC ile aynıdır: İlk terim **uyumu** ölçer (hatalar küçüldükçe küçülür), ikinci terim parametre sayısı $pk^2$ ile büyüyen **karmaşıklık cezasıdır**. (Bölüm 7.4'te $k$ parametre sayısını gösteriyordu; burada $k$ değişken sayısıdır ve gecikme katsayılarının sayısını $pk^2$ verir.) Kriterler yalnızca ceza katsayısında ayrılır. $p = 1, 2, \dots, p_{max}$ için hesaplanır ve **en küçük değeri veren $`p`$ seçilir** (değerler negatif de olabilir; önemli olan hangisinin en küçük olduğudur).
-
-*   **AIC (Akaike):** Ceza katsayısı ($2/T$) görece hafiftir. Gerçek dinamiği kaçırmamak için biraz daha büyük modellere izin verir; öngörü odaklı çalışmalarda sık tercih edilir.
-*   **BIC (Bayesci, Schwarz):** Ceza katsayısı ($\ln T / T$), $T \geq 8$ için AIC'ninkinden büyüktür ($\ln 8 \approx 2.08 > 2$) ve AIC'ninkine oranı ($\ln T / 2$) gözlem sayısıyla artar. Bu yüzden daha az gecikmeli, **tutumlu** (*parsimonious*) modelleri seçer; temel yapıyı anlamaya çalışırken güvenilir bir rehberdir.
-*   **HQ (Hannan-Quinn):** Cezası AIC ile BIC arasındadır; ikisi arasında bir uzlaşma sunar.
-
-> **Simge notu:** $`\geq`$ *(büyük eşit)* · $`p_{max}`$: denenecek en büyük gecikme
+Mantık, Bölüm 7.4'teki AIC ve BIC ile aynıdır: İlk terim **uyumu** ölçer (hatalar küçüldükçe küçülür), ikinci terim parametre sayısı $pk^2$ ile büyüyen **karmaşıklık cezasıdır**. (Bölüm 7.4'te $k$ parametre sayısını gösteriyordu; burada $k$ değişken sayısıdır ve gecikme katsayılarının sayısını $pk^2$ verir.) Kriterler yalnızca ceza katsayısında ayrılır. $p = 1, 2, \dots, p_{max}$ için hesaplanır ve **en küçük değeri veren $`p`$ seçilir** (değerler negatif de olabilir; önemli olan hangisinin en küçük olduğudur).
 
 **Sayısal örnek:** Bölüm 18.9'daki veride $k = 3$ değişken vardır ve gecikme seçimi $T = 112$ ortak gözlemle yapılır. Bir gecikme eklemek $k^2 = 9$ yeni parametre demektir. Gecikme başına ceza:
 
@@ -415,6 +452,8 @@ Bu dengeyi kurmak için **bilgi kriterleri** kullanılır. Hepsi aynı felsefeye
 *   HQ: $9 \cdot 2 \ln(4.72) / 112 \approx 0.25$
 
 VAR(2)'den VAR(7)'ye çıkmak (5 ek gecikme) uyum terimini yaklaşık 1.18 azaltır. AIC buna karşılık $5 \cdot 0.16 = 0.80$ ceza keser; net kazanç kalır ve AIC VAR(7)'yi seçer. BIC'nin cezası $5 \cdot 0.38 = 1.90$'dır; kazanç cezayı karşılamaz ve BIC VAR(2)'de kalır. Aynı veriye bakan iki kriterin farklı karar vermesinin nedeni yalnızca ceza katsayısıdır.
+
+</details>
 
 Pratikte kriterler farklı gecikme önerebilir. Böyle durumlarda BIC'nin önerdiği daha düşük gecikme genellikle güvenli bir başlangıçtır; ancak seçilen modelin artıklarında otokorelasyon kalıp kalmadığı da (Bölüm 18.9'daki artık analizi) mutlaka kontrol edilmelidir. Artıklar otokorelasyonluysa gecikme artırılır. (statsmodels tablosunda bir de **FPE**, *Final Prediction Error*, "nihai tahmin hatası" sütunu görürsünüz; çoğunlukla AIC ile aynı gecikmeyi önerir.)
 
@@ -452,6 +491,10 @@ Model kestirildikten sonra yapılması gereken önemli bir kontrol, **modelin st
 
 **Açıklama:** Stabil bir VAR'da sisteme verilen bir şokun etkisi zamanla söner; sistem eski dengesine döner. Stabil olmayan bir VAR'da ise küçük bir şok bile büyüyerek patlar. Tek değişkenli AR(1) modeli $y_t = \phi y_{t-1} + \varepsilon_t$ için bunu Bölüm 3.2'de görmüştük (Şekil 3.4): 100 birimlik bir şok $\phi = 0.5$ iken söner (100 → 50 → 25 → ...), $\phi = 1$ iken hiç sönmez (**birim kök**), $\phi = 1.2$ iken büyür ve seri patlar. Koşul $\lvert \phi \rvert < 1$ idi ($\lvert \phi \rvert$: işaretini yok sayarak büyüklük). VAR'da ise şok tek bir sayı değil bir vektördür ve her dönem bir sayıyla değil, $A_1$ matrisiyle çarpılır. "Matris bir şoku her adımda kaç katına çıkarır?" sorusunun cevabı **öz değerlerdir**.
 
+**Öz değer nedir?** Bir matris, çarptığı vektörü genellikle hem büyütür ya da küçültür hem de döndürür. Ama bazı özel yönlerde yalnızca büyüklüğü değiştirir. Bu özel yönlere **öz vektör**, o yöndeki büyütme çarpanına **öz değer** denir. Örnek matrisimizin öz değerleri 0.6 ve 0.3'tür: Bir yöndeki sapma her ay %60'ına, öteki yöndeki her ay %30'una iner. Kısacası öz değer, **sistemin belirli bir yöndeki bir sapmayı her adımda kaç katına çıkardığıdır**; AR(1)'deki $\phi$'nin rolünü VAR'da öz değerler üstlenir. En büyük öz değer, şokun ne kadar yavaş söneceğini belirler.
+
+<details><summary>Matematiğini merak edenler için: öz değer ve öz vektör, elle bir örnek</summary>
+
 **Öz değer nedir?** Bir matris, çarptığı vektörün hem büyüklüğünü hem de yönünü (elemanlar arasındaki oranı) genellikle değiştirir. Ama bazı özel yönlerde yalnızca büyüklüğü değiştirir. Örnek matrisimizle deneyelim:
 
 ```math
@@ -468,7 +511,11 @@ A_1 \begin{bmatrix} -1 \\ 1 \end{bmatrix}
 
 "Enflasyon 2 birim, faiz 1 birim yukarı" yönündeki bir sapma, bir dönem sonra **aynı oranda** kalır ama %60'ına iner. "Enflasyon 1 birim aşağı, faiz 1 birim yukarı" yönündeki bir sapma ise her dönem %30'una iner. Bu özel yönlere **öz vektör** (*eigenvector*), her yöndeki küçülme çarpanına (0.6 ve 0.3) **öz değer** (*eigenvalue*) denir. Herhangi bir şok bu iki yönün bir karışımı olarak yazılabildiği için, her parça kendi hızında söner; en yavaş sönen parça en büyük öz değere (0.6) sahip olandır ve sistemin hafızasını o belirler. Kısacası öz değer, **sistemin belirli bir yöndeki bir sapmayı her adımda kaç katına çıkardığıdır**. AR(1)'deki $\phi$'nin rolünü VAR'da öz değerler üstlenir.
 
+</details>
+
 **Günlük hayattan bir örnek:** Mikrofonu hoparlöre yaklaştırdığınızda ses her turda hoparlörden mikrofona geri döner. Her turda sesin %60'ı geri geliyorsa yankı birkaç turda söner (öz değer 0.6). %100'ün üstü geri geliyorsa ses tur tur büyüyüp kulak tırmalayan bir cızırtıya dönüşür (öz değer 1'den büyük). Stabilite koşulu "her turda geri dönen pay 1'den küçük olsun" demektir. Benzetmenin sınırı: VAR'da tek bir döngü değil, her öz vektör yönü için ayrı bir "geri dönme payı" vardır; uzun vadeyi en büyüğü belirler.
+
+<details><summary>Matematiğini merak edenler için: öz değerleri elle bulmak</summary>
 
 **Öz değerler nasıl bulunur?** Aradığımız şey, $A_1 \mathbf{v} = \lambda \mathbf{v}$ eşitliğini sağlayan bir $\lambda$ sayısı ve sıfır olmayan bir $\mathbf{v}$ yönüdür. Her şeyi bir tarafa toplarsak $(A_1 - \lambda I)\mathbf{v} = \mathbf{0}$ olur. Burada $I$ **birim matristir** (*identity matrix*): köşegeninde 1, geri kalanında 0 olan ve matris dünyasında "1 sayısı" gibi davranan tablodur ($I \mathbf{v} = \mathbf{v}$). Sıfır olmayan bir yönü sıfıra götüren matrislerin determinantı sıfırdır (bunu kabul edelim). Öyleyse öz değerler şu denklemin kökleridir:
 
@@ -495,7 +542,11 @@ Bu denklemi örnek matrisimiz için adım adım çözelim. Bir denklemin **kök�
 
 5.  Sağlama: $(\lambda - 0.6)(\lambda - 0.3) = \lambda^2 - 0.9\lambda + 0.18$. Ayrıca öz değerlerin toplamı köşegen elemanlarının toplamına ($0.5 + 0.4 = 0.9$, buna matrisin **izi**, *trace*, denir), çarpımları da determinanta ($0.5 \cdot 0.4 - 0.2 \cdot 0.1 = 0.18$) eşittir: $0.6 + 0.3 = 0.9$ ve $0.6 \cdot 0.3 = 0.18$.
 
-Bulduğumuz 0.6 ve 0.3, yukarıda öz vektörlerle deneyerek gördüğümüz çarpanlarla aynıdır. İkisi de 1'den küçük olduğundan model **stabildir**. NumPy ile kontrol:
+Bulduğumuz 0.6 ve 0.3, öz vektörlerle deneyerek gördüğümüz çarpanlarla aynıdır.
+
+</details>
+
+Elle hesap yapmamız gerekmez: NumPy öz değerleri tek satırda verir. İkisi de 1'den küçük olduğundan model **stabildir**:
 
 ```python
 import numpy as np
@@ -509,9 +560,7 @@ print(1 / ozdeger)                # karakteristik denklemin kökleri z = 1/λ
 #> [1.66666667 3.33333333]
 ```
 
-`np.linalg.eigvals()` fonksiyonu (NumPy'ın doğrusal cebir modülündeki "eigenvalues", öz değerler) yukarıdaki adımların tamamını yapar ve öz değerleri bir dizi olarak döndürür. Bölüm 18.9'daki gibi büyük modellerde elle hesap yapılmaz; ama yazılımın ne hesapladığını bilmek, çıktıyı doğru okumak için gereklidir. `1 / ozdeger` dizinin her elemanının tersini alır; bu değerlerin ne anlama geldiğini hemen aşağıda göreceğiz. Öz değerlerin hepsi gerçel sayı olduğunda NumPy sonucu sıradan sayılar olarak yazar (`[0.6 0.3]`). Daha yeni NumPy sürümlerinde (ör. 2.5) gerçel öz değerler de `[0.6+0.j 0.3+0.j]` biçiminde görünebilir; sanal kısım 0 olduğu için bunlar aynı sayılardır. Öz değerler karmaşık sayı çıkarsa çıktı `0.5+0.6j` biçiminde olur: `j`, sanal kısmı gösterir (karmaşık sayılar hemen aşağıda; örneği Uygulama 18.5'te).
-
-**Birim çember ve karmaşık sayılar:** Dördüncü adımdaki karekökün içi ($b^2 - 4ac$) negatif çıkarsa öz değerler **karmaşık sayı** olur ($a + bi$ biçiminde, $i^2 = -1$). Bölüm 3.2'deki yan notta (Şekil 3.6) gördüğümüz gibi karmaşık sayılar bir düzlemde nokta olarak gösterilir ve **birim çember** bu düzlemde merkezi sıfır, yarıçapı 1 olan çemberdir. Karmaşık bir öz değerin büyüklüğü (**modülü**), noktanın merkeze uzaklığıdır: $\sqrt{a^2 + b^2}$. "Öz değer birim çemberin içinde" demek "modülü 1'den küçük" demektir (gerçel bir öz değer için $-1$ ile $1$ arası). Karmaşık öz değerler, şokun etkisinin sönerken bir aşağı bir yukarı **salınmasına** yol açar.
+`np.linalg.eigvals()` fonksiyonu (NumPy'ın doğrusal cebir modülündeki "eigenvalues", öz değerler) yukarıdaki adımların tamamını yapar ve öz değerleri bir dizi olarak döndürür. Bölüm 18.9'daki gibi büyük modellerde elle hesap yapılmaz; ama yazılımın ne hesapladığını bilmek, çıktıyı doğru okumak için gereklidir. `1 / ozdeger` dizinin her elemanının tersini alır; bu değerlerin ne anlama geldiğini hemen aşağıda göreceğiz. Öz değerlerin hepsi gerçel sayı olduğunda NumPy sonucu sıradan sayılar olarak yazar (`[0.6 0.3]`). Daha yeni NumPy sürümlerinde (ör. 2.5) gerçel öz değerler de `[0.6+0.j 0.3+0.j]` biçiminde görünebilir; sanal kısım 0 olduğu için bunlar aynı sayılardır. Öz değerler karmaşık sayı çıkarsa çıktı `0.5+0.6j` biçiminde olur: `j`, sanal kısmı gösterir (örneği Uygulama 18.5'te).
 
 **Tanım 1 (VAR(1) için stabilite):** $\mathbf{y}_ t = \mathbf{c} + A_1 \mathbf{y}_ {t-1} + \mathbf{u}_ t$ modeli, $A_1$ matrisinin tüm öz değerleri birim çemberin içindeyse stabildir:
 
@@ -521,17 +570,29 @@ print(1 / ozdeger)                # karakteristik denklemin kökleri z = 1/λ
 
 **Ne anlatıyor?** VAR(1) modelinin stabil olması için katsayı matrisinin bütün öz değerlerinin büyüklüğü 1'den küçük, yani birim çemberin içinde olmalıdır. Öz değerler, sağdaki determinant denklemini sağlayan sayılardır.
 
-> **Simge notu:** $`\lambda_i`$ *(lambda)*: $`i`$. öz değer (karmaşık sayı olabilir) · $`\det`$ *(determinant)* · $`I`$: birim matris · $`\lvert \lambda \rvert`$ *(mutlak değer / modül)*: sayının işaretten bağımsız büyüklüğü; karmaşık sayıda merkeze uzaklık · $`\mathbf{v}`$ *(kalın v)*: öz vektör (yön)
+Burada $\lambda_i$ (*lambda*) $i$. öz değerdir. Öz değer karmaşık bir sayı olabilir; o zaman $\lvert \lambda_i \rvert$ onun büyüklüğüdür (modülü). "Birim çemberin içinde" demek "büyüklüğü 1'den küçük" demektir. Karmaşık öz değerler, şokun sönerken bir aşağı bir yukarı salınmasına yol açar (Uygulama 18.5).
 
 Sezgisi şudur: şoksuz bir sistemde $\mathbf{y}_ t$ yaklaşık olarak $A_1^h \mathbf{y}_ {t-h}$ ile belirlenir; $A_1^h$, $A_1$'in kendisiyle $h$ kez çarpılmasıdır ($A_1^2 = A_1 A_1$). $A_1$'in öz değerlerinin hepsi 1'den küçükse $A_1^h$, $h$ büyüdükçe sıfır matrise yaklaşır ve geçmişin etkisi söner; tıpkı $0.5^h$'nin sıfıra gitmesi gibi.
+
+Bazı yazılımlar öz değerler yerine onların terslerini, yani karakteristik denklemin **köklerini** raporlar. Kök, öz değerin tersidir ($z = 1/\lambda$); öz değer çemberin **içindeyse** kök **dışındadır**. Örnek matrisimizde kökler 1/0.6 ≈ 1.67 ve 1/0.3 ≈ 3.33'tür (yukarıdaki NumPy çıktısının ikinci satırı).
+
+<details><summary>Matematiğini merak edenler için: birim çember, karmaşık sayılar ve AR(1) ile bağlantı</summary>
+
+**Birim çember ve karmaşık sayılar:** Dördüncü adımdaki karekökün içi ($b^2 - 4ac$) negatif çıkarsa öz değerler **karmaşık sayı** olur ($a + bi$ biçiminde, $i^2 = -1$). Bölüm 3.2'deki yan notta (Şekil 3.6) gördüğümüz gibi karmaşık sayılar bir düzlemde nokta olarak gösterilir ve **birim çember** bu düzlemde merkezi sıfır, yarıçapı 1 olan çemberdir. Karmaşık bir öz değerin büyüklüğü (**modülü**), noktanın merkeze uzaklığıdır: $\sqrt{a^2 + b^2}$. "Öz değer birim çemberin içinde" demek "modülü 1'den küçük" demektir (gerçel bir öz değer için $-1$ ile $1$ arası). Karmaşık öz değerler, şokun etkisinin sönerken bir aşağı bir yukarı **salınmasına** yol açar.
 
 **AR(1) ile bağlantı: "içeride öz değer" = "dışarıda kök".** Bölüm 3.2'de AR(1)'in karakteristik denklemi $1 - \phi z = 0$'ın kökünün $z = 1/\phi$ olduğunu ve durağanlığın "kök birim çemberin dışında" ($\lvert z \rvert > 1$), yani "katsayı içeride" ($\lvert \phi \rvert < 1$) demek olduğunu görmüştük (Şekil 3.6). AR(1)'i tek değişkenli bir VAR(1) olarak düşünürsek $A_1$ matrisi tek bir sayıya, $\phi$'ye iner. Öz değer denklemi $\det(\phi - \lambda) = \phi - \lambda = 0$ olur ve tek öz değer $\lambda = \phi$'nin kendisidir. Dolayısıyla $z = 1/\phi = 1/\lambda$: **kök, öz değerin tersidir**. Örneğin $\phi = 0.5$ için öz değer 0.5 (çemberin içinde), kök 2'dir (çemberin dışında); $\phi = 1$ için ikisi de tam 1'dir (birim kök).
 
 VAR'da da aynısı geçerlidir: karakteristik denklem $\det(I - A_1 z) = 0$'ın kökleri, öz değerlerin tersleridir. Örnek matrisimizde $z_1 = 1/0.6 \approx 1.67$ ve $z_2 = 1/0.3 \approx 3.33$ bulunur (yukarıdaki NumPy çıktısının ikinci satırı); ikisi de 1'den büyüktür. Şekil 18.2'nin sol paneli bu ilişkiyi gösterir.
 
+</details>
+
 ![Birim çember, öz değerler ve kökler](../images/ch18_birim_cember.svg)
 
 *Şekil 18.2 — (a) Örnek matrisin öz değerleri (0.6 ve 0.3, mavi) birim çemberin içinde, kökleri ($`z = 1/\lambda`$: 1.67 ve 3.33, kırmızı) dışındadır; turuncu halka birim kökün (1) yeridir. (b) Bölüm 18.9'daki VAR(2) modelinin altı öz değeri: hepsi içeride; ancak karmaşık eşlenik bir çift oluşturan ikisinin modülü 0.996'dır ve bu iki öz değer çembere neredeyse değer.*
+
+**VAR(2) ve daha uzun modeller:** Tek bir $A_1$ matrisi yoktur. Model, bu ayın ve geçmiş ayların değerlerini alt alta yazan daha uzun bir vektör için tek bir VAR(1)'e çevrilir; bu VAR(1)'in katsayı matrisine **eşlik (companion) matrisi** denir. Stabilite koşulu bu matrisin öz değerlerine uygulanır. 3 değişkenli bir VAR(2)'de 6 öz değer vardır; Bölüm 18.9'da Python'un altı kök yazdırmasının nedeni budur.
+
+<details><summary>Matematiğini merak edenler için: VAR(p) için eşlik matrisi</summary>
 
 **Tanım 2 (VAR(p) için stabilite):** VAR(2) ya da daha fazla gecikmeli bir modelde tek bir $A_1$ matrisi yoktur. Bu durumda şu dönüşüme başvurulur: bu ayın ve geçen ayın değerleri alt alta yazılarak daha uzun bir vektör oluşturulur ve model bu uzun vektör için bir VAR(1)'e dönüştürülür. Bu VAR(1)'in katsayı matrisine **eşlik (companion) matrisi** denir ve $kp \times kp$ boyutludur:
 
@@ -557,9 +618,11 @@ I   & 0   & \cdots & 0       & 0   \\
 
 İlk satır bloğu modelin kendisidir; alttaki $I$ blokları yalnızca "geçen ayın değeri, bir ay sonra iki ay önceki değer olur" bilgisini taşır. Model, $\mathbf{F}$ matrisinin tüm öz değerlerinin modülü 1'den küçükse (ya da karakteristik polinom $\det(I - A_1 z - \dots - A_p z^p) = 0$ denkleminin kökleri birim çemberin dışındaysa) stabildir. 3 değişkenli bir VAR(2)'de $\mathbf{F}$ 6 × 6 boyutludur ve 6 öz değer vardır; Bölüm 18.9'da Python'un altı kök yazdırmasının nedeni budur.
 
-> **Simge notu:** $`\mathbf{F}`$ *(kalın F)*: eşlik matrisi · $`\cdots`$, $`\ddots`$ *(yatay / çapraz üç nokta)*: tekrarlanan bloklar · $`0`$: tüm elemanları sıfır olan blok · $`z`$: karakteristik polinomun değişkeni · **polinom**: $`x`$'in kuvvetlerinin katsayılarla toplamı, ör. $`\lambda^2 - 0.9\lambda + 0.18`$
+Simgeler: $`\mathbf{F}`$ *(kalın F)*: eşlik matrisi · $`\cdots`$, $`\ddots`$ *(yatay / çapraz üç nokta)*: tekrarlanan bloklar · $`0`$: tüm elemanları sıfır olan blok · $`z`$: karakteristik polinomun değişkeni · **polinom**: $`x`$'in kuvvetlerinin katsayılarla toplamı, ör. $`\lambda^2 - 0.9\lambda + 0.18`$
 
 **Günlük hayattan bir örnek:** Bu dönüşüm, karneye bir "geçen dönem" sütunu eklemeye benzer. Notu hesaplamak için iki dönem öncesine bakmak gerekiyorsa, her karneye bir önceki dönemin notu da yazılır; böylece yalnızca son karneye bakmak yeter. Her dönem "bu dönem" sütunu bir sonraki karnede "geçen dönem" sütununa kayar; eşlik matrisindeki $I$ blokları tam olarak bu kaydırmayı yapar.
+
+</details>
 
 **Not —** Yazılımlar bu koşulu farklı biçimde raporlayabilir. Gretl ve pek çok ders kitabı öz değerlerin (Gretl'deki adıyla "ters köklerin", *inverse roots*) birim çemberin **içinde** olmasını ister; statsmodels'taki `results.roots` ise karakteristik polinomun köklerini verir ve bunların birim çemberin **dışında** olması gerekir. `results.is_stable()` her iki durumda da doğrudan `True`/`False` döndürür.
 
@@ -629,21 +692,27 @@ Kararsızlığın en yaygın nedenleri durağan olmayan (farkı alınmamış) se
 
 Bilinen bir örnek: Aralık başındaki yılbaşı süsü satışları, birkaç hafta sonra gelecek yılbaşı alışverişi yoğunluğunu iyi öngörür; ama süs satışları alışveriş yoğunluğuna **neden olmaz**: ikisini de yaklaşan yılbaşı tetikler (aşağıdaki "üçüncü değişken" uyarısı). Öngörü gücü ile neden-sonuç ilişkisi farklı şeylerdir.
 
+**Tanım:** VAR(p)'de enflasyon denklemi, enflasyonun kendi $p$ gecikmesini ve faizin $p$ gecikmesini içerir. Faizin $i$. gecikmesinin katsayısını $a_{12}^{(i)}$ ile gösterelim; üstteki $(i)$ üs değil, gecikme numarasıdır. "Faiz, enflasyonun Granger nedeni değildir" hipotezi, faizin bütün gecikme katsayılarının sıfır olmasıdır:
+
+```math
+H_0: \underbrace{a_{12}^{(1)} = a_{12}^{(2)} = \dots = a_{12}^{(p)}}_{\substack{\text{faizin enflasyon denklemindeki}\\\text{bütün gecikme katsayıları}}} = \overbrace{0}^{\substack{\text{faizin geçmişi}\\\text{katkı yapmaz}}}
+```
+
+**Ne anlatıyor?** Sıfır hipotezi, faizin geçmişinin enflasyonu açıklamaya hiçbir katkı yapmadığını söyler. Bu hipotez doğruysa faizin gecikmeleri denklemden düşer ve geriye **kısıtlı model** (*restricted model*) kalır; tüm terimleri içeren denklem **kısıtsız modeldir** (*unrestricted model*).
+
+<details><summary>Matematiğini merak edenler için: enflasyon denkleminin açık yazımı</summary>
+
 **Tanım:** İki değişkenli VAR(p) modelinde enflasyon ($y_1$) denklemi
 
 ```math
 \underbrace{y_{1,t}}_{\text{bugünkü enflasyon}} = c_1 + \underbrace{\sum_{i=1}^{p} a_{11}^{(i)} y_{1,t-i}}_{\substack{\text{enflasyonun kendi}\\p\text{ gecikmesi}}} + \overbrace{\sum_{i=1}^{p} a_{12}^{(i)} y_{2,t-i}}^{\substack{\text{faizin }p\text{ gecikmesi}\\\text{(kısıtlı modelde yok)}}} + u_{1,t}
 ```
 
-olsun. $\sum$ işareti "toplam" demektir: altındaki $i = 1$'den üstündeki $p$'ye kadar her $i$ için terimi yazıp toplarız. Örneğin $p = 2$ için ikinci toplam açık hâliyle $a_{12}^{(1)} y_{2,t-1} + a_{12}^{(2)} y_{2,t-2}$'dir: faizin bir ve iki önceki dönemdeki değerleri, her biri kendi katsayısıyla. "$`y_2`$, $y_1$'in Granger nedeni değildir" hipotezi, $y_2$'nin tüm gecikme katsayılarının sıfır olmasıdır:
+olsun. $\sum$ işareti "toplam" demektir: altındaki $i = 1$'den üstündeki $p$'ye kadar her $i$ için terimi yazıp toplarız. Örneğin $p = 2$ için ikinci toplam açık hâliyle $a_{12}^{(1)} y_{2,t-1} + a_{12}^{(2)} y_{2,t-2}$'dir: faizin bir ve iki önceki dönemdeki değerleri, her biri kendi katsayısıyla.
 
-```math
-H_0: \underbrace{a_{12}^{(1)} = a_{12}^{(2)} = \dots = a_{12}^{(p)}}_{\substack{\text{faizin enflasyon denklemindeki}\\\text{bütün gecikme katsayıları}}} = \overbrace{0}^{\substack{\text{faizin geçmişi}\\\text{katkı yapmaz}}}
-```
+Simgeler: $`\sum`$ *(büyük sigma = toplam)*: altındaki başlangıçtan üstündeki sona kadar terimlerin toplamı; 18.1.1'deki $`\Sigma_u`$ ile aynı harftir ama orada bir matrisin adıdır · $`a_{12}^{(i)}`$: $`A_i`$ matrisinin (1,2) elemanı, yani faizin $`i`$. gecikmesinin enflasyon denklemindeki katsayısı. Üstteki parantezli $`(i)`$ **üs değildir**, yalnızca gecikme numarasıdır ($`a^{(2)}`$ "a kare" değil, "2. gecikmenin a'sı" diye okunur)
 
-**Ne anlatıyor?** Enflasyon denklemi, enflasyonun kendi $p$ gecikmesi ile faizin $p$ gecikmesinin ağırlıklı toplamlarını içerir. Sıfır hipotezi, faizin bütün gecikme katsayılarının sıfır olduğunu, yani faizin geçmişinin enflasyonu açıklamaya katkı yapmadığını söyler. Bu hipotez doğruysa üstteki parantezle işaretli toplamın tamamı düşer ve geriye **kısıtlı model** (*restricted model*) kalır; tüm terimleri içeren denklem **kısıtsız modeldir** (*unrestricted model*).
-
-> **Simge notu:** $`\sum`$ *(büyük sigma = toplam)*: altındaki başlangıçtan üstündeki sona kadar terimlerin toplamı; 18.1.1'deki $`\Sigma_u`$ ile aynı harftir ama orada bir matrisin adıdır · $`a_{12}^{(i)}`$: $`A_i`$ matrisinin (1,2) elemanı, yani faizin $`i`$. gecikmesinin enflasyon denklemindeki katsayısı. Üstteki parantezli $`(i)`$ **üs değildir**, yalnızca gecikme numarasıdır ($`a^{(2)}`$ "a kare" değil, "2. gecikmenin a'sı" diye okunur)
+</details>
 
 Bu $p$ kısıt birlikte bir **F-testi** (ya da onun büyük örneklem karşılığı olan Wald testi; ayrıntısı kapsam dışı) ile sınanır. Testin mantığı iki modeli karşılaştırmaktır: faizin gecikmelerini **içeren** enflasyon denklemi ile bu gecikmeler **çıkarılmış** denklem. Faizin gecikmeleri çıkarılınca hatalar belirgin biçimde büyüyorsa faiz ek bilgi taşıyordur; F istatistiği büyük, p-değeri küçük çıkar. p-değeri 0.05'ten küçükse $H_0$ reddedilir: faizin geçmişi enflasyonu öngörmeye yardımcıdır.
 
@@ -733,6 +802,10 @@ Faiz kendi şokundan sonra hızla düşer (1 → 0.4 → 0.18 → ...). Enflasyo
 
 *Şekil 18.4 — Örnek $`A_1`$ matrisiyle faize verilen 1 birimlik şokun yayılması. Kırmızı: faizin kendi tepkisi; mavi: enflasyonun tepkisi. Sağdaki kutu ilk dört adımın matris × vektör hesabını gösterir.*
 
+**Genel kural:** VAR(1)'de bir şokun $h$ dönem sonraki etkisi, şok vektörünün $A_1$ ile $h$ kez çarpılmasıdır: Tepki matrisi $\Phi_h = A_1^h$'dir (Uygulama 18.7). Bu matrisin $(j, m)$ elemanı, $m$. değişkene gelen bir birimlik şokun $h$ dönem sonra $j$. değişkende yarattığı değişimdir. Stabilite koşulu (18.5), bu matris kuvvetlerinin sıfıra gitmesini, yani tepkilerin sönmesini garanti eder.
+
+<details><summary>Matematiğini merak edenler için: hareketli ortalama gösterimi ve sürecin ortalaması</summary>
+
 **Tanım:** Elle yaptığımız hesabın genel hâli şudur. VAR(1)'i geriye doğru açalım: $\mathbf{y}_ t = A_1 \mathbf{y}_ {t-1} + \mathbf{u}_ t$ eşitliğinde $\mathbf{y}_ {t-1}$ yerine $A_1 \mathbf{y}_ {t-2} + \mathbf{u}_ {t-1}$ yazarsak $\mathbf{y}_ t = \mathbf{u}_ t + A_1 \mathbf{u}_ {t-1} + A_1^2 \mathbf{y}_ {t-2}$ olur; bunu sürdürdükçe bugünkü değer geçmiş şokların ağırlıklı toplamına dönüşür: bugünkü şok 1 ile, geçen dönemin şoku $A_1$ ile, iki dönem öncekinin şoku $A_1^2$ ile çarpılır ve böyle gider. Stabil bir VAR(p) için genel yazım (hareketli ortalama, MA(∞) gösterimi):
 
 ```math
@@ -743,15 +816,21 @@ Faiz kendi şokundan sonra hızla düşer (1 → 0.4 → 0.18 → ...). Enflasyo
 
 $\Phi_h$ matrisinin $(j, m)$ elemanı, $m$. değişkene $t$ anında gelen bir birimlik şokun $h$ dönem sonra $j$. değişkende yarattığı değişimdir. Bu değerlerin $h = 0, 1, 2, \dots$ için çizilmesi etki-tepki fonksiyonudur. VAR(1) için formül çok sadedir: $\Phi_h = A_1^h$. Örneğin $A_1^2$'nin satırları (0.27, 0.18) ve (0.09, 0.18)'dir; 2. sütunu [0.18, 0.18], yukarıda $h = 2$ için bulduğumuz tepkinin aynısıdır. Stabilite koşulu (Bölüm 18.5) tam olarak bu matris kuvvetlerinin sıfıra gitmesini, yani tepkilerin sönmesini garanti eder.
 
-> **Simge notu:** $`\boldsymbol{\mu}`$ *(kalın mü)*: sürecin ortalama vektörü · $`\infty`$ *(sonsuz)*: toplamın sonsuza kadar sürdüğü, ama terimlerin giderek küçüldüğü · $`\Phi_i`$ *(büyük fi)*: $`i`$. dönem tepki (MA katsayı) matrisi; küçük $`\phi`$ ile aynı harfin büyük yazılışıdır (Bölüm 7.3'te büyük $`\Phi`$ mevsimsel AR katsayısıydı; burada anlamı farklıdır) · $`\min(i,p)`$: iki değerden küçüğü · $`A_1^h`$: $`A_1`$'in kendisiyle $`h`$ kez çarpımı
+Simgeler: $`\boldsymbol{\mu}`$ *(kalın mü)*: sürecin ortalama vektörü · $`\infty`$ *(sonsuz)*: toplamın sonsuza kadar sürdüğü, ama terimlerin giderek küçüldüğü · $`\Phi_i`$ *(büyük fi)*: $`i`$. dönem tepki (MA katsayı) matrisi; küçük $`\phi`$ ile aynı harfin büyük yazılışıdır (Bölüm 7.3'te büyük $`\Phi`$ mevsimsel AR katsayısıydı; burada anlamı farklıdır) · $`\min(i,p)`$: iki değerden küçüğü · $`A_1^h`$: $`A_1`$'in kendisiyle $`h`$ kez çarpımı
 
 **Ortalama vektörü:** Stabil bir VAR(p) sürecinin uzun dönem ortalaması kapalı biçimde hesaplanabilir: $\boldsymbol{\mu} = (I - A_1 - \dots - A_p)^{-1}\mathbf{c}$. 18.1'deki örnekte $\mathbf{c} = (1,\ 0.5)$ ve $I - A_1$ matrisinin satırları $(0.5,\ -0.2)$ ile $(-0.1,\ 0.6)$'dır; determinantı $0.5 \cdot 0.6 - 0.2 \cdot 0.1 = 0.28$'dir. Ters matrisle çarpım $(0.7,\ 0.35) / 0.28 = (2.5,\ 1.25)$ verir. Sağlama: $1 + 0.5 \cdot 2.5 + 0.2 \cdot 1.25 = 2.5$ ve $0.5 + 0.1 \cdot 2.5 + 0.4 \cdot 1.25 = 1.25$; bu iki değer denklemlere konunca kendilerini verir. Tahmini (şokları 0 alarak) ay ay ileri yürütürsek, $A_1^h$ sıfıra gittiği için (Uygulama 18.5'teki matris kuvvetleri) başlangıç noktasının etkisi söner ve tahminler hangi değerden başlarsa başlasın 2.5 ile 1.25'e yerleşir.
 
-**Ortogonal (Cholesky) şoklar:** Gerçek verilerde şoklar çoğu zaman birlikte gelir: $\Sigma_u$ köşegen değilse, yani aynı dönemdeki şoklar birbiriyle ilişkiliyse, "yalnızca faize şok verip diğerlerini sabit tutmak" gerçekçi değildir. Bu yüzden genellikle $\Sigma_u = P P^\top$ **Cholesky ayrıştırması** ile ilişkisiz (ortogonal) şoklar elde edilir ve tepkiler $\Theta_i = \Phi_i P$ ile hesaplanır. Sade bir dille: değişkenler bir sıraya dizilir ve listede önce gelen değişkenin şokunun, sonrakileri **aynı dönemde** etkilemesine izin verilir, tersine izin verilmez. Bu yöntemde **değişkenlerin sırası sonucu etkiler**. Bölüm 19.6'daki Gretl çıktısında enflasyon listede ilk sırada olduğu için, faiz şokuna enflasyonun ilk dönemdeki tepkisi tam olarak 0'dır. Sıralama ekonomik mantığa göre (ör. yavaş tepki verenler önce) seçilmeli ve raporlanmalıdır. Cholesky şokları genellikle "bir standart sapmalık" büyüklükte verilir: yani o değişkende tipik olarak görülen büyüklükte bir sürpriz.
+</details>
 
-> **Simge notu:** $`P`$: Cholesky ayrıştırmasından gelen alt üçgen matris (köşegenin üstü sıfır) · $`P^\top`$ *(P devrik)*: $`P`$'nin satırlarıyla sütunlarının yer değiştirmiş hâli (transpoz) · $`\Theta_i`$ *(büyük teta)*: ortogonal şoklara göre tepki matrisi (Bölüm 7.3'teki mevsimsel MA katsayısı $`\Theta`$ ile karıştırmayın)
+**Ortogonal (Cholesky) şoklar:** Gerçek verilerde şoklar çoğu zaman birlikte gelir: $\Sigma_u$ köşegen değilse, yani aynı dönemdeki şoklar birbiriyle ilişkiliyse, "yalnızca faize şok verip diğerlerini sabit tutmak" gerçekçi değildir. Bu yüzden genellikle **Cholesky ayrıştırması** ile ilişkisiz (ortogonal) şoklar elde edilir. Sade bir dille: değişkenler bir sıraya dizilir ve listede önce gelen değişkenin şokunun, sonrakileri **aynı dönemde** etkilemesine izin verilir, tersine izin verilmez. Bu yöntemde **değişkenlerin sırası sonucu etkiler**. Bölüm 19.6'daki Gretl çıktısında enflasyon listede ilk sırada olduğu için, faiz şokuna enflasyonun ilk dönemdeki tepkisi tam olarak 0'dır. Sıralama ekonomik mantığa göre (ör. yavaş tepki verenler önce) seçilmeli ve raporlanmalıdır. Cholesky şokları genellikle "bir standart sapmalık" büyüklükte verilir: yani o değişkende tipik olarak görülen büyüklükte bir sürpriz.
+
+<details><summary>Matematiğini merak edenler için: Cholesky ayrıştırmasını elle hesaplayalım</summary>
+
+Matris diliyle: Şokların kovaryans matrisi $\Sigma_u = P P^\top$ biçiminde ayrıştırılır ($P$ köşegenin üstü sıfır olan alt üçgen matristir, $P^\top$ onun devriğidir) ve ortogonal şoklara göre tepkiler $\Theta_i = \Phi_i P$ ile hesaplanır.
 
 **Elle bir Cholesky örneği:** 18.4'teki kovaryans matrisini enflasyon ve faiz şokları için kullanalım: enflasyon şokunun varyansı 4, faiz şokunun varyansı 9, kovaryansları 1. Sıra [enflasyon, faiz] ise $P$'nin elemanları adım adım bulunur: $p_{11} = \sqrt{4} = 2$, $p_{21} = 1 / 2 = 0.5$, $p_{22} = \sqrt{9 - 0.5^2} = \sqrt{8.75} \approx 2.958$; $p_{12} = 0$'dır. Sağlama: $P P^\top$'nin elemanları $2^2 = 4$, $2 \cdot 0.5 = 1$ ve $0.5^2 + 8.75 = 9$'dur. $\Theta_0 = \Phi_0 P = P$ olduğundan $P$'nin sütunları şokların **aynı dönemdeki** etkisidir: bir standart sapmalık enflasyon şoku enflasyonu 2, faizi 0.5 artırır; faiz şoku ise enflasyonu aynı dönemde hiç etkilemez (0), faizi 2.958 artırır. Sırayı [faiz, enflasyon] yaparsak hesap $p_{11} = \sqrt{9} = 3$, $p_{21} = 1/3 \approx 0.333$, $p_{22} = \sqrt{4 - 1/9} \approx 1.972$ verir: bu kez faiz şoku enflasyonu aynı dönemde 0.333 artırır, enflasyon şoku ise faizi aynı dönemde etkilemez. Veri aynıdır; değişen yalnızca iki şokun ortak kısmının hangisine yazıldığıdır.
+
+</details>
 
 **Günlük hayattan bir örnek:** Aynı ay hem kur hem faiz beklenmedik biçimde yükseldiyse veri "hangisi diğerini tetikledi?" sorusunu cevaplayamaz. Cholesky bu soruyu "haberi ilk kim duydu?" sorusuna çevirir ve cevabı bize bırakır: Listede önce gelen değişken haberi ilk alan sayılır ve aynı ay sonrakilere iletebilir; sonrakilerin haberi ona ancak bir ay sonra ulaşır. Sırayı değiştirirsek aynı veriden farklı bir hikâye çıkar. Benzetmenin sınırı: sıralama yalnızca aynı dönemdeki etkiler için yapılan bir varsayımdır ve gerçek nedenselliği kanıtlamaz.
 
@@ -807,6 +886,10 @@ $\Phi_h$ matrisinin $(j, m)$ elemanı, $m$. değişkene $t$ anında gelen bir bi
 
 **Açıklama:** IRF "şok gelince ne olur?" sorusunu yanıtlarken, FEVD (*Forecast Error Variance Decomposition*) şu soruyu yanıtlar: "Bir değişkenin $h$ dönem sonrası için yaptığımız tahmindeki belirsizliğin (hata varyansının) ne kadarı **kendi şoklarından**, ne kadarı **diğer değişkenlerin şoklarından** kaynaklanıyor?" Bugün yaptığımız 3 ay sonrasına ait enflasyon tahmini, aradaki aylarda gelecek şoklar yüzünden tutmayacaktır. FEVD bu hatayı bir pasta gibi dilimlere ayırır ve her dilimin hangi değişkenin şoklarından geldiğini söyler.
 
+**Hesabın özü:** Bir şokun payı, o şokun ilk $h$ dönemdeki tepkilerinin **kareleri toplamının**, bütün şokların tepkilerinin kareleri toplamına oranıdır. Kare alınır, çünkü belirsizlik şokun yönüne değil büyüklüğüne bağlıdır.
+
+<details><summary>Matematiğini merak edenler için: FEVD formülü</summary>
+
 **Tanım:** Ortogonal tepki matrislerinin elemanları $\theta_{jm,i}$ olmak üzere, $j$. değişkenin $h$ adımlı tahmin hatası varyansında $m$. değişkenin şokunun payı:
 
 ```math
@@ -817,7 +900,9 @@ $\Phi_h$ matrisinin $(j, m)$ elemanı, $m$. değişkene $t$ anında gelen bir bi
 
 Payda tüm şokların katkılarının toplamı, pay ise yalnızca $m$. şokun katkısıdır. Tepkilerin karesi alınır, çünkü varyans (belirsizlik) şokun yönüne değil büyüklüğüne bağlıdır.
 
-> **Simge notu:** $`\theta_{jm,i}`$ *(teta)*: $`\Theta_i`$ matrisinin $`(j,m)`$ elemanı, yani $`m`$. şokun $`i`$ dönem sonra $`j`$. değişkende yarattığı tepki · $`\theta^2`$: tepkinin karesi · $`\omega_{jm}(h)`$ *(omega)*: $`h`$ ufkunda $`m`$. şokun $`j`$. değişkenin hata varyansındaki payı · iç içe iki $`\sum`$: önce tüm şoklar ($`l`$), sonra tüm dönemler ($`i`$) üzerinden toplam
+Simgeler: $`\theta_{jm,i}`$ *(teta)*: $`\Theta_i`$ matrisinin $`(j,m)`$ elemanı, yani $`m`$. şokun $`i`$ dönem sonra $`j`$. değişkende yarattığı tepki · $`\theta^2`$: tepkinin karesi · $`\omega_{jm}(h)`$ *(omega)*: $`h`$ ufkunda $`m`$. şokun $`j`$. değişkenin hata varyansındaki payı · iç içe iki $`\sum`$: önce tüm şoklar ($`l`$), sonra tüm dönemler ($`i`$) üzerinden toplam
+
+</details>
 
 **Elle bir örnek:** Örnek $A_1$ matrisimizde şokların ilişkisiz ve büyüklüklerinin 1 olduğunu varsayalım (bu durumda $\Theta_i = \Phi_i = A_1^i$). Enflasyonun 2 adımlı tahmin hatası, önümüzdeki iki dönemin şoklarından gelir. Enflasyonun tepkileri $\Phi_0 = I$'nın 1. satırında (1, 0) ve $\Phi_1 = A_1$'in 1. satırında (0.5, 0.2)'dir. Karelerini toplayalım:
 
@@ -962,6 +1047,10 @@ print(gc.summary())
 #>         0.1851          3.023   0.831 (2, np.int64(333))
 ```
 
+Kısaca: Veri okunup aylık frekansa getirilir, her serinin ADF testi yapılır, gecikme BIC ile seçilip model kestirilir, ardından aynı `results` nesnesinin metotlarıyla stabilite, artık testi, tahmin, IRF, FEVD ve Granger testi sırayla üretilir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
+
 Kütüphane satırları Bölüm 7.7'deki gibi okunur (`from statsmodels.tsa.api import VAR` yalnızca `VAR` sınıfını getirir). Ardından kilit satırlar şunları yapar:
 
 *   `pd.read_csv(..., parse_dates=["date"], index_col="date")`: CSV dosyasını okur, `date` sütununu metin olarak değil tarih olarak yorumlar ve satır etiketi (indeks) yapar; böylece her satır bir aya karşılık gelir. `df[vars_selected]` köşeli parantez içine bir sütun adları listesi vererek yalnızca bu üç sütunu seçer, `.dropna()` eksik değer içeren satırları atar, `.asfreq("MS")` ise verinin aylık ve ay başı tarihli olduğunu açıkça belirtir (statsmodels aksi hâlde frekansı tahmin etmeye çalışıp uyarı verir).
@@ -976,6 +1065,8 @@ Kütüphane satırları Bölüm 7.7'deki gibi okunur (`from statsmodels.tsa.api 
 *   `results.fevd(12)`: 12 ufuklu varyans ayrıştırmasını hesaplar; `.summary()` her değişken için dönem dönem pay tablosunu ekrana yazar.
 *   `results.test_causality(caused=..., causing=[...], kind="f")`: Granger testini yapar. `caused` etkilenen, `causing` etkileyen değişken(ler)dir; `kind="f"` F-testi kullanılacağını söyler. `.summary()` test istatistiğini, kritik değeri, p-değerini ve "reject / fail to reject" (reddet / reddedilemedi) kararını yazar. statsmodels bu testi tüm sistem üzerinden kurduğu için serbestlik derecesi (2, 333) çıkar (`np.int64(333)` yazımı yalnızca NumPy'ın sayıyı gösterme biçimidir); Gretl aynı testi tek denklem üzerinden F(2, 111) olarak yapar. p-değerleri neredeyse aynıdır (0.8311 ve 0.8313).
 
+</details>
+
 Çıktıyı okurken: Enflasyon denkleminde döviz kurunun iki katsayısı dikkat çekicidir: $3.67$ ve $-3.72$ neredeyse eşit büyüklükte ve zıt işaretlidir. $3.67 \cdot \text{kur}_ {t-1} - 3.72 \cdot \text{kur}_ {t-2} \approx 3.7 \cdot (\text{kur}_ {t-1} - \text{kur}_ {t-2})$ olduğu için, enflasyonu kurun **düzeyi** değil, geçen ayki **artışı** etkilemektedir. Faizin katsayıları ise küçüktür ve p-değerleri yüksektir (0.849, 0.743). Diğer çıktıların bu verideki sonuçları ve nasıl okunacakları 18.9.1'deki tabloda toplanmıştır.
 
 Dosya bu satırlara ek olarak serilerin grafiklerini, her denklemin Durbin-Watson istatistiğini (artıklarda birinci derece otokorelasyonu ölçer; 2'ye yakınsa otokorelasyon yok, 0'a yakınsa pozitif, 4'e yakınsa negatif otokorelasyon var; VAR'da 2'ye doğru yanlıdır, bkz. 18.9.1), 4 aylık tahmin grafiğini ve dört yönlü Granger testlerini üretir.
@@ -989,7 +1080,11 @@ Dosya bu satırlara ek olarak serilerin grafiklerini, her denklemin Durbin-Watso
 
 [Veri sözlüğü](../data/README.md) seri adlarını, birimleri ve veri kökeniyle ilgili açık noktaları listeler.
 
-**Kısa uygulama: VECM ile uzun dönem dengesini modellemek.** Seriler I(1) ve eşbütünleşik olduğunda (18.3.3'teki Not; bu veride Johansen testi bir ilişki bulur, Bölüm 19.6.2) ne düzey VAR'ı ne de farklarla kurulan VAR tam doğrudur: ilkinde testlerin dağılımı standart değildir (18.6'daki uyarı), ikincisi uzun dönem dengesini ("tasmayı") atar. VECM, farklar için kurulan VAR'a geçen dönemin dengeden sapmasını ekler:
+**Kısa uygulama: VECM ile uzun dönem dengesini modellemek.** Seriler I(1) ve eşbütünleşik olduğunda (18.3.3'teki Not; bu veride Johansen testi bir ilişki bulur, Bölüm 19.6.2) ne düzey VAR'ı ne de farklarla kurulan VAR tam doğrudur: ilkinde testlerin dağılımı standart değildir (18.6'daki uyarı), ikincisi uzun dönem dengesini ("tasmayı") atar. VECM, farklar için kurulan VAR'a geçen dönemin dengeden sapmasını ekler.
+
+Her değişkenin bu ayki değişimi iki kaynaktan gelir: geçen ayki değişimler (farklarla kurulan VAR'ın yakaladığı kısım) ve geçen ay uzun dönem dengesinden ne kadar uzaklaşıldığı. Denge bozuldukça **ayarlanma katsayıları** değişkenleri dengeye geri çeker; köpek tasmayı gerdikçe adımlar sahibe doğru yön değiştirir.
+
+<details><summary>Matematiğini merak edenler için: VECM denklemi</summary>
 
 ```math
 \underbrace{\nabla \mathbf{y}_t}_{\substack{\text{bu ayki}\\\text{değişimler}}} = \mathbf{c} + \underbrace{\alpha}_{\substack{\text{ayarlanma}\\\text{hızları}}} \, \overbrace{\beta^\top \mathbf{y}_{t-1}}^{\substack{\text{geçen ay dengeden sapma}\\\text{(tasmanın gerginliği)}}} + \underbrace{\Gamma_1 \nabla \mathbf{y}_{t-1}}_{\substack{\text{kısa dönem}\\\text{dinamik}}} + \mathbf{u}_t
@@ -997,7 +1092,9 @@ Dosya bu satırlara ek olarak serilerin grafiklerini, her denklemin Durbin-Watso
 
 **Ne anlatıyor?** Her değişkenin bu ayki değişimi iki kaynaktan gelir: geçen ayki değişimlerin etkisi (farklarla kurulan VAR'ın yakaladığı kısım) ve geçen ay uzun dönem dengesinden ne kadar uzaklaşıldığı. Denge ilişkisi $\beta^\top \mathbf{y}_{t-1}$ sıfırdan saptıkça, $\alpha$ katsayıları değişkenleri dengeye geri çeker; köpek tasmayı gerdikçe adımlar sahibe doğru yön değiştirir.
 
-> **Simge notu:** $`\nabla \mathbf{y}_t = \mathbf{y}_t - \mathbf{y}_{t-1}`$: değişkenlerin birinci farkları · $`\beta`$ *(beta)*: eşbütünleşme vektörü, yani uzun dönem denge ilişkisinin katsayıları · $`\alpha`$ *(alfa)*: her değişkenin dengeden sapmaya tepki hızı · $`\Gamma_1`$ *(büyük gama 1)*: kısa dönem katsayı matrisi
+Simgeler: $`\nabla \mathbf{y}_t = \mathbf{y}_t - \mathbf{y}_{t-1}`$: değişkenlerin birinci farkları · $`\beta`$ *(beta)*: eşbütünleşme vektörü, yani uzun dönem denge ilişkisinin katsayıları · $`\alpha`$ *(alfa)*: her değişkenin dengeden sapmaya tepki hızı · $`\Gamma_1`$ *(büyük gama 1)*: kısa dönem katsayı matrisi
+
+</details>
 
 Gretl'de aynı veriyle (**Model → Multivariate time series → VECM** ya da betikte; ilk sayı düzey VAR'ın gecikme sayısı, ikincisi eşbütünleşme ilişkisi sayısıdır):
 
@@ -1121,6 +1218,97 @@ Sınırlılıkları da akılda tutulmalıdır:
 *   **Sonuçlar öngörü ilişkileridir;** Granger nedenselliği ve Cholesky sıralamasına dayalı IRF, gerçek nedensellik için ek teorik varsayımlar gerektirir.
 
 Önemli olan, tek bir denklemle sınırlı kalmak yerine değişkenlerin birbirini nasıl **gecikmeli olarak** etkilediğini birlikte görebilmektir. VAR bu etkileşimi hem tahmin hem de yorum açısından anlaşılır bir iskelet üzerinde sunar. Aynı analizi kod yazmadan, menülerle yapmak isteyenler için Gretl'de VAR kurulumu Bölüm 19'da anlatılmaktadır.
+
+---
+
+### 18.11. Laboratuvar: Farkı Alınmış Serilerle Baştan Sona Bir VAR
+
+18.9'daki düzey VAR'ı model teşhisini göstermek için kurduk. Ama 18.9'un sonundaki Not, serilerin I(1) olduğunu ve modelin bu yüzden sınırda kaldığını söylüyordu: En büyük öz değer modülü 0.996'ydı. Bu laboratuvarda aynı üç seriyi **aylık değişimler** üzerinden modelliyor ve bölümün kontrol listesini tek programda baştan sona yürütüyoruz. Her satır bölümün bir alt başlığına karşılık gelir.
+
+> **Uygulama 18.11 · Yedi adımlık VAR raporu** (Python, ~6 dk)
+>
+> ```python
+> import numpy as np
+> import pandas as pd
+> from statsmodels.tsa.api import VAR
+> from statsmodels.tsa.stattools import adfuller
+>
+> df = pd.read_csv("data/macro.csv", parse_dates=["date"], index_col="date")
+> veri = df[["inflation", "interest", "exchange"]].asfreq("MS")
+> fark = veri.diff().dropna()                                   # aylık değişimler
+>
+> print("1) ADF p:", [round(adfuller(fark[c], autolag="AIC")[1], 3) for c in fark])
+> p = VAR(fark).select_order(maxlags=8).selected_orders["bic"]
+> r = VAR(fark).fit(p)
+> print("2) BIC gecikmesi:", p)
+> print("3) Stabil mi:", r.is_stable(), "  en büyük |öz değer|:", round(max(1 / np.abs(r.roots)), 3))
+> print("4) Portmanteau p:", round(r.test_whiteness(nlags=12).pvalue, 5))
+> for neden, sonuc in [("interest", "inflation"), ("exchange", "inflation"), ("exchange", "interest")]:
+>     gc = r.test_causality(caused=sonuc, causing=[neden], kind="f")
+>     print(f"5) {neden} -> {sonuc}  p = {gc.pvalue:.4f}")
+> print("6) Kur şokuna enflasyonun tepkisi:", r.irf(6).irfs[:, 0, 2].round(2))
+> print("7) Enflasyon belirsizliğinin payları (12 ay):", r.fevd(12).decomp[0, 11].round(2))
+> ```
+>
+> İki yeni parça var:
+>
+> - `r.irf(6).irfs[:, 0, 2]`: `irfs` üç boyutlu bir tablodur ve sırasıyla dönem, etkilenen değişken, şok verilen değişken boyutlarından oluşur. `[:, 0, 2]` "bütün dönemlerde, 3. değişkene (kur) gelen 1 birimlik şokun 1. değişkende (enflasyon) yarattığı tepki" demektir. Bu, 18.7'deki $\Phi_h$ matrislerinin (1, 3) elemanlarıdır.
+> - `r.fevd(12).decomp[0, 11]`: Enflasyonun 12. dönemdeki FEVD satırıdır (0'dan sayıldığı için 11). Paylar [enflasyon, faiz, kur] sırasıyladır.
+>
+> **Ne göreceksiniz** (statsmodels'ın yeni sürümleri ADF satırında bir `FutureWarning` gösterebilir):
+>
+> ```text
+> 1) ADF p: [0.015, 0.015, 0.0]
+> 2) BIC gecikmesi: 1
+> 3) Stabil mi: True   en büyük |öz değer|: 0.554
+> 4) Portmanteau p: 0.00014
+> 5) interest -> inflation  p = 0.4615
+> 5) exchange -> inflation  p = 0.0000
+> 5) exchange -> interest  p = 0.0072
+> 6) Kur şokuna enflasyonun tepkisi: [0.   3.05 3.01 2.03 1.08 0.44 0.11]
+> 7) Enflasyon belirsizliğinin payları (12 ay): [0.61 0.   0.39]
+> ```
+>
+> Raporu 18.9.1'deki düzey VAR tablosuyla karşılaştıralım:
+>
+> | Adım | Düzey VAR(2) (18.9) | Fark VAR(1) (bu laboratuvar) |
+> | --- | --- | --- |
+> | 1) ADF | p = 0.81, 0.11, 0.999: birim kök reddedilemez | p = 0.015, 0.015, < 0.001: üçü de durağan |
+> | 3) En büyük öz değer modülü | 0.996: sınırda | 0.554: rahatça stabil |
+> | 4) Portmanteau | p ≈ 0.000004 | p = 0.00014: iyileşir ama hâlâ reddedilir |
+> | 5) Kur → enflasyon | p < 0.001 | p < 0.001: ilişki sürer |
+> | 6) Kur şokuna enflasyon tepkisi | 12. ayda hâlâ +5.9 | 6. ayda +0.11: söner |
+>
+> 1. **Durağanlık ve stabilite düzelir.** Fark alınca ADF p-değerleri 0.05'in altına iner ve en büyük öz değer 0.996'dan 0.554'e düşer. Şoklar artık "neredeyse hiç sönmeyen" değil, birkaç ayda sönen etkiler bırakır (6. satır).
+> 2. **Sağlam sonuç her iki belirtimde de kalır.** Kurun geçmişi enflasyonu ve faizi öngörmeye yardım eder; faizin geçmişi enflasyonu öngörmez. Bir sonuç iki makul belirtimde de görülüyorsa ona daha çok güvenebiliriz.
+> 3. **Model hâlâ eksiktir.** Portmanteau testi artıklarda otokorelasyon kaldığını söyler. Fark modeli 18.9'daki Not'ta anlatılan uzun dönem dengesini ("tasma") taşımaz; bu veride VECM daha uygun bir aday olabilir. Raporda bu sınırlılık açıkça yazılmalıdır.
+> 4. **Tepkiler farkların dilindedir.** 6. satır "kurun aylık değişimindeki 1 TL'lik bir sürpriz, enflasyonun aylık değişimini bir ay sonra yaklaşık 3 puan artırır" diye okunur. Düzey VAR'daki tepkilerle doğrudan karşılaştırılamaz.
+>
+> **Şimdi siz:** Fark modelinin tahmin başarısını Uygulama 18.9'daki düzeneğe koyun. 2024'ü test yılı yapın, değişimleri tahmin edip biriktirerek düzeye dönün:
+>
+> ```python
+> egitim, test = veri[:-12], veri[-12:]                         # 2015-2023 eğitim, 2024 test
+> fd = egitim.diff().dropna()
+> d_tahmin = VAR(fd).fit(1).forecast(fd.values[-1:], steps=12)   # 2024'ün 12 aylık değişimi
+> tahmin = egitim.values[-1] + d_tahmin.cumsum(axis=0)            # değişimleri biriktirip düzeye dön
+> print(np.abs(test.values - tahmin).mean(axis=0).round(2))
+> ```
+>
+> `cumsum(axis=0)` değişimleri ay ay biriktirir; Aralık 2023'ün değerine eklenince her ayın düzey tahmini bulunur. Bu, fark operatörünün tersidir (Bölüm 2.1). Sonucu Uygulama 18.9'daki düzey VAR(2) ve naive satırlarıyla karşılaştırın.
+>
+> <details><summary>Cevap</summary>
+>
+> `[12.33  2.58  1.8 ]` (enflasyon, faiz, kur). Uygulama 18.9'un tablosuyla yan yana:
+>
+> | Değişken | Fark VAR(1) | Düzey VAR(2) | Naive |
+> | --- | --- | --- | --- |
+> | Enflasyon | 12.33 | 24.00 | 9.51 |
+> | Faiz | 2.58 | 10.91 | 6.46 |
+> | Kur | 1.80 | 2.88 | 3.50 |
+>
+> Fark modeli üç değişkende de düzey VAR'dan iyidir; faiz ve kurda naive'i de açık farkla yener. Enflasyonda ise naive hâlâ öndedir: 2024'teki keskin dönüşü (Mayıs'taki tepeden düşüş) geçmiş değişimlerden öngörmek zordur. Bu tek bir test yılıdır; Bölüm 8.6'daki gibi birkaç kesim noktasıyla tekrarlamadan "fark VAR'ı her zaman daha iyidir" denemez.
+>
+> </details>
 
 ---
 

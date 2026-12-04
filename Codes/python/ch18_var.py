@@ -1,6 +1,7 @@
 # %% [markdown]
 # # Bölüm 18 — VAR: Çok Değişkenli Zaman Serisi Modeli (statsmodels)
-# Ders notu: notlar/18_var_cok_degiskenli_zaman_serisi_modeli.md, Bölüm 18.9. Bu dosya bölümdeki Python VAR uygulamasının tamamını içerir.
+# Ders notu: notlar/18_var_cok_degiskenli_zaman_serisi_modeli.md, Bölüm 18.9. Bu dosya bölümdeki Python VAR uygulamasının tamamını içerir
+# (giriş örneği, 18.9 uygulaması ve 18.11 laboratuvarı).
 # Çalıştırma: depo kök dizininden `python Codes/python/ch18_var.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
@@ -30,6 +31,20 @@ def veri_yolu(dosya):
             return str(aday)
     return DATA_URL + dosya
 
+
+# %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# Faizin ve kurun geçmişi enflasyonu öngörmeye yardım ediyor mu? 12 ay sonrası enflasyon belirsizliği nereden geliyor?
+
+# %%
+df0 = pd.read_csv(veri_yolu("macro.csv"), parse_dates=["date"], index_col="date")
+veri0 = df0[["inflation", "interest", "exchange"]].asfreq("MS")
+sonuc0 = VAR(veri0).fit(2)                 # her seri, üç serinin de son 2 ayına bakar
+for neden in ["interest", "exchange"]:
+    p0 = sonuc0.test_causality(caused="inflation", causing=[neden], kind="f").pvalue
+    print(f"{neden:8s} -> inflation   p = {p0:.3f}")
+print(sonuc0.fevd(12).decomp[0, 11].round(2))   # 12 ay sonra enflasyon belirsizliğinin kaynakları
+# Beklenen: interest p = 0.831, exchange p = 0.000, payları [0.44 0.01 0.55]
 
 # %% [markdown]
 # ## 1) Veri setini okuma ve temel hazırlık (Bölüm 18.3)
@@ -473,3 +488,37 @@ Unutulmaması gerekenler:
 - Yapısal kırılmalar (kriz dönemleri) model performansını etkiler.
 - Kısa dönem tahminler uzun döneme göre daha güvenilirdir.
 """)
+
+
+# %% [markdown]
+# ## 18.11 Laboratuvar: Farkı alınmış serilerle baştan sona bir VAR
+# Yedi adımlık rapor: ADF, BIC gecikmesi, stabilite, portmanteau, Granger, IRF, FEVD.
+
+# %%
+veri = pd.read_csv(veri_yolu("macro.csv"), parse_dates=["date"], index_col="date")[["inflation", "interest", "exchange"]].asfreq("MS")
+fark = veri.diff().dropna()                                   # aylık değişimler
+
+print("1) ADF p:", [round(adfuller(fark[c], autolag="AIC")[1], 3) for c in fark])
+p = VAR(fark).select_order(maxlags=8).selected_orders["bic"]
+r = VAR(fark).fit(p)
+print("2) BIC gecikmesi:", p)
+print("3) Stabil mi:", r.is_stable(), "  en büyük |öz değer|:", round(max(1 / np.abs(r.roots)), 3))
+print("4) Portmanteau p:", round(r.test_whiteness(nlags=12).pvalue, 5))
+for neden, sonuc in [("interest", "inflation"), ("exchange", "inflation"), ("exchange", "interest")]:
+    gc = r.test_causality(caused=sonuc, causing=[neden], kind="f")
+    print(f"5) {neden} -> {sonuc}  p = {gc.pvalue:.4f}")
+print("6) Kur şokuna enflasyonun tepkisi:", r.irf(6).irfs[:, 0, 2].round(2))
+print("7) Enflasyon belirsizliğinin payları (12 ay):", r.fevd(12).decomp[0, 11].round(2))
+# Beklenen: ADF [0.015, 0.015, 0.0]; BIC 1; stabil, 0.554; portmanteau 0.00014;
+# Granger 0.4615 / 0.0000 / 0.0072; IRF [0. 3.05 3.01 2.03 1.08 0.44 0.11]; FEVD [0.61 0. 0.39]
+
+# %% [markdown]
+# ### Şimdi siz (cevap): fark VAR'ı 2024 testinde (Uygulama 18.9 ile karşılaştırın)
+
+# %%
+egitim, test = veri[:-12], veri[-12:]                         # 2015-2023 eğitim, 2024 test
+fd = egitim.diff().dropna()
+d_tahmin = VAR(fd).fit(1).forecast(fd.values[-1:], steps=12)   # 2024'ün 12 aylık değişimi
+tahmin = egitim.values[-1] + d_tahmin.cumsum(axis=0)            # değişimleri biriktirip düzeye dön
+print(np.abs(test.values - tahmin).mean(axis=0).round(2))
+# Beklenen: [12.33  2.58  1.8 ]  (düzey VAR(2): 24.00, 10.91, 2.88; naive: 9.51, 6.46, 3.50)
