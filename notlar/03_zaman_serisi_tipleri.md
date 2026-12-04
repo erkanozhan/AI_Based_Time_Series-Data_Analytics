@@ -19,6 +19,21 @@ Zaman serilerini sınıflandırırken **dört bağımsız eksen** kullanırız. 
 > | Durağan olmayan | "Seriyi nasıl durağan hâle getiririm?" | Fark alma, log dönüşümü (Bölüm 2.4, 3.2), ADF/KPSS testleri (Bölüm 3.2 ve 7.5) |
 > | Stokastik | "Tahminim ne kadar belirsiz?" | Tahmin aralıkları (Bölüm 7, 9), eğitim-test ayrımı ve hata metrikleri (Bölüm 8, 14) |
 
+**Önce sonucu görelim.** Aynı borsadan iki seri alalım: Alman DAX endeksinin günlük kapanış fiyatı ve günlük getirisi. RStudio'da **Console** paneline yazın:
+
+```r
+library(tseries)
+dax    <- EuStockMarkets[, "DAX"]     # 1991-1998 günlük DAX kapanışları
+getiri <- diff(log(dax))              # günlük log getiri: fiyatın düne göre değişimi
+par(mfrow = c(1, 2)); plot(dax); plot(getiri); par(mfrow = c(1, 1))
+adf.test(dax)$p.value                 # birim kök testi (3.2.5)
+adf.test(getiri)$p.value
+```
+
+Soldaki grafikte fiyat yaklaşık 1600'den 6000'in üzerine tırmanır. Sağdaki getiri ise hep sıfırın çevresinde, yaklaşık −0.10 ile +0.05 arasında dalgalanır. ADF testinin p-değerleri `0.9597688` ve `0.01`'dir (ikincisinin yanında `p-value smaller than printed p-value` uyarısı çıkar; hata değildir). Okuma kuralı basittir: **p < 0.05 ise seri durağandır.** Aynı borsanın fiyatı durağan değildir, getirisi durağandır. Fiyata model kurmadan önce farkı alınmalıdır; getiri ise doğrudan modellenebilir.
+
+Bölümün geri kalanı bu teşhisin nasıl konduğunu anlatır: dört eksen (3.1–3.4), durağanlığın ne olduğu ve neden bu kadar önemli olduğu (3.2), ADF testinin nasıl okunduğu (3.2.5). 3.6'daki laboratuvarda `AirPassengers` serisini adım adım durağan hâle getirecek ve Bölüm 7'deki ARIMA modelinin fark derecelerini kendiniz bulacaksınız. Formüllerin ayrıntısı **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır.
+
 ---
 
 ### 3.1. Değişken Sayısına Göre: Tek Değişkenli ve Çok Değişkenli
@@ -27,7 +42,16 @@ Zaman serilerini sınıflandırırken **dört bağımsız eksen** kullanırız. 
 
 **Tanım:**
 
-- **Tek değişkenli (univariate) seri:** Her $t$ anında tek bir skaler gözlem vardır.
+- **Tek değişkenli (univariate) seri:** Her $t$ anında tek bir sayı gözlenir: $x_t$. Örneğin $x_t = 432$ yolcu.
+- **Çok değişkenli (multivariate) seri:** Her $t$ anında $k$ değişkenin değeri birlikte gözlenir ve tek bir **gözlem vektöründe** toplanır: $\mathbf{x}_ t$. Böylece değişkenler arasındaki etkileşim de incelenebilir.
+
+**Vektör**, sırası belli bir sayı listesidir. Altın fiyatı, enflasyon ve faizi birlikte izlediğimizde ($k = 3$) bir ayın gözlemi, örneğin $\mathbf{x}_ t = (2400,\ 3.1,\ 5.25)^\top$ gibi üç sayılık bir listedir. Sıra önemlidir: Birinci sayı her zaman altın, ikincisi enflasyon, üçüncüsü faizdir. Kalın yazılmış $\mathbf{x}$ bunun tek bir sayı değil bir liste olduğunu hatırlatır. Transpoz işareti ise yalnızca bir yazım kolaylığıdır: Listeyi aslında alt alta (sütun olarak) düşünürüz ama yer kazanmak için yan yana yazarız.
+
+Çok değişkenli analizde yalnızca her serinin kendi geçmişi değil, seriler **arasındaki** ilişkiler de modellenir. Örneğin faizdeki bir artışın birkaç ay sonra enflasyonu etkilemesi gibi. Bu ilişkiler çapraz kovaryans ile ölçülür: $\mathrm{Cov}(x_{i,t}, x_{j,t-h})$. Bu değer, $i$. serinin bugünkü değeri ile $j$. serinin $h$ adım önceki değerinin birlikte nasıl değiştiğini gösterir. Yukarıdaki örnekte $i = 2$ (enflasyon), $j = 3$ (faiz) ve $h = 6$ alınırsa, bu ayın enflasyonu ile 6 ay önceki faizin birlikte hareketine bakmış oluruz.
+
+<details><summary>Matematiğini merak edenler için: seri gösterimi</summary>
+
+Tek değişkenli seri, her biri bir gerçel sayı olan $T$ gözlemden oluşur:
 
 ```math
 \underbrace{\lbrace x_t\rbrace_{t=1}^{T}}_{\substack{T\text{ gözlemlik}\\\text{seri}}}, \qquad \underbrace{x_t \in \mathbb{R}}_{\substack{\text{her anda tek bir}\\\text{gerçel sayı}}}
@@ -37,10 +61,6 @@ Zaman serilerini sınıflandırırken **dört bağımsız eksen** kullanırız. 
 
 > **Simge notu:** $`\in`$ *(elemanıdır)*: soldaki öğe sağdaki kümeye aittir · $`\mathbb{R}`$ *(reel sayılar)*: tüm gerçel sayıların kümesi, yani sayı doğrusundaki eksi, kesirli ve ondalıklı sayılar dahil bütün sayılar
 
-$x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı vardır" demektir (örneğin $x_t = 432$ yolcu).
-
-- **Çok değişkenli (multivariate) seri:** Her $t$ anında $k$ değişkenden oluşan bir **gözlem vektörü** vardır.
-
 ```math
 \underbrace{\mathbf{x}_t}_{\substack{t\text{ anındaki}\\\text{gözlem vektörü}}} = (\overbrace{x_{1,t}}^{\text{1. değişken}}, x_{2,t}, \dots, \overbrace{x_{k,t}}^{k\text{. değişken}})^\top \in \underbrace{\mathbb{R}^k}_{\substack{k\text{ gerçel sayıdan}\\\text{oluşan vektörler}}}
 ```
@@ -49,11 +69,9 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 
 > **Simge notu:** $`\mathbf{x}_t`$ *(kalın x t)*: t anındaki gözlem vektörü · $`x_{1,t}`$ *(x bir t)*: 1. değişkenin t anındaki değeri; virgülden önceki alt indis değişkenin numarası, sonraki zaman · $`^\top`$ *(transpoz)*: satır vektörünü sütun vektörüne çevirir · $`\mathbb{R}^k`$ *(R üzeri k)*: k bileşenli gerçel sayı vektörlerinin kümesi
 
-**Vektör**, sırası belli bir sayı listesidir. Altın fiyatı, enflasyon ve faizi birlikte izlediğimizde ($k = 3$) bir ayın gözlemi, örneğin $\mathbf{x}_ t = (2400,\ 3.1,\ 5.25)^\top$ gibi üç sayılık bir listedir. Sıra önemlidir: Birinci sayı her zaman altın, ikincisi enflasyon, üçüncüsü faizdir. Kalın yazılmış $\mathbf{x}$ bunun tek bir sayı değil bir liste olduğunu hatırlatır. Transpoz işareti ise yalnızca bir yazım kolaylığıdır: Listeyi aslında alt alta (sütun olarak) düşünürüz ama yer kazanmak için yan yana yazarız.
-
-Çok değişkenli analizde yalnızca her serinin kendi geçmişi değil, seriler **arasındaki** ilişkiler de modellenir. Örneğin faizdeki bir artışın birkaç ay sonra enflasyonu etkilemesi gibi. Bu ilişkiler çapraz kovaryans ile ölçülür: $\mathrm{Cov}(x_{i,t}, x_{j,t-h})$. Bu değer, $i$. serinin bugünkü değeri ile $j$. serinin $h$ adım önceki değerinin birlikte nasıl değiştiğini gösterir. Yukarıdaki örnekte $i = 2$ (enflasyon), $j = 3$ (faiz) ve $h = 6$ alınırsa, bu ayın enflasyonu ile 6 ay önceki faizin birlikte hareketine bakmış oluruz.
-
 > **Simge notu:** $`\mathrm{Cov}(\cdot,\cdot)`$ *(kovaryans)*: iki değişkenin birlikte değişim ölçüsü; pozitifse birlikte artıp azalırlar
+
+</details>
 
 ![Tek değişkenli ve çok değişkenli seri](../images/ts_univariate_multivariate.svg)
 
@@ -122,7 +140,6 @@ $x_t \in \mathbb{R}$ ifadesi yalnızca "her an elimizde tek bir gerçel sayı va
 >
 > Bu kısımdaki `polyroot()` örneğinin ve ADF mini uygulamasının R kodları bu dosyada. Dosya RStudio'da açılıp satır satır ya da depo kök dizininde `Rscript Codes/R/ch03_duraganlik.R` komutuyla çalıştırılabilir.
 
-
 Bu ayrım, klasik zaman serisi analizinin **en kritik** kavramıdır. Bu bölüm aynı zamanda dersin ilerleyen bölümlerinde sık sık başvuracağımız **birim kök** kavramının ve ADF testinin temelini de anlatır.
 
 #### 3.2.1. Tanım
@@ -130,6 +147,18 @@ Bu ayrım, klasik zaman serisi analizinin **en kritik** kavramıdır. Bu bölüm
 **Açıklama:** Sakin bir göl yüzeyini düşünelim. Dalgacıklar vardır ama su seviyesi (ortalama) ve dalgaların büyüklüğü (varyans) hep aynıdır. Hangi saatte fotoğraf çekilirse çekilsin, göl "aynı karakterde" görünür. Bu **durağan** bir seridir. Şimdi yağmur mevsiminde yükselen bir nehri düşünelim: su seviyesi sürekli değişir. Bu da **durağan olmayan** bir seridir.
 
 Kısacası durağan bir seride, **seriden hangi zaman diliminde parça alınırsa alınsın, parça istatistiksel olarak benzer görünür.**
+
+Pratikte bu, üç şeyin zamanla değişmemesi demektir:
+
+1. **Ortalama sabittir:** Seri hep aynı düzeyin çevresinde dalgalanır; yukarı ya da aşağı kaymaz.
+2. **Yayılım (varyans) sabittir:** Dalgalanmaların büyüklüğü serinin başında da sonunda da aynıdır; seri bir huni gibi açılmaz.
+3. **İki değer arasındaki ilişki yalnızca aralarındaki mesafeye bağlıdır:** Bugün ile yarın arasındaki ilişki, geçen yılın aynı iki ardışık günü arasındaki ilişkiyle aynıdır. İlişki "saatin" kaç olduğuna değil, **kaç adım arayla** bakıldığına bağlıdır. Bu ilişkinin ölçüsü Bölüm 6'da göreceğimiz ACF'dir.
+
+Bu üç koşulu sağlayan seriye **zayıf durağan** (*weak / covariance stationary*) seri denir. Uygulamada "durağan" dendiğinde kastedilen budur.
+
+**Günlük hayattan bir örnek:** Bir ağrı kesici sabah 8'de de akşam 8'de de alınsa 4 saat sonra kanda kalan oran aynıdır. Önemli olan saat değil, aradan geçen süredir. Durağan seride iki gözlem arasındaki ilişki de böyledir: "Hangi gün?" sorusuna değil, yalnızca "Kaç gün arayla?" sorusuna bağlıdır. Benzetmenin sınırı: İlacın etkisi her seferinde aynıdır, kovaryans ise birçok gözlem çiftinin ortalama ilişkisidir.
+
+<details><summary>Matematiğini merak edenler için: beklenen değer, kovaryans ve formel tanım</summary>
 
 Tanımda üç istatistiksel kavram kullanılır. Üçünü de basit örneklerle önceden tanıyalım:
 
@@ -151,11 +180,9 @@ Tanımda üç istatistiksel kavram kullanılır. Üçünü de basit örneklerle 
 
 > **Simge notu:** $`E[\cdot]`$ *(e, beklenen değer)*: rastgele değişkenin kuramsal ortalaması · $`\mu`$ *(mü)*: ortalama · $`\mathrm{Var}(\cdot)`$ *(varyans)*: ortalama etrafındaki yayılım · $`\sigma^2`$ *(sigma kare)*: varyansın değeri · $`\infty`$ *(sonsuz)*: $`\sigma^2 < \infty`$ varyansın sonlu olduğunu belirtir · $`\gamma(h)`$ *(gama h)*: h gecikmeli otokovaryans (*autocovariance*) fonksiyonu, yani kovaryansın yalnızca h'ye bağlı bir kural olarak yazılmış hâli
 
-Üçüncü koşul şunu söyler: bugün ile yarın arasındaki ilişki, geçen yılın aynı iki ardışık günü arasındaki ilişkiyle aynıdır. İlişki "saatin" kaç olduğuna değil, yalnızca **aradaki mesafeye** bağlıdır. Bu kovaryansın korelasyona çevrilmiş hâli, Bölüm 6'da göreceğimiz ACF'dir.
-
-**Günlük hayattan bir örnek:** Bir ağrı kesici sabah 8'de de akşam 8'de de alınsa 4 saat sonra kanda kalan oran aynıdır. Önemli olan saat değil, aradan geçen süredir. Durağan seride iki gözlem arasındaki ilişki de böyledir: "Hangi gün?" sorusuna değil, yalnızca "Kaç gün arayla?" sorusuna bağlıdır. Benzetmenin sınırı: İlacın etkisi her seferinde aynıdır, kovaryans ise birçok gözlem çiftinin ortalama ilişkisidir.
-
 > **Tanım 2 (katı / strict durağanlık):** Daha güçlü bir koşuldur; $`(x_{t_1}, \dots, x_{t_n})`$ vektörünün **ortak olasılık dağılımının** tamamı zaman kaymasına karşı değişmezdir. **Olasılık dağılımı**, hangi değerlerin hangi olasılıkla gelebileceğinin tam listesidir (hilesiz zarda her yüz için 1/6). Katı durağanlık yalnızca ortalama ve varyansın değil, bu listenin tamamının zamanla değişmemesini ister. Uygulamada "durağan" dendiğinde neredeyse her zaman *zayıf durağanlık* kastedilir.
+
+</details>
 
 ![Durağan ve durağan olmayan seriler](../images/ts_stationarity.svg)
 
@@ -165,12 +192,12 @@ Tanımda üç istatistiksel kavram kullanılır. Üçünü de basit örneklerle 
 
 | Neden | Ne değişir? | Tipik çözüm |
 | --- | --- | --- |
-| Trend | Ortalama ($\mu_t$) | Fark alma: $\nabla x_t = x_t - x_{t-1}$ ya da trendi çıkarma |
+| Trend | Ortalama | Fark alma: $\nabla x_t = x_t - x_{t-1}$ ya da trendi çıkarma |
 | Mevsimsellik | Ortalama, periyodik olarak | Mevsimsel fark: $x_t - x_{t-s}$ (aylık veride $s=12$) |
-| Değişen varyans | Varyans ($\sigma_t^2$) | Log veya Box-Cox dönüşümü |
+| Değişen varyans | Varyans | Log veya Box-Cox dönüşümü |
 | Birim kök (rastgele yürüyüş) | Varyans zamanla büyür | Fark alma |
 
-> **Simge notu:** $`\mu_t`$ *(mü t)*: zamana bağlı olarak değişen ortalama · $`\sigma_t^2`$ *(sigma t kare)*: zamana bağlı olarak değişen varyans · $`\nabla`$ *(nabla)*: birinci fark operatörü (Bölüm 2.1)
+Tablodaki $\nabla$ (nabla) birinci fark işaretidir: $\nabla x_t$, "bugün eksi dün" demektir (Bölüm 2.1). $s$ ise bir mevsimlik döngüdeki gözlem sayısıdır.
 
 #### 3.2.2. AR(1) ve Bir Şokun Yolculuğu
 
@@ -188,12 +215,10 @@ Denklemi parça parça okuyalım:
 
 - $x_t$: **bugünkü** değer (bugünkü satış). Alt indisteki $t$ zamanı gösterir; $t$ "bugün" ise $t - 1$ "dün"dür (Bölüm 1.1).
 - $x_{t-1}$: **dünkü** değer (dünkü satış).
-- $\phi$: Yunan harfi **fi**. Dünkü değeri çarpan sabit sayıdır; matematikte bir terimi çarpan böyle sabit sayılara **katsayı** denir. $\phi$, dünün ne kadarının bugüne taşındığını söyler. $\phi = 0.5$ ise dünkü değerin yarısı bugüne aktarılır. Bu nedenle $\phi$'ye serinin **hafızası** diyebiliriz.
-- $\varepsilon_t$: Yunan harfi **epsilon**. Bugüne ait, geçmişten tahmin edilemeyen **şok**tur (hata terimi, sürpriz): bugünkü ani yağmur. Ortalaması sıfırdır ve her gün yenisi, öncekilerden bağımsız olarak gelir; yani Bölüm 2.2'deki beyaz gürültüdür.
+- $\phi$: Yunan harfi **fi**. Dünkü değeri çarpan sabit sayıdır; matematikte bir terimi çarpan böyle sabit sayılara **katsayı** denir. $\phi$, dünün ne kadarının bugüne taşındığını söyler. $\phi = 0.5$ ise dünkü değerin yarısı bugüne aktarılır. Bu nedenle $\phi$'ye serinin **hafızası** diyebiliriz. ($\phi$'yi pi, $\pi \approx 3.14$, ile karıştırmayın: $\phi$ evrensel bir sabit değildir, değeri her seri için veriden kestirilir.)
+- $\varepsilon_t$: Yunan harfi **epsilon**. Bugüne ait, geçmişten tahmin edilemeyen **şok**tur (hata terimi, sürpriz): bugünkü ani yağmur. Ortalaması sıfırdır ve her gün yenisi, öncekilerden bağımsız olarak gelir; yani Bölüm 2.2'deki beyaz gürültüdür. (Küme işareti $\in$ ile karıştırmayın; $\varepsilon$ bir harftir.)
 
 Tüm denklem şu cümlenin kısaltmasıdır: **Bugünkü satış = (dünkü satışın bugüne yansıyan kısmı) + (bugüne özgü sürpriz).**
-
-> **Simge notu:** $`\phi`$ *(fi)*: AR(1) katsayısı, serinin hafızası. Pi ($`\pi \approx 3.14`$) ile karıştırılmamalıdır; $`\phi`$, $`\pi`$ gibi evrensel bir sabit değildir: zamanla değişmez, ama değeri her seri için veriden kestirilir · $`\varepsilon_t`$ *(epsilon t)*: t anındaki rastgele şok. Küme işareti $`\in`$ (elemanıdır) ile karıştırılmamalıdır; $`\varepsilon`$ bir harftir, "ait olma" anlamı taşımaz · $`x_{t-1}`$ *(x t eksi bir)*: bir önceki dönemin değeri
 
 **Bir şokun yolculuğu.** $\phi$'nin neden bu kadar önemli olduğunu görmek için tek bir şoku izleyelim. Seri sıfırda dururken bir gün 100 birimlik bir şok gelsin ($\varepsilon = 100$) ve sonrasında hiç yeni şok gelmesin. Her gün bir önceki günün $\phi$ katı bugüne taşınır:
 
@@ -274,6 +299,36 @@ Rastgele yürüyüşün varyansının neden $t\sigma^2$ olduğu da artık kolayc
 
 #### 3.2.3. Karakteristik Denklem ve Birim Kök
 
+"Birim kök" adı, AR modelinden türetilen bir denklemin **köküne** bakılmasından gelir. Önce R'a hesaplatalım, sonra okuyalım. Kod üç modelin köklerini bulur ve her kökün sıfıra uzaklığını yazar:
+
+```r
+# Katsayılar sabit terimden başlayarak verilir: c(1, -0.5) -> 1 - 0.5z
+Mod(polyroot(c(1, -0.5)))         # AR(1), phi = 0.5
+#> [1] 2
+Mod(polyroot(c(1, -1)))           # rastgele yürüyüş, phi = 1
+#> [1] 1
+Mod(polyroot(c(1, -1.5, 0.5)))    # 1 - 1.5z + 0.5z^2 = 0
+#> [1] 1 2
+```
+
+Çıktıları okumak için tek bir kural yeterlidir: **Bütün kökler sıfıra 1'den daha uzaksa seri durağandır; bir kök tam 1 ise seride birim kök vardır.**
+
+AR(1)'de kök, katsayının tersidir: $z = 1/\phi$. Kodun ilk iki satırı bu yüzden 2 ve 1 verir:
+
+| $`\phi`$ | Kök $`z = 1/\phi`$ | Kökün sıfıra uzaklığı | Seri |
+| --- | --- | --- | --- |
+| 0.5 | 1 / 0.5 = 2 | 1'den büyük | Durağan, şoklar söner |
+| 1 | 1 / 1 = 1 | Tam 1 | Birim kök, rastgele yürüyüş |
+| 1.25 | 1 / 1.25 = 0.8 | 1'den küçük | Patlayıcı |
+
+Kökün tersi ($1/z$), bir şokun her dönem çarpıldığı sayıdır: $z = 2$ ise şok her dönem yarıya iner, $z = 1$ ise hiç küçülmez. (Patlayıcı örnekte kök yuvarlak bir sayı, 0.8 çıksın diye 3.2.2'deki 1.2 yerine 1.25 seçilmiştir; $\phi = 1.2$ için kök $1/1.2 \approx 0.833$'tür, bkz. 3.2c.)
+
+Matematikte 1 sayısına **birim** denir. $\phi = 1$ olduğunda kök tam 1 çıkar; yani modelin **kökü birimdir**. "Birim kök" (*unit root*) adı buradan gelir. Bir seride birim kök olması, şokların hiç sönmemesi, birikerek kalması ve serinin durağan olmaması demektir.
+
+**Kodun üçüncü satırı neden gerekli?** AR(1)'de tek katsayı olduğu için kökü hesaplamadan doğrudan $\lvert \phi \rvert < 1$ koşuluna bakmak yeterlidir. Ama model birden fazla gecikme içerdiğinde (Bölüm 7.1.1'deki AR(p)) katsayılara tek tek bakmak yanıltır. Örneğin $x_t = 1.5\thinspace x_{t-1} - 0.5\thinspace x_{t-2} + \varepsilon_t$ modelinde ilk katsayı 1'den büyüktür ama seri patlamaz. Karakteristik denklemi $1 - 1.5z + 0.5z^2 = 0$'dır ve kökleri, üçüncü satırın gösterdiği gibi, 1 ve 2'dir. Köklerden biri tam 1 olduğu için bu seri de **birim köklüdür**: Bir kez farkı alındığında, kalan kısım $\phi = 0.5$ olan durağan bir AR(1) gibi davranır. Model uzadıkça kökleri elle bulmak zorlaştığı için pratikte bu iş R'a bırakılır.
+
+<details><summary>Matematiğini merak edenler için: kök nedir, z nereden geliyor?</summary>
+
 **Denklemin kökü.** Matematikte bir denklemin **kökü**, içindeki bilinmeyenin yerine yazıldığında eşitliği doğru yapan, yani ifadeyi sıfıra eşitleyen değerdir. İki örnek:
 
 - $2x - 6 = 0$ denkleminde $x$ yerine 3 yazarsak $2 \cdot 3 - 6 = 0$ olur. Denklemin kökü $x = 3$'tür.
@@ -305,25 +360,29 @@ Parantezin içi, modelin iskeletidir: "Bugünkü değerden, dünkü değerin $\p
 
 **Ne anlatıyor?** Gecikme operatörünün yerine sıradan bir bilinmeyen konularak modelin karakteristik denklemi kurulur. Bu denklemin kökü, serinin durağan olup olmadığını belirler.
 
-Bu birinci dereceden denklemi $2x - 6 = 0$ gibi çözeriz: $\phi z = 1$, buradan $z = 1/\phi$. Sayılarla:
+Bu birinci dereceden denklemi $2x - 6 = 0$ gibi çözeriz: $\phi z = 1$, buradan $z = 1/\phi$.
 
-| $`\phi`$ | Kök $`z = 1/\phi`$ | Kökün sıfıra uzaklığı | Seri |
-| --- | --- | --- | --- |
-| 0.5 | 1 / 0.5 = 2 | 1'den büyük | Durağan, şoklar söner |
-| 1 | 1 / 1 = 1 | Tam 1 | Birim kök, rastgele yürüyüş |
-| 1.25 | 1 / 1.25 = 0.8 | 1'den küçük | Patlayıcı |
+Negatif katsayılar da olabileceği için büyüklüğü işaretten bağımsız ölçen **mutlak değer** kullanılır: $\lvert z \rvert$, sayının işaretini atıp sıfıra uzaklığına bakmaktır ($\lvert -2 \rvert = 2$, $\lvert 0.8 \rvert = 0.8$). Kök ile katsayı birbirinin tersi olduğu için ($z = 1/\phi$) katsayı 1'den küçükken kök 1'den büyüktür; katsayı 1'e yaklaştıkça kök de 1'e yaklaşır.
 
-Kökün tersi ($1/z$), bir şokun her dönem çarpıldığı sayıdır: $z = 2$ ise şok her dönem yarıya iner, $z = 1$ ise hiç küçülmez. (Patlayıcı örnekte kök yuvarlak bir sayı, 0.8 çıksın diye 3.2.2'deki 1.2 yerine 1.25 seçilmiştir; $\phi = 1.2$ için kök $1/1.2 \approx 0.833$'tür, bkz. 3.2c.)
+> **Simge notu:** $`z`$: karakteristik denklemde B (ya da L) operatörünün yerine konan bilinmeyen · $`\lvert z \rvert`$ *(z'nin mutlak değeri)*: z'nin sıfıra uzaklığı · $`\iff`$ *(ancak ve ancak)*: iki ifade birlikte doğru ya da birlikte yanlıştır
 
-Adın kaynağı da buradadır: Matematikte 1 sayısına **birim** denir. $\phi = 1$ olduğunda karakteristik denklemin kökü tam 1 çıkar; yani modelin **kökü birimdir**. "Birim kök" (*unit root*) adı buradan gelir. Bir seride birim kök olması, şokların hiç sönmemesi, birikerek kalması ve serinin durağan olmaması demektir.
+Üçüncü örnekteki ikinci dereceden polinom $(1 - z)(1 - 0.5z)$ biçiminde çarpanlarına ayrılır (çarpım açılarak kontrol edilebilir: $1 - 0.5z - z + 0.5z^2 = 1 - 1.5z + 0.5z^2$). Kökleri bu yüzden $z = 1$ ve $z = 2$'dir.
 
-**Kural: kök sıfıra 1'den daha uzaksa durağan.** Kök ile katsayı birbirinin tersidir ($z = 1/\phi$). Bu yüzden katsayı 1'den küçükken kök 1'den büyüktür; katsayı 1'e yaklaştıkça kök de 1'e yaklaşır. Negatif katsayılar da olabileceği için büyüklüğü işaretten bağımsız ölçen **mutlak değer** kullanılır: $\lvert z \rvert$, sayının işaretini atıp sıfıra uzaklığına bakmaktır ($\lvert -2 \rvert = 2$, $\lvert 0.8 \rvert = 0.8$). Kural şöyledir:
+> **Yan not — karmaşık kökler:** Daha uzun modellerde kökler karmaşık sayı çıkabilir (örneğin $`1.2 + 0.9i`$ gibi, gerçel ve sanal kısmı olan sayılar). Karmaşık sayılar bir doğruya değil bir düzleme yerleştirilir. O düzlemde sıfıra uzaklığı 1 olan noktalar bir çember oluşturur: **birim çember**. Kural aynıdır; örnekteki kökün sıfıra uzaklığı $`\sqrt{1.2^2 + 0.9^2} = \sqrt{2.25} = 1.5 > 1`$ olduğu için durağanlık koşulunu sağlar.
+
+**`polyroot()` kodunu satır satır okuyalım:**
+
+1. `Mod(polyroot(c(1, -0.5)))`: `c(1, -0.5)`, $1 - 0.5z$ polinomunun sabit terimden başlayan katsayılarıdır. `polyroot()` kökleri karmaşık sayı olarak verir (`2+0i`). `Mod()` her kökün sıfıra uzaklığını hesaplar; birim çember kuralı için gereken sayı budur.
+2. `Mod(polyroot(c(1, -1)))`: Aynı işi $1 - z$ polinomu, yani $\phi = 1$ olan rastgele yürüyüş için yapar.
+3. `Mod(polyroot(c(1, -1.5, 0.5)))`: Vektörde üç katsayı olduğu için polinom ikinci derecedendir: $1 - 1.5z + 0.5z^2$. İkinci dereceden bir polinomun iki kökü olduğu için sonuç iki elemanlı bir vektördür. `polyroot()` sonucu tek başına yazdırılırsa `1+3.56945e-20i` ve `2-3.56945e-20i` gibi değerler görülebilir. Buradaki `e-20` "çarpı 10 üzeri −20" demektir; bu kadar küçük sanal kısımlar, bilgisayarın ondalıklı sayılarla hesap yaparken bıraktığı yuvarlama kırıntılarıdır ve aslında sıfırdır. `Mod()` bu kırıntıları da temizleyip düz uzaklıkları verir.
+
+</details>
+
+Kural, katsayı ve kök cinsinden şöyle özetlenir:
 
 - $\lvert z \rvert > 1 \iff \lvert \phi \rvert < 1$: kök sıfıra 1'den daha uzaktır, seri **durağandır**.
 - $\lvert z \rvert = 1 \iff \lvert \phi \rvert = 1$: **birim kök**, seri durağan değildir.
 - $\lvert z \rvert < 1 \iff \lvert \phi \rvert > 1$: seri **patlayıcıdır**.
-
-> **Simge notu:** $`z`$: karakteristik denklemde B (ya da L) operatörünün yerine konan bilinmeyen · $`\lvert z \rvert`$ *(z'nin mutlak değeri)*: z'nin sıfıra uzaklığı · $`\iff`$ *(ancak ve ancak)*: iki ifade birlikte doğru ya da birlikte yanlıştır
 
 ![Birim aralık ve birim çember](../images/ch03_birim_cember.svg)
 
@@ -331,29 +390,7 @@ Adın kaynağı da buradadır: Matematikte 1 sayısına **birim** denir. $\phi =
 
 Bu kural kaynaklarda çoğu zaman "**kökler birim çemberin dışında olmalıdır**" diye yazılır. Gerçel sayılarla çalışırken bu cümle Şekil 3.6'daki sayı doğrusu üzerinde okunabilir: Sıfıra uzaklığı tam 1 olan yalnızca iki nokta vardır, −1 ve +1. "Birim çemberin içi" −1 ile 1 arasındaki aralık, "dışı" bu aralığın ötesidir.
 
-> **Yan not — karmaşık kökler:** Daha uzun modellerde kökler karmaşık sayı çıkabilir (örneğin $`1.2 + 0.9i`$ gibi, gerçel ve sanal kısmı olan sayılar). Karmaşık sayılar bir doğruya değil bir düzleme yerleştirilir. O düzlemde sıfıra uzaklığı 1 olan noktalar bir çember oluşturur: **birim çember**. Kural aynıdır; örnekteki kökün sıfıra uzaklığı $`\sqrt{1.2^2 + 0.9^2} = \sqrt{2.25} = 1.5 > 1`$ olduğu için durağanlık koşulunu sağlar.
-
 VAR bölümünde (18.5) aynı koşul katsayılar üzerinden yazılır: "öz değerler birim çemberin içinde". Kök katsayının tersi olduğu için bu, "kökler dışarıda" cümlesiyle aynı şeydir.
-
-**Daha uzun modellerde kökler.** AR(1)'de tek katsayı olduğu için kökü hesaplamadan doğrudan $\lvert \phi \rvert < 1$ koşuluna bakmak yeterlidir. Ama model birden fazla gecikme içerdiğinde (Bölüm 7.1.1'deki AR(p)) katsayılara tek tek bakmak yanıltır. Örneğin $x_t = 1.5\thinspace x_{t-1} - 0.5\thinspace x_{t-2} + \varepsilon_t$ modelinde ilk katsayı 1'den büyüktür ama seri patlamaz. Aynı adımlarla karakteristik denklem $1 - 1.5z + 0.5z^2 = 0$ olur. Bu ikinci dereceden polinom $(1 - z)(1 - 0.5z)$ biçiminde çarpanlarına ayrılır (çarpım açılarak kontrol edilebilir: $1 - 0.5z - z + 0.5z^2 = 1 - 1.5z + 0.5z^2$). Kökleri $z = 1$ ve $z = 2$'dir. Köklerden biri tam 1 olduğu için bu seri de **birim köklüdür**: Bir kez farkı alındığında, kalan kısım $\phi = 0.5$ olan durağan bir AR(1) gibi davranır. Karakteristik denklemin bütün kökleri birim çemberin dışındaysa seri durağandır; bu genel kural her model uzunluğunda geçerlidir. R'da polinom köklerini `polyroot()` bulur:
-
-```r
-# Katsayılar sabit terimden başlayarak verilir: c(1, -0.5) -> 1 - 0.5z
-Mod(polyroot(c(1, -0.5)))         # AR(1), phi = 0.5
-#> [1] 2
-Mod(polyroot(c(1, -1)))           # rastgele yürüyüş, phi = 1
-#> [1] 1
-Mod(polyroot(c(1, -1.5, 0.5)))    # 1 - 1.5z + 0.5z^2 = 0
-#> [1] 1 2
-```
-
-Bu kod, yukarıda elle bulduğumuz kökleri R'a hesaplatır ve kural için gereken sayıyı, yani her kökün sıfıra uzaklığını verir. Model uzadıkça kökleri elle bulmak zorlaştığı için pratikte bu iş R'a bırakılır. Kodu satır satır okuyalım:
-
-1. `Mod(polyroot(c(1, -0.5)))`: `c(1, -0.5)`, $1 - 0.5z$ polinomunun sabit terimden başlayan katsayılarıdır. `polyroot()` kökleri karmaşık sayı olarak verir (`2+0i`). `Mod()` her kökün sıfıra uzaklığını hesaplar; birim çember kuralı için gereken sayı budur.
-2. `Mod(polyroot(c(1, -1)))`: Aynı işi $1 - z$ polinomu, yani $\phi = 1$ olan rastgele yürüyüş için yapar.
-3. `Mod(polyroot(c(1, -1.5, 0.5)))`: Vektörde üç katsayı olduğu için polinom ikinci derecedendir: $1 - 1.5z + 0.5z^2$. İkinci dereceden bir polinomun iki kökü olduğu için sonuç iki elemanlı bir vektördür. `polyroot()` sonucu tek başına yazdırılırsa `1+3.56945e-20i` ve `2-3.56945e-20i` gibi değerler görülebilir. Buradaki `e-20` "çarpı 10 üzeri −20" demektir; bu kadar küçük sanal kısımlar, bilgisayarın ondalıklı sayılarla hesap yaparken bıraktığı yuvarlama kırıntılarıdır ve aslında sıfırdır. `Mod()` bu kırıntıları da temizleyip düz uzaklıkları verir.
-
-Çıktılar elle bulduğumuz köklerle aynıdır: 2 (durağan), 1 (birim kök), 1 ve 2 (bir kök tam 1, dolayısıyla birim köklü).
 
 > **Uygulama 3.2c · Kökleri kendiniz bulun** (R, ~3 dk)
 >
@@ -379,10 +416,10 @@ Bu kod, yukarıda elle bulduğumuz kökleri R'a hesaplatır ve kural için gerek
 
 Durağan olmayan serilerin hepsi aynı türden değildir. İki tür özellikle önemlidir:
 
-- **Trend-durağan (trend-stationary):** $x_t = \beta_0 + \beta_1 t + \varepsilon_t$. Deterministik trend çıkarılınca seri durağan olur. Şoklar geçicidir, seri trende geri döner.
+- **Trend-durağan (trend-stationary):** $x_t = \beta_0 + \beta_1 t + \varepsilon_t$ ($\beta_0$: başlangıç düzeyi, $\beta_1$: her dönemdeki artış). Deterministik trend çıkarılınca seri durağan olur. Şoklar geçicidir, seri trende geri döner.
 - **Fark-durağan (difference-stationary, birim köklü):** $x_t = x_{t-1} + \varepsilon_t$ (rastgele yürüyüş). Burada $\mathrm{Var}(x_t) = t\sigma^2$ olur. Şoklar **kalıcıdır**, bu yüzden seriyi durağanlaştırmak için fark almak gerekir: $\nabla x_t = \varepsilon_t$.
 
-> **Simge notu:** $`\beta_0`$, $`\beta_1`$ *(beta sıfır, beta bir)*: doğrusal trendin sabit terimi (başlangıç düzeyi) ve eğimi (her dönemdeki artış)
+<details><summary>Matematiğini merak edenler için: iki türün denklemleri</summary>
 
 ```math
 \underbrace{x_t}_{\text{gözlem}} = \underbrace{\beta_0 + \beta_1 t}_{\substack{\text{deterministik trend}\\\text{(düz çizgi)}}} + \overbrace{\varepsilon_t}^{\substack{\text{geçici şok}\\\text{(trende geri döner)}}}
@@ -396,49 +433,15 @@ Durağan olmayan serilerin hepsi aynı türden değildir. İki tür özellikle �
 
 **Ne anlatıyor?** Bugünkü değerden dünkü değer çıkarıldığında rastgele yürüyüşte birikmiş şoklar ortadan kalkar ve geriye yalnızca bugünün şoku, yani beyaz gürültü kalır. Bu nedenle fark-durağan bir seri, farkı alınarak durağanlaştırılır.
 
+</details>
+
 Örneğin $\beta_0 = 100$ ve $\beta_1 = 2$ ise trend çizgisi 100'den başlar ve her dönem 2 birim yükselir; seri bu çizginin çevresinde dalgalanır ve bir şoktan sonra yine çizgiye döner. Rastgele yürüyüşte ise dönülecek bir çizgi yoktur. Bu ayrım önemlidir çünkü yanlış dönüşüm (trend-durağan seriden fark almak ya da birim köklü seriden sadece trend çıkarmak) hatalı modellere yol açar. ARIMA'daki "I" (Integrated) harfi tam olarak bu fark alma işlemini temsil eder.
 
 **Günlük hayattan bir örnek:** Trend-durağan seri raydaki bir tren gibidir: Sarsıntıyla biraz yana yatsa da rayın üstüne döner; ray deterministik trendtir. Fark-durağan seri ise rüzgârla sürüklenen bir sandal gibidir: Her dalga onu biraz iter ve gittiği yerde kalır; dönülecek bir ray yoktur. Benzetmenin sınırı: Formüldeki $\varepsilon_t$ beyaz gürültü olduğu için seride trende dönüş bir sonraki dönemde gerçekleşir; sapmalar durağan bir AR süreci izlediğinde ise dönüş kademeli olur.
 
 #### 3.2.5. ADF Testi
 
-**ADF testi: hipotezler ve p-değeri.** Gerçek veride $\phi$'yi bilmeyiz; elimizde yalnızca gözlenmiş seri vardır. Bu seriden kestirilen katsayı, şans eseri 1'den biraz küçük ya da büyük çıkabilir. "Bu fark gerçek mi, yoksa tesadüf mü?" sorusunu yanıtlayan araca **hipotez testi** denir. Birim kök için en yaygın test **ADF** (*Augmented Dickey-Fuller*, genişletilmiş Dickey-Fuller) testidir. ADF iki iddiayı karşı karşıya koyar:
-
-- **Sıfır hipotezi** $H_0$: "Seride birim kök vardır ($\phi = 1$); seri durağan değildir."
-- **Alternatif hipotez** $H_1$: "Birim kök yoktur ($\phi < 1$); seri durağandır." R çıktılarında görülen `alternative hypothesis: stationary` satırı tam olarak bunu söyler.
-
-> **Simge notu:** $`H_0`$ *(ha sıfır)*: sıfır hipotezi, testin aksi kanıtlanana kadar doğru kabul ettiği varsayım · $`H_1`$ *(ha bir)*: alternatif hipotez, $`H_0`$ reddedilirse kabul edilen iddia (bazı kaynaklarda $`H_a`$)
-
-Hipotez testini bir mahkemeye benzetebiliriz. Sanık, suçu kanıtlanana kadar **masum** kabul edilir. ADF'de "masumiyet" varsayımı $H_0$'dır: Seri, aksi kanıtlanana kadar birim köklü kabul edilir. Veri (delil) bu varsayımla çok zor bağdaşıyorsa $H_0$ **reddedilir** ve seri durağan kabul edilir.
-
-Delilin gücünü **p-değeri** ölçer: $H_0$ doğru olsaydı, elimizdeki kadar (ya da daha) aşırı bir sonucu sırf şans eseri görme olasılığıdır. Bir benzetme: Bir paranın hilesiz olduğunu varsayalım ($H_0$). On atışta on kez yazı gelirse, hilesiz bir parada bunun olasılığı $(1/2)^{10} = 1/1024 \approx 0.001$'dir. Bu sonuç "hilesiz para" varsayımı altında o kadar şaşırtıcıdır ki varsayımdan şüphe ederiz. p-değeri küçükse veri $H_0$ altında şaşırtıcıdır; büyükse şaşırtıcı değildir.
-
-Karar için önceden bir eşik seçilir, genellikle **0.05** (yüzde 5). Bu eşik, $H_0$ aslında doğruyken onu yanlışlıkla reddetme riskini en fazla %5'te tutmayı kabul ettiğimiz anlamına gelir. ADF için kural:
-
-- **p < 0.05:** $H_0$ reddedilir. Birim kök yoktur, seri durağan kabul edilir.
-- **p ≥ 0.05:** $H_0$ reddedilemez. Seriyi birim köklü kabul edip durağanlaştırmak için fark alırız (gerekirse log dönüşümüyle birlikte).
-
-İkinci durumdaki ince nokta özellikle önemlidir: **"Reddedilemedi", "kanıtlandı" demek değildir.** Mahkemede beraat eden sanık için "masum olduğu kanıtlandı" denmez, "suçu kanıtlanamadı" denir. p = 0.40 sonucu "birim kök olduğu kanıtlandı" anlamına gelmez; yalnızca durağanlığı gösterecek kadar güçlü delil yoktur. Kısa serilerde ADF'nin $H_0$'ı reddetmesi zordur. Bu yüzden ADF, hipotezleri tam ters kuran **KPSS** testiyle ($H_0$: seri durağandır) ve grafikle birlikte kullanılır.
-
-ADF, $\phi = 1$ olup olmadığını küçük bir cebir hilesiyle sınar. AR(1) denkleminin iki tarafından $x_{t-1}$ çıkarıldığında şu eşitlik elde edilir:
-
-```math
-\underbrace{x_t - x_{t-1}}_{\substack{\text{bugünkü}\\\text{değişim}}} = \overbrace{(\phi - 1)}^{\substack{\text{sınanan}\\\text{katsayı}}}\, \underbrace{x_{t-1}}_{\substack{\text{dünkü}\\\text{seviye}}} + \overbrace{\varepsilon_t}^{\text{şok}}, \qquad \text{yani} \qquad \underbrace{\nabla x_t}_{\text{birinci fark}} = (\phi - 1)\, x_{t-1} + \varepsilon_t
-```
-
-**Ne anlatıyor?** AR(1) denklemi seviye yerine değişim üzerinden yeniden yazılır: Bugünkü değişim, dünkü seviyenin $(\phi - 1)$ katı ile şokun toplamıdır.
-
-$\phi = 1$ ise sağdaki katsayı $\phi - 1 = 0$ olur; $\phi = 0.5$ ise $-0.5$ olur. Böylece "$`\phi = 1`$ mi?" sorusu "farkı alınmış seriyi önceki seviyeye bağlayan katsayı sıfır mı?" sorusuna dönüşür. Bu katsayı veriden **regresyonla** (*regression*; Latince *regressus*, "geri dönüş"; adın öyküsü Bölüm 7.1.1'de), yani verideki ilişkiyi en iyi açıklayan katsayıyı bulan yöntemle kestirilir. ADF'deki "genişletilmiş" (*augmented*) kelimesi, denkleme gecikmeli fark terimleri de eklendiğini anlatır. Regresyonun tam biçimi (orada bu katsayı $\gamma$ ile gösterilir; 3.2.1'deki otokovaryans fonksiyonu $\gamma(h)$ ile karıştırılmamalıdır), KPSS testi ve iki testin birlikte yorumlanması Bölüm 7.5'tedir.
-
-**Günlük hayattan bir örnek:** Gerilmiş bir lastik ne kadar çekilirse o kadar güçlü geri döner: Seviye ortalamadan uzaklaştıkça bir sonraki değişim onu geri çeker ($\phi - 1 < 0$). Birim kökte lastik kopmuştur: Seri itildiği yerde kalır ($\phi - 1 = 0$). ADF, "Lastik kopmuş mu?" sorusunu sorar. Benzetmenin sınırı: Seriye her dönem yeni şoklar da gelir; lastik geri çekerken onu yeniden iten küçük darbeler hiç bitmez.
-
-**Durağanlığı nasıl anlarız?**
-
-1. **Göz ile:** Seri çizilir. Belirgin bir trend, mevsimsellik ya da açılan bir "huni" varsa seri büyük olasılıkla durağan değildir.
-2. **ACF grafiği ile:** Durağan olmayan serilerde ACF çok yavaş söner (ayrıntısı Bölüm 6'da).
-3. **İstatistiksel testlerle:** ADF testi ($H_0$: birim kök var, yani seri durağan değil) ve KPSS testi ($H_0$: seri durağan). İki test zıt hipotezler kurduğu için birlikte kullanılması önerilir. Bu testlerin ARIMA modellemesindeki kullanımı Bölüm 7.5 ve 7.6.2'de gösterilmektedir.
-
-**Mini uygulama (R):** Beyaz gürültü ile rastgele yürüyüşü üretip karşılaştıralım ve ADF testinin ikisini ayırt edip edemediğine bakalım.
+Gerçek veride $\phi$'yi bilmeyiz; elimizde yalnızca gözlenmiş seri vardır. Bu seriden kestirilen katsayı, şans eseri 1'den biraz küçük ya da büyük çıkabilir. Seride birim kök olup olmadığına en yaygın kullanılan **ADF** (*Augmented Dickey-Fuller*, genişletilmiş Dickey-Fuller) testiyle karar veririz. Önce doğru cevabını bildiğimiz iki seri üretip testi çalıştıralım: beyaz gürültü (durağan) ve rastgele yürüyüş (birim köklü).
 
 ```r
 set.seed(42)
@@ -469,7 +472,9 @@ adf.test(diff(rastgele_yuruyus))  # farkı alınınca durağanlaşır
 #> Warning: p-value smaller than printed p-value
 ```
 
-Bu kodda durağan seriyi ve birim köklü seriyi bilerek biz üretiyoruz. Doğru cevabı önceden bildiğimiz için hem iki serinin grafikte nasıl farklı göründüğünü görebilir hem de ADF testinin doğru karar verip vermediğini kontrol edebiliriz. Kodu satır satır okuyalım:
+Bu kodda durağan seriyi ve birim köklü seriyi bilerek biz üretiyoruz. Doğru cevabı önceden bildiğimiz için hem iki serinin grafikte nasıl farklı göründüğünü görebilir hem de ADF testinin doğru karar verip vermediğini kontrol edebiliriz. Kodun her satırının ayrıntılı açıklaması aşağıdaki katlanır kutudadır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `set.seed(42)`: Bilgisayarın ürettiği "rastgele" sayılar aslında bir formülle, bir başlangıç noktasından yola çıkarak üretilir. `set.seed()` bu başlangıç noktasını (*tohum*, seed) sabitler. Böylece kodu her çalıştıran aynı "rastgele" sayıları alır ve aşağıdaki çıktıları aynen görür. 42 sayısının özel bir anlamı yoktur; başka bir sayı farklı ama yine tekrarlanabilir sonuçlar verir.
 2. `beyaz_gurultu <- rnorm(200)`: `rnorm()`, **normal dağılımdan** (çan eğrisi biçimli dağılım) rastgele sayılar üretir. Tek argümanı olan 200, kaç sayı üretileceğidir. Fonksiyonun `mean` (ortalama) ve `sd` (standart sapma) argümanları yazılmadığı için varsayılan değerleri, yani ortalama 0 ve standart sapma 1 kullanılır. Sonuç 200 sayılık bir vektördür ve `<-` ile `beyaz_gurultu` adıyla saklanır. Bu sayılar birbirinden bağımsız $\varepsilon_t$ şoklarıdır, yani beyaz gürültüdür. Satır sonundaki `# durağan` bir yorumdur.
@@ -481,17 +486,62 @@ Bu kodda durağan seriyi ve birim köklü seriyi bilerek biz üretiyoruz. Doğru
 8. `adf.test(rastgele_yuruyus)`: Aynı testi rastgele yürüyüşe uygular.
 9. `adf.test(diff(rastgele_yuruyus))`: İçten dışa: Önce `diff()` birinci farkı alır, $\nabla x_t = x_t - x_{t-1}$. Her eleman bir öncekinden çıkarıldığı için sonuç 199 sayılık bir vektördür. Rastgele yürüyüşün farkı, onu oluşturan şokların kendisidir. Sonra bu farklar ADF testine verilir. Gecikme sayısı yine 5'tir ($198^{1/3} \approx 5.83$).
 
+</details>
+
 İki grafik yan yana çıkar. Solda beyaz gürültü, yaklaşık −3 ile +2.7 arasında, hep sıfır çizgisinin çevresinde ve serinin başından sonuna aynı genişlikte dalgalanır. Sağda rastgele yürüyüş sabit bir düzeye bağlı değildir: uzun süre aşağı inip yaklaşık −8'e kadar düşer, sonra yeniden +2 dolayına çıkar. Durağan olmayan bir serinin "dönülecek bir çizgisi olmaması" bu görüntüdür.
+
+**Çıktı nasıl okunur?** Karar için yalnızca p-değerine bakılır:
+
+- **p < 0.05:** Birim kök yoktur, seri durağan kabul edilir.
+- **p ≥ 0.05:** Birim kök olmadığı gösterilemez. Seri durağan değil kabul edilir ve durağanlaştırmak için farkı alınır (gerekirse log dönüşümüyle birlikte).
+
+Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p = 0.01) p < 0.05'tir ve seri durağan bulunur; rastgele yürüyüşte (−1.92, p = 0.61) bulunmaz. Üç karar da bildiğimiz doğru cevapla örtüşür: Tek bir fark birim kökü ortadan kaldırmıştır, yani $\nabla x_t = \varepsilon_t$ ilişkisi uygulamada da görülür.
 
 Her `adf.test()` çıktısı aynı satırlardan oluşur (notta yer kazanmak için ikinci ve üçüncü çıktıda ilk iki satır, yani test adı ve `data:` satırı gösterilmemiştir):
 
 - `Dickey-Fuller = -5.6389`: Test regresyonundan hesaplanan istatistik. Ne kadar negatifse birim kök aleyhine delil o kadar güçlüdür ve p-değeri o kadar küçük çıkar.
-- `Lag order = 5`: Kullanılan gecikmeli fark terimi sayısı (7. madde).
+- `Lag order = 5`: Kullanılan gecikmeli fark terimi sayısı (kod açıklamasının 7. maddesi).
 - `p-value = 0.01`: Karar için bakacağımız asıl sayı.
 - `alternative hypothesis: stationary`: Testin **sonucu değil**, sınanan alternatif hipotezdir ($H_1$: seri durağandır). Bu satır her çıktıda aynıdır; seri durağan olsa da olmasa da yazılır. Kararı p-değeri verir.
 - `Warning: p-value smaller than printed p-value`: R bu uyarıyı ekranda `Warning message: In adf.test(beyaz_gurultu) : p-value smaller than printed p-value` biçiminde yazar. `adf.test()` p-değerini hazır bir tablodan okuduğu için sonucu 0.01 ile 0.99 arasına sıkıştırır. Gerçek p-değeri 0.01'den küçük olduğunda 0.01 yazar ve bu uyarıyı verir. Bu bir hata değildir; "p-değeri en fazla 0.01" diye okunur.
 
-Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p = 0.01) $H_0$ reddedilir; rastgele yürüyüşte (−1.92, p = 0.61) reddedilemez. Üç karar da bildiğimiz doğru cevapla örtüşür: Tek bir fark birim kökü ortadan kaldırmıştır, yani $\nabla x_t = \varepsilon_t$ ilişkisi uygulamada da görülür.
+**Test neyi sınıyor? Hipotezler ve p-değeri.** ADF iki iddiayı karşı karşıya koyar:
+
+- **Sıfır hipotezi** $H_0$: "Seride birim kök vardır ($\phi = 1$); seri durağan değildir."
+- **Alternatif hipotez** $H_1$: "Birim kök yoktur ($\phi < 1$); seri durağandır." R çıktılarında görülen `alternative hypothesis: stationary` satırı tam olarak bunu söyler. (Bazı kaynaklarda $H_1$ yerine $H_a$ yazılır.)
+
+Hipotez testini bir mahkemeye benzetebiliriz. Sanık, suçu kanıtlanana kadar **masum** kabul edilir. ADF'de "masumiyet" varsayımı $H_0$'dır: Seri, aksi kanıtlanana kadar birim köklü kabul edilir. Veri (delil) bu varsayımla çok zor bağdaşıyorsa $H_0$ **reddedilir** ve seri durağan kabul edilir.
+
+Delilin gücünü **p-değeri** ölçer: $H_0$ doğru olsaydı, elimizdeki kadar (ya da daha) aşırı bir sonucu sırf şans eseri görme olasılığıdır. Bir benzetme: Bir paranın hilesiz olduğunu varsayalım ($H_0$). On atışta on kez yazı gelirse, hilesiz bir parada bunun olasılığı $(1/2)^{10} = 1/1024 \approx 0.001$'dir. Bu sonuç "hilesiz para" varsayımı altında o kadar şaşırtıcıdır ki varsayımdan şüphe ederiz. p-değeri küçükse veri $H_0$ altında şaşırtıcıdır; büyükse şaşırtıcı değildir.
+
+Karar için önceden bir eşik seçilir, genellikle **0.05** (yüzde 5). Bu eşik, $H_0$ aslında doğruyken onu yanlışlıkla reddetme riskini en fazla %5'te tutmayı kabul ettiğimiz anlamına gelir. Yukarıdaki okuma kuralının hipotez diliyle yazılışı şöyledir:
+
+- **p < 0.05:** $H_0$ reddedilir. Birim kök yoktur, seri durağan kabul edilir.
+- **p ≥ 0.05:** $H_0$ reddedilemez. Seriyi birim köklü kabul edip durağanlaştırmak için fark alırız (gerekirse log dönüşümüyle birlikte).
+
+İkinci durum (p ≥ 0.05) için ince bir nokta özellikle önemlidir: **"Reddedilemedi", "kanıtlandı" demek değildir.** Mahkemede beraat eden sanık için "masum olduğu kanıtlandı" denmez, "suçu kanıtlanamadı" denir. p = 0.40 sonucu "birim kök olduğu kanıtlandı" anlamına gelmez; yalnızca durağanlığı gösterecek kadar güçlü delil yoktur. Kısa serilerde ADF'nin $H_0$'ı reddetmesi zordur. Bu yüzden ADF, hipotezleri tam ters kuran **KPSS** testiyle ($H_0$: seri durağandır) ve grafikle birlikte kullanılır.
+
+<details><summary>Matematiğini merak edenler için: ADF testi φ = 1'i nasıl sınar?</summary>
+
+ADF, $\phi = 1$ olup olmadığını küçük bir cebir hilesiyle sınar. AR(1) denkleminin iki tarafından $x_{t-1}$ çıkarıldığında şu eşitlik elde edilir:
+
+```math
+\underbrace{x_t - x_{t-1}}_{\substack{\text{bugünkü}\\\text{değişim}}} = \overbrace{(\phi - 1)}^{\substack{\text{sınanan}\\\text{katsayı}}}\, \underbrace{x_{t-1}}_{\substack{\text{dünkü}\\\text{seviye}}} + \overbrace{\varepsilon_t}^{\text{şok}}, \qquad \text{yani} \qquad \underbrace{\nabla x_t}_{\text{birinci fark}} = (\phi - 1)\, x_{t-1} + \varepsilon_t
+```
+
+**Ne anlatıyor?** AR(1) denklemi seviye yerine değişim üzerinden yeniden yazılır: Bugünkü değişim, dünkü seviyenin $(\phi - 1)$ katı ile şokun toplamıdır.
+
+$\phi = 1$ ise sağdaki katsayı $\phi - 1 = 0$ olur; $\phi = 0.5$ ise $-0.5$ olur. Böylece "$`\phi = 1`$ mi?" sorusu "farkı alınmış seriyi önceki seviyeye bağlayan katsayı sıfır mı?" sorusuna dönüşür. Bu katsayı veriden **regresyonla** (*regression*; Latince *regressus*, "geri dönüş"; adın öyküsü Bölüm 7.1.1'de), yani verideki ilişkiyi en iyi açıklayan katsayıyı bulan yöntemle kestirilir. ADF'deki "genişletilmiş" (*augmented*) kelimesi, denkleme gecikmeli fark terimleri de eklendiğini anlatır. Regresyonun tam biçimi (orada bu katsayı $\gamma$ ile gösterilir; 3.2.1'deki otokovaryans fonksiyonu $\gamma(h)$ ile karıştırılmamalıdır), KPSS testi ve iki testin birlikte yorumlanması Bölüm 7.5'tedir.
+
+**Günlük hayattan bir örnek:** Gerilmiş bir lastik ne kadar çekilirse o kadar güçlü geri döner: Seviye ortalamadan uzaklaştıkça bir sonraki değişim onu geri çeker ($\phi - 1 < 0$). Birim kökte lastik kopmuştur: Seri itildiği yerde kalır ($\phi - 1 = 0$). ADF, "Lastik kopmuş mu?" sorusunu sorar. Benzetmenin sınırı: Seriye her dönem yeni şoklar da gelir; lastik geri çekerken onu yeniden iten küçük darbeler hiç bitmez.
+
+</details>
+
+**Durağanlığı nasıl anlarız?**
+
+1. **Göz ile:** Seri çizilir. Belirgin bir trend, mevsimsellik ya da açılan bir "huni" varsa seri büyük olasılıkla durağan değildir.
+2. **ACF grafiği ile:** Durağan olmayan serilerde ACF çok yavaş söner (ayrıntısı Bölüm 6'da).
+3. **İstatistiksel testlerle:** ADF testi ($H_0$: birim kök var, yani seri durağan değil) ve KPSS testi ($H_0$: seri durağan). İki test zıt hipotezler kurduğu için birlikte kullanılması önerilir. Bu testlerin ARIMA modellemesindeki kullanımı Bölüm 7.5 ve 7.6.2'de gösterilmektedir.
 
 > **Uygulama 3.2d · ADF testi $`\phi = 0.95`$'i ayırt edebilir mi?** (R, ~5 dk)
 >
@@ -551,8 +601,12 @@ Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p =
 
 **Tanım:**
 
-- **Sürekli zamanlı seri:** $\lbrace x(t) : t \in \mathbb{R}\rbrace$. Zaman ekseni kesintisizdir.
-- **Kesikli zamanlı seri:** $\lbrace x_t : t \in \mathbb{Z}\rbrace$. Gözlemler yalnızca belirli anlarda vardır. Sürekli bir süreçten $\Delta t$ aralıklarla **örnekleme (sampling)** yapılarak elde edilir:
+- **Sürekli zamanlı seri:** Zaman ekseni kesintisizdir; değer zamanın her anında tanımlıdır. Gösterimi parantezlidir: $x(t)$. Burada $t = 2.37$ saat bile olabilir.
+- **Kesikli zamanlı seri:** Gözlemler yalnızca belirli anlarda vardır; gösterimi alt indislidir: $x_t$, $t = 0, 1, 2, \dots$ Sürekli bir süreçten $\Delta t$ aralıklarla **örnekleme (sampling)** yapılarak elde edilir: $x_t = x(t \cdot \Delta t)$. Örneğin her 15 dakikada bir ölçüm yapılıyorsa ($\Delta t = 0.25$ saat), $x_8 = x(8 \cdot 0.25) = x(2)$, yani ölçüm başladıktan 2 saat sonraki değerdir.
+
+<details><summary>Matematiğini merak edenler için: küme gösterimi</summary>
+
+Kaynaklarda iki tür seri küme gösterimiyle yazılır: sürekli zamanlı seri $\lbrace x(t) : t \in \mathbb{R}\rbrace$, kesikli zamanlı seri $\lbrace x_t : t \in \mathbb{Z}\rbrace$. Örnekleme ilişkisi ise şöyledir:
 
 ```math
 \underbrace{x_t}_{\substack{t\text{'nci}\\\text{gözlem}}} = \overbrace{x(t \cdot \Delta t)}^{\substack{\text{sürekli sürecin}\\t \cdot \Delta t\text{ anındaki değeri}}}, \qquad \underbrace{t = 0, 1, 2, \dots}_{\text{örnek numarası}}
@@ -562,7 +616,7 @@ Beyaz gürültüde (−5.64, p = 0.01) ve farkı alınmış seride (−6.09, p =
 
 > **Simge notu:** $`x(t)`$ *(x parantez t)*: sürekli zamanda t anındaki değer · $`\mathbb{Z}`$ *(tam sayılar)*: …, −1, 0, 1, 2, … kümesi · $`\Delta t`$ *(delta t)*: örnekleme aralığı · $`\cdot`$ *(çarpı)*: çarpma
 
-İki gösterim arasındaki fark önemlidir: Parantezli $x(t)$ zamanın her anında tanımlıdır ($t = 2.37$ saat bile olabilir), alt indisli $x_t$ ise yalnızca tam sayı sıra numaralarında vardır. Formül, kesikli serinin $t$. gözleminin sürekli süreçte hangi ana karşılık geldiğini söyler. Örneğin her 15 dakikada bir ölçüm yapılıyorsa ($\Delta t = 0.25$ saat), $x_8 = x(8 \cdot 0.25) = x(2)$, yani ölçüm başladıktan 2 saat sonraki değerdir.
+</details>
 
 ![Sürekli ve kesikli zaman](../images/ts_discrete_continuous.svg)
 
@@ -627,15 +681,7 @@ Bu dersteki ve gerçek dünyadaki analizlerin **büyük çoğunluğu kesikli zam
 
 **Tanım:**
 
-- **Deterministik seri:** Tamamen bilinen bir fonksiyonla ifade edilir, hiçbir belirsizlik içermez:
-
-```math
-x_t = \underbrace{f(t)}_{\substack{\text{zamanın bilinen}\\\text{fonksiyonu}}}, \qquad \text{örneğin} \quad x_t = \underbrace{A}_{\text{genlik}} \underbrace{\sin\left(\frac{2\pi t}{P}\right)}_{\substack{\text{her }P\text{ adımda}\\\text{tekrar eden dalga}}} + \overbrace{\beta t}^{\substack{\text{doğrusal}\\\text{trend}}}
-```
-
-**Ne anlatıyor?** Deterministik bir seride her değer, zamanın bilinen bir fonksiyonundan hatasız hesaplanır. Örnekteki seri, her $P$ adımda kendini tekrarlayan bir dalga ile doğrusal bir trendin toplamıdır.
-
-> **Simge notu:** $`f(t)`$ *(ef t)*: zamanın bilinen bir fonksiyonu · $`A`$: dalganın genliği · $`\pi`$ *(pi)*: ≈ 3.14159 sabiti. Bölüm 3.2'deki $`\phi`$ (fi) bir katsayıdır, buradaki $`\pi`$ ise değişmeyen bir sayıdır · $`P`$: dalganın periyodu · $`\beta`$ *(beta)*: doğrusal trendin eğimi
+- **Deterministik seri:** Zamanın tamamen bilinen bir fonksiyonudur, $x_t = f(t)$; hiçbir belirsizlik içermez. Örneğin her $P$ adımda tekrar eden bir dalga ile doğrusal bir trendin toplamı: $x_t = A \sin(2\pi t / P) + \beta t$. Burada $A$ dalganın genliği, $P$ periyodu, $\beta$ trendin eğimidir; $\pi \approx 3.14159$ bilinen sabittir.
 
 Sinüs ($\sin$) fonksiyonu, düzenli bir dalga üreten fonksiyondur: −1 ile +1 arasında gidip gelir ve girdisi $2\pi$ kadar ilerleyince kendini tekrar eder. Formüldeki $2\pi t / P$ ifadesi, dalganın her $P$ adımda bir tamamlanmasını sağlar. Aylık veride $P = 12$ alalım:
 
@@ -652,9 +698,7 @@ Dalga 12 ayda bir tam tur atar ve 13. aydan itibaren aynı değerleri tekrarlar.
 x_t = \underbrace{f(t)}_{\text{sistematik kısım}} + \overbrace{\varepsilon_t}^{\text{rastgele kısım}}, \qquad \varepsilon_t \sim \text{iid}(0, \sigma^2)
 ```
 
-**Ne anlatıyor?** Stokastik seri, zamanın bilinen bir fonksiyonu olan sistematik kısım ile önceden bilinemeyen rastgele kısmın toplamıdır. Rastgele kısım, Bölüm 2.2'deki beyaz gürültüdür: ortalaması 0, varyansı $\sigma^2$ olan bağımsız ve özdeş dağılımlı şoklardan oluşur.
-
-> **Simge notu:** $`\lbrace X_t \rbrace`$ *(büyük X t)*: stokastik süreç, yani her t için bir rastgele değişken · $`\sim`$ *(tilda)*: "… dağılımına sahiptir" · $`\text{iid}(0, \sigma^2)`$ *(ay-ay-di sıfır, sigma kare)*: ortalaması 0, varyansı σ² olan bağımsız ve özdeş dağılımlı değişkenler
+**Ne anlatıyor?** Stokastik seri, zamanın bilinen bir fonksiyonu olan sistematik kısım ile önceden bilinemeyen rastgele kısmın toplamıdır. Rastgele kısım, Bölüm 2.2'deki beyaz gürültüdür: ortalaması 0, varyansı $\sigma^2$ olan bağımsız ve özdeş dağılımlı (*iid*) şoklardan oluşur. Formüldeki $\sim$ işareti "… dağılımına sahiptir" diye okunur.
 
 Büyük harf $X_t$ ile küçük harf $x_t$ arasındaki fark, zar ile zarın gösterdiği sayı arasındaki fark gibidir. $X_t$ henüz atılmamış zardır: hangi değeri alacağı belli değildir, yalnızca olasılıkları bilinir (**rastgele değişken**). $x_t$ ise atış yapıldıktan sonra gözlenen sayıdır, örneğin 4.
 
@@ -791,6 +835,101 @@ Derste kullanacağımız serilerin sınıflandırması:
    → Hayır. p = 0.32 > 0.05 olduğu için $`H_0`$ (birim kök var) yalnızca **reddedilemez**; bu bir kanıt değil, durağanlığı gösterecek delilin yetersiz olduğu anlamına gelir. Uygulamada seri birim köklü kabul edilip farkı alınır, sonuç KPSS testi ve grafikle desteklenir (Bölüm 7.5).
 
 </details>
+
+---
+
+### 3.6. Laboratuvar: Bir Seriyi Adım Adım Durağanlaştırmak
+
+Bölüm 7'de ARIMA kurmadan önce sorulacak ilk soru şudur: **Bu seriyi durağan yapmak için ne kadar fark almalıyım?** Bu laboratuvarda soruyu `AirPassengers` için adım adım yanıtlayacağız. Her adımda iki testi ve grafiği birlikte okuyacağız:
+
+- **ADF** (3.2.5): p < 0.05 ise seri durağandır.
+- **KPSS**: Hipotezleri ADF'nin tersine kurar ($H_0$: seri durağandır). Bu yüzden okuması da terstir: **KPSS'de p < 0.05 ise seri durağan değildir.** Ayrıntısı Bölüm 7.5'tedir.
+
+İki test aynı şeyi söylediğinde karar güvenlidir; çeliştiklerinde grafiğe bakılır.
+
+> **Uygulama 3.6 · `AirPassengers`'ı durağanlaştırın** (R, ~6 dk)
+>
+> `teshis()`, bir serinin iki test p-değerini yan yana döndüren küçük bir fonksiyondur. `suppressWarnings()`, p-değeri tablonun ucuna dayandığında çıkan uyarıları gizler. `ndiffs()` ve `nsdiffs()` ise `forecast` paketinin "kaç fark gerekli?" sorusunu otomatik yanıtlayan fonksiyonlarıdır.
+>
+> ```r
+> library(tseries); library(forecast)
+> teshis <- function(x) suppressWarnings(c(ADF = adf.test(x)$p.value, KPSS = kpss.test(x)$p.value))
+> ap <- AirPassengers
+> adimlar <- list(
+>   ham             = ap,
+>   log             = log(ap),                         # büyüyen dalgaları bastır (Bölüm 2.4)
+>   log_fark        = diff(log(ap)),                   # trendi kaldır: birinci fark
+>   log_fark_mevsim = diff(diff(log(ap)), lag = 12)    # mevsimselliği kaldır: 12 aylık fark
+> )
+> par(mfrow = c(2, 2)); for (a in names(adimlar)) plot(adimlar[[a]], main = a); par(mfrow = c(1, 1))
+> round(t(sapply(adimlar, teshis)), 3)                 # her adım bir satır
+> sapply(adimlar[3:4], function(x) round(acf(x, plot = FALSE)$acf[13], 2))   # 12. gecikmedeki ACF
+> c(d = ndiffs(log(ap)), D = nsdiffs(log(ap)))         # kaç normal, kaç mevsimsel fark?
+> ```
+>
+> `acf(...)$acf[13]`, 12. gecikmedeki otokorelasyondur; ilk eleman 0. gecikme olduğu için 12. gecikme 13. sıradadır.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+>                  ADF KPSS
+> ham             0.01 0.01
+> log             0.01 0.01
+> log_fark        0.01 0.10
+> log_fark_mevsim 0.01 0.10
+>
+>        log_fark log_fark_mevsim
+>            0.84           -0.39
+>
+> d D
+> 1 1
+> ```
+>
+> Satır satır okuyalım:
+>
+> 1. **Ham ve log seride iki test çelişir.** ADF p = 0.01 ile "durağan" der, KPSS p = 0.01 ile "durağan değil" der. Grafik KPSS'yi doğrular: Seri açıkça yükselmektedir. ADF'nin yanılmasının nedeni, `adf.test()`'in alternatif hipotezinin "seri bir **trend çevresinde** durağandır" olmasıdır (3.2.5'teki kod açıklamasının 7. maddesi). Düzgün yükselen bir seri bu alternatife uyar. **Tek bir teste güvenmeyin.**
+> 2. **Birinci farktan sonra testler anlaşır** (ADF 0.01, KPSS 0.10): Trend kalkmıştır.
+> 3. **Ama mevsimsellik hâlâ oradadır.** `log_fark`'ın 12. gecikmedeki ACF'si 0.84'tür: Bu ay ile geçen yılın aynı ayı hâlâ çok benzer. ADF ve KPSS yalnızca bir adımlık birim köke bakar, 12 aylık tekrarı görmez; mevsimselliği ACF (Bölüm 6) gösterir. Mevsimsel farktan sonra bu tepe kaybolur. Kalan −0.39, Bölüm 7'deki modelin mevsimsel MA teriminin (`sma1`) yakalayacağı izdir.
+> 4. `ndiffs()` ve `nsdiffs()` aynı kararı otomatik verir: bir normal fark ($d = 1$) ve bir mevsimsel fark ($D = 1$). Bölüm 7'deki `auto.arima()`'nın `log(AirPassengers)` için seçtiği ARIMA(0,1,1)(0,1,1)[12] modelindeki iki 1 tam olarak bunlardır.
+>
+> **Şimdi siz:** Aynı adımları `UKgas` (İngiltere'nin çeyreklik gaz tüketimi, 1960–1986) için uygulayın. Çeyreklik veride bir yıl 4 gözlemdir; bu yüzden mevsimsel fark `lag = 4` ile alınır ve mevsimsel tepe ACF'nin 4. gecikmesinde (`$acf[5]`) aranır.
+>
+> 1. Hangi adımda iki test anlaşır?
+> 2. Birinci farktan sonra mevsimsellik kalıyor mu?
+> 3. `ndiffs()` ve `nsdiffs()` ne der?
+> 4. Ham seride ADF bu kez neden `AirPassengers`'taki gibi yanılmadı? (İpucu: `plot(UKgas)` ile trendin biçimine bakın.)
+>
+> <details><summary>Cevap</summary>
+>
+> ```r
+> g <- UKgas
+> adimlar_g <- list(ham = g, log = log(g), log_fark = diff(log(g)),
+>                   log_fark_mevsim = diff(diff(log(g)), lag = 4))
+> round(t(sapply(adimlar_g, teshis)), 3)
+> sapply(adimlar_g[3:4], function(x) round(acf(x, plot = FALSE)$acf[5], 2))
+> c(d = ndiffs(log(g)), D = nsdiffs(log(g)))
+> ```
+>
+> ```text
+>                   ADF KPSS
+> ham             0.739 0.01
+> log             0.570 0.01
+> log_fark        0.010 0.10
+> log_fark_mevsim 0.010 0.10
+>
+>        log_fark log_fark_mevsim
+>            0.93           -0.33
+>
+> d D
+> 1 1
+> ```
+>
+> 1. Ham ve log seride iki test de "durağan değil" der (ADF 0.739 ve 0.570, KPSS 0.01). Birinci farktan sonra ikisi de "durağan" der.
+> 2. Kalır: `log_fark`'ın 4. gecikmedeki ACF'si 0.93'tür, mevsimsellik `AirPassengers`'takinden bile güçlüdür. Mevsimsel farktan sonra −0.33'e iner.
+> 3. $d = 1$, $D = 1$: `AirPassengers`'la aynı karar. Bu seriye de bir normal, bir mevsimsel fark alınmış bir model kurulur.
+> 4. `UKgas`'ın trendi düz bir çizgi değildir: Seri 1970'e kadar yavaş yükselir, sonra hızla tırmanır; mevsimsel dalgalar da giderek büyür. Düz bir trend çizgisi çevresinde dalgalanmadığı için ADF'nin "trend çevresinde durağan" alternatifine uymaz ve test birim kökü reddedemez. Ders aynıdır: ADF'nin kararı, alternatif hipotezin seriye uyup uymadığına bağlıdır; grafiğe ve KPSS'ye birlikte bakın.
+>
+> </details>
 
 ---
 
