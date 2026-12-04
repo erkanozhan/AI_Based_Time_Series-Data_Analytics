@@ -14,6 +14,49 @@ Bölüm 10'da yapay zekanın zaman serisine nasıl uygulandığını kavramsal o
 
 Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve gradyan inişi kavramları 10.2.1'de anlatıldı; bu bölüm onları doğrudan kullanır.
 
+**Önce sonucu görelim.** Bölümün sonunda (13.5) bütün yöntemleri aynı 60 aylık test döneminde (1956–1960) karşılaştıracağız. Her yöntem her ay bir sonraki ayı tahmin edecek. Tablonun derin öğrenme gerektirmeyen üç satırını şimdiden hesaplayalım:
+
+```python
+import pandas as pd
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+seri = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")["Passengers"].astype(float)
+seri.index.freq = "MS"
+egitim, test = seri.iloc[:84], seri.iloc[84:]            # 1949-1955 eğitim, 1956-1960 test (60 ay)
+sarima = SARIMAX(egitim, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12), trend="c").fit(disp=False)
+tahminler = {"SARIMA": sarima.extend(test).fittedvalues,  # her ay, bir önceki aya kadarki bilgiyle
+             "Mevsimsel naive": seri.shift(12).iloc[84:],  # geçen yılın aynı ayı
+             "Naive": seri.shift(1).iloc[84:]}             # geçen ay
+for ad, p in tahminler.items():
+    print(f"{ad:16s} RMSE: {((test - p) ** 2).mean() ** 0.5:.2f}")
+```
+
+```text
+SARIMA           RMSE: 13.96
+Mevsimsel naive  RMSE: 42.54
+Naive            RMSE: 45.57
+```
+
+Bu bölümde kuracağımız üç sinir ağı aynı testte şu sonuçları verdi (13.5; sinir ağı sayıları tohuma bağlıdır):
+
+| Yöntem | Tek adımlı test RMSE |
+| --- | ---: |
+| SARIMA | 13.96 |
+| 1D-CNN | 31.21 |
+| Mevsimsel naive | 42.54 |
+| Naive | 45.57 |
+| LSTM | 46.19 |
+| GRU | 183.64 |
+
+Yani derin bir model kendiliğinden kazanmaz. LSTM, "geçen ayı kopyala" diyen naive yöntemle aynı düzeydedir; GRU ise ondan dört kat kötüdür. Bölüm bunun nedenlerini adım adım açıklıyor:
+
+1. Seri, sinir ağının beklediği üç boyutlu biçime nasıl getirilir? (13.1)
+2. LSTM ve GRU nasıl kurulur, sonuçları neden tohuma bu kadar duyarlıdır? (13.2 ve 13.3)
+3. 1D-CNN seriye nasıl bakar? (13.4)
+4. Yöntemler adil biçimde nasıl karşılaştırılır? (13.5)
+
+Sondaki laboratuvarda (13.6) aynı küçük GRU'yu farklar üzerinden eğitip SARIMA ile yarışır hâle getireceksiniz.
+
 ### 13.1. Ortak Veri Hazırlığı
 
 > **Kod dosyası:** [`Codes/python/ch13_derin_ogrenme.py`](../Codes/python/ch13_derin_ogrenme.py) · [Notebook](../Codes/notebooks/ch13_derin_ogrenme.ipynb) · [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch13_derin_ogrenme.ipynb)
@@ -21,7 +64,6 @@ Nöron, ağırlık, yanlılık, aktivasyon (ReLU, sigmoid, tanh), katman ve grad
 > Bu bölümdeki kodların tamamı bu dosyada. Bilgisayarınızda çalıştırmak için depo kök dizininde `python Codes/python/ch13_derin_ogrenme.py` komutunu kullanın ya da dosyayı VS Code'da açıp hücre hücre çalıştırın. Kurulum yapmadan denemek için Colab bağlantısını kullanabilirsiniz.
 >
 > Dosya 13.1–13.5 sırasıyla çalışır. 13.5'te SARIMA katsayıları eğitim dönemiyle kestirilir ve tahmin başlangıcı ilerledikçe filtre yeni gözlemlerle güncellenir.
-
 
 Bu alt bölümdeki kod, 13.2–13.5'teki bütün modellerin başlangıç noktasıdır. Burada üç şey yapıyoruz: veriyi eğitim ve test olarak ayırmak, ölçeklemek ve kayan pencereyle Keras'ın beklediği üç boyutlu şekle getirmek. **Keras**, Python'da sinir ağı kurmayı birkaç satıra indiren bir kütüphanedir ve **TensorFlow** kütüphanesinin içinde gelir (`tensorflow.keras`).
 
@@ -74,7 +116,9 @@ Eğitim: 84 ay, Test: 60 ay
 Ölçeklenmiş test üst değeri: 1.99
 ```
 
-Kodu satır satır okuyalım:
+Kısaca: Tohum sabitlenir, 144 aylık seri tek sütunlu bir tabloya çevrilir, ilk 84 ay eğitim olarak ayrılır ve ölçekleyici yalnızca bu 84 ayla öğrenilip bütün seriye uygulanır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `import numpy as np` satırı NumPy kütüphanesini yükler ve ona kısa bir takma ad (`np`) verir; bundan sonra `np.array(...)` yazmak yeterlidir. `from sklearn.preprocessing import MinMaxScaler` ise kütüphanenin tamamını değil, yalnızca adı geçen aracı getirir.
 2. `tf.keras.utils.set_random_seed(SEED)` rastgele sayı üreteçlerini sabit bir başlangıç değerine (**tohum**, *seed*) bağlar. Sinir ağının ağırlıkları başta rastgele seçildiği için tohum sabitlenmezse her çalıştırmada farklı bir model elde edilir. Tohum aynı makinede sonuçları büyük ölçüde tekrarlanabilir kılar. Yine de işletim sistemi, işlemci ve TensorFlow sürümü değiştiğinde sayılar biraz farklı çıkabilir; bu bölümde verdiğimiz derin öğrenme sonuçlarını bu yüzden "yaklaşık" olarak okuyun. GPU'da çalışırken bazı işlemler tohum sabit olsa bile her seferinde biraz farklı sonuç verebilir; aynı makinede birebir aynı sayılar gerekiyorsa tohumdan sonra `tf.config.experimental.enable_op_determinism()` satırı eklenir, karşılığında eğitim yavaşlar.
@@ -84,9 +128,11 @@ Kodu satır satır okuyalım:
 6. `scaler.fit(...)` yalnızca eğitim dönemine bakarak en küçük (104) ve en büyük (364) değeri **öğrenir**; `scaler.transform(dataset)` formülü serinin tamamına **uygular** (fit ile transform ayrımı: 10.1.4'teki not).
 7. Son üç `print` satırı birer f-string'dir: `f"...{değişken:.2f}..."` küme parantezindeki değeri metnin içine, virgülden sonra 2 basamakla yazar.
 
+</details>
+
 **Çıktının yorumu:** Eğitim döneminin ölçeklenmiş değerleri tam olarak 0–1 aralığındadır; test döneminin üst değeri ise yukarıda hesapladığımız 1.99'dur. 10.1.4'te gördüğümüz gibi bu bir hata değildir: Model, eğitimde hiç görmediği büyüklükte değerleri tahmin etmek zorundadır.
 
-> **Not —** Güçlü trend içeren serilerde sinir ağları eğitim aralığının dışına **ekstrapolasyon** (bilinen aralığın dışına taşma) yapmakta zorlanır ve tahminler sistematik olarak düşük kalabilir. Bunu hafifletmek için seriye önce log dönüşümü ve/veya fark alma (Bölüm 2.4 ve 7.6.3) uygulanıp model farklar üzerinde eğitilebilir; aynı fikrin XGBoost'taki uygulaması Bölüm 11.4.2'dedir. Bu bölümde kodu sade tutmak için ham seriyle çalışıyoruz.
+> **Not —** Güçlü trend içeren serilerde sinir ağları eğitim aralığının dışına **ekstrapolasyon** (bilinen aralığın dışına taşma) yapmakta zorlanır ve tahminler sistematik olarak düşük kalabilir. Bunu hafifletmek için seriye önce log dönüşümü ve/veya fark alma (Bölüm 2.4 ve 7.6.3) uygulanıp model farklar üzerinde eğitilebilir; aynı fikrin XGBoost'taki uygulaması Bölüm 11.4.2'dedir. Bu bölümde kodu sade tutmak için ham seriyle çalışıyoruz; farklar üzerinden eğitimi 13.6'daki laboratuvarda deneyeceğiz.
 
 #### 13.1.2. Kayan Pencere: Seriden Girdi-Hedef Çiftlerine
 
@@ -312,7 +358,9 @@ plt.legend()
 plt.show()
 ```
 
-Kodun önemli satırları şunlardır:
+Kısaca: Katmanlar sırayla dizilir (girdi → LSTM → Dense), `compile` ile kayıp ve optimizasyon yöntemi seçilir, `fit` ile 72 eğitim penceresi 100 kez modelden geçirilir, `predict` ve `inverse_transform` ile tahminler yolcu sayısına çevrilir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. **`Sequential()`** boş bir model açar; `add(...)` ile eklenen katmanlar verinin içinden sırayla geçeceği bir hat oluşturur: girdi → LSTM → Dense → tahmin.
 2. **`Input(shape=(look_back, 1))`** modele her örneğin şeklini bildirir: 12 zaman adımı, her adımda 1 özellik. Örnek sayısı (72) yazılmaz, çünkü model aynı şekildeki istediği sayıda örneği işleyebilir. (Eski Keras sürümlerinde bu bilgi `LSTM(50, input_shape=(12, 1))` biçiminde katmanın içine yazılırdı. Keras 3 bu yazımda uyarı verir ve ayrı bir `Input` satırını önerir.)
@@ -329,6 +377,8 @@ Kodun önemli satırları şunlardır:
 8. **`predict(trainX, verbose=0)`** her örnek için bir tahmin üretir; sonuç `(72, 1)` şeklinde, 0–1 ölçeğinde bir tablodur. `inverse_transform` tahminleri yolcu sayısına geri çevirir. `test_predict[:, 0]` "bütün satırlar, 0. sütun" demektir ve tabloyu düz bir diziye indirir.
 9. **RMSE** (kök ortalama kare hata, Bölüm 8.2.2): `mean_squared_error` hataların karelerinin ortalamasını, `np.sqrt` bunun karekökünü alır. Böylece hata yeniden yolcu biriminde okunur.
 10. Grafikte eğitim tahminleri `dates[look_back:train_size]`, yani 12. ile 83. sıradaki 72 tarihe çizilir: İlk 12 ay hiçbir örneğin hedefi olmadığı için bu ayların tahmini yoktur. `plt.axvline` test döneminin başladığı yere dikey bir çizgi koyar.
+
+</details>
 
 **Çıktının yorumu:**
 
@@ -390,7 +440,7 @@ h_t &= \underbrace{\left(1 - z_t\right) \odot h_{t-1}}_{\substack{\text{eski dur
 
 **Ne anlatıyor?** Güncelleme ve sıfırlama kapıları, bugünkü girdi ile önceki gizli durumdan aynı kalıpla, kendi ağırlıklarıyla hesaplanır. Aday durum, sıfırlama kapısından geçen geçmiş ile bugünkü girdiden üretilir; yeni durum ise eski durum ile aday durumun güncelleme kapısının belirlediği oranlarda karıştırılmasıdır.
 
-> **Simge notu:** $`z_t`$ *(z t)*: güncelleme kapısının çıktısı (0–1 arası) · $`r_t`$ *(r t)*: sıfırlama kapısının çıktısı (0–1 arası) · $`\tilde{h}_t`$ *(h tilda t)*: aday gizli durum, yani bu ayın girdisinden ve sıfırlama kapısından geçen geçmişten hesaplanan "yeni durum önerisi" · $`1 - z_t`$: kapının "kapalı" kalan payı; $`z_t = 0.3`$ ise $`1 - z_t = 0.7`$ · Diğer harfler ($`\sigma`$, $`\tanh`$, $`W`$, $`U`$, $`b`$, $`\odot`$) 10.2.3 ve 13.2'dekiyle aynı anlamdadır.
+Burada $z_t$ ve $r_t$ iki kapının 0–1 arasındaki çıktılarıdır; $\tilde{h}_t$ (*h tilda*) aday gizli durumdur, yani bu ayın girdisinden ve sıfırlama kapısından geçen geçmişten hesaplanan "yeni durum önerisi". Diğer harfler ($\sigma$, $\tanh$, $W$, $U$, $b$, $\odot$) 10.2.3 ve 13.2'dekiyle aynı anlamdadır.
 
 **Açıklama:** Son denklem bir **ağırlıklı ortalamadır**: Eski durumdan $1 - z_t$ kadar, yeni adaydan $z_t$ kadar alınır ve iki pay her zaman 1'e tamamlanır. $z_t$ sıfıra yakınsa model eski durumu olduğu gibi korur, yani "bu ay önemli bir şey olmadı" der. Bire yakınsa durumu büyük ölçüde yeni adayla değiştirir. $r_t$ sıfıra yakınsa aday durum geçmişi neredeyse yok sayar ve yalnızca yeni girdiye bakar. Bu, serideki ani bir kırılmadan sonra "baştan başlamak" için kullanışlıdır.
 
@@ -403,13 +453,19 @@ h_t &= \underbrace{\left(1 - z_t\right) \odot h_{t-1}}_{\substack{\text{eski dur
 
 Sıfırlama kapısının etkisini görmek için adayın hesabına bakalım. Basitlik için $W_h = 1$, $U_h = 1$, $b_h = 0$ ve bu ayın girdisi $x_t = 0.3$ olsun. $r_t = 1$ iken geçmiş tam olarak hesaba girer: $\tilde{h}_ t = \tanh(0.3 + 1 \cdot 0.8) = \tanh(1.1) \approx 0.80$. $r_t = 0$ iken geçmiş tamamen devre dışı kalır: $\tilde{h}_ t = \tanh(0.3 + 0 \cdot 0.8) = \tanh(0.3) \approx 0.29$. Gerçek modelde $z_t$ ve $r_t$ sabit değildir; her ay, o ayın girdisine ve önceki duruma bakılarak yeniden hesaplanır ve bunları üreten ağırlıklar eğitimle öğrenilir.
 
-> **Not — Keras'ın GRU'su bu yazımdan iki noktada ayrılır.** (1) Kaynaklarda son denklemde $`z_t`$ ile $`1-z_t`$ bazen yer değiştirmiş olarak yazılır; Keras'ın uygulaması da $`h_t = z_t \odot h_{t-1} + (1-z_t) \odot \tilde{h}_t`$ biçimindedir. Bu yalnızca kapının neyi "açık" saydığıyla ilgili bir gösterim farkıdır; model aynı şeyi öğrenir. (2) Keras'ın varsayılan ayarında (`reset_after=True`) sıfırlama kapısı, önceki gizli durum $`U_h`$ ile çarpıldıktan **sonra** uygulanır ve bu çarpıma ayrı bir yanlılık $`b'_h`$ eklenir:
->
-> ```math
-> \tilde{h}_t = \tanh\big(W_h x_t + b_h + r_t \odot (U_h h_{t-1} + b'_h)\big)
-> ```
->
-> Yukarıdaki aday durum denklemi ise GRU'nun özgün yazımıdır (Keras'ta `reset_after=False`). Keras, $`z_t`$ ve $`r_t`$ kapılarında da girdi tarafı ve gizli durum tarafı için ayrı birer yanlılık tutar; aşağıdaki parametre sayımında görülen "her ağırlık seti için iki yanlılık" buradan gelir.
+Keras'ın GRU'su bu denklemleri iki küçük gösterim farkıyla uygular; aşağıdaki parametre sayımında görülen "her ağırlık seti için iki yanlılık" bu farklardan gelir.
+
+<details><summary>Matematiğini merak edenler için: Keras'ın GRU'su bu yazımdan nasıl ayrılır?</summary>
+
+(1) Kaynaklarda son denklemde $`z_t`$ ile $`1-z_t`$ bazen yer değiştirmiş olarak yazılır; Keras'ın uygulaması da $`h_t = z_t \odot h_{t-1} + (1-z_t) \odot \tilde{h}_t`$ biçimindedir. Bu yalnızca kapının neyi "açık" saydığıyla ilgili bir gösterim farkıdır; model aynı şeyi öğrenir. (2) Keras'ın varsayılan ayarında (`reset_after=True`) sıfırlama kapısı, önceki gizli durum $`U_h`$ ile çarpıldıktan **sonra** uygulanır ve bu çarpıma ayrı bir yanlılık $`b'_h`$ eklenir:
+
+```math
+\tilde{h}_t = \tanh\big(W_h x_t + b_h + r_t \odot (U_h h_{t-1} + b'_h)\big)
+```
+
+Yukarıdaki aday durum denklemi ise GRU'nun özgün yazımıdır (Keras'ta `reset_after=False`). Keras, $`z_t`$ ve $`r_t`$ kapılarında da girdi tarafı ve gizli durum tarafı için ayrı birer yanlılık tutar; aşağıdaki parametre sayımında görülen "her ağırlık seti için iki yanlılık" buradan gelir.
+
+</details>
 
 Böylece GRU, LSTM'e göre:
 
@@ -477,7 +533,7 @@ Bizim bilgisayarımızda `SEED = 42` ile GRU'nun test RMSE'si **183.64** çıkt�
 
 *Şekil 13.3 — Aynı GRU mimarisi, aynı veri ve aynı eğitim ayarlarıyla, yalnızca tohum değiştirilerek eğitildi. `SEED = 1` ile tahminler (mavi, kesikli) gerçek seriyi izler; `SEED = 42` ile tahminler (kırmızı) girdiler eğitim döneminin en büyük değerini (gri kesikli çizgi) aşmaya başladıktan sonra dağılır ve 1959–1960'ta sıfıra kadar düşer.*
 
-Tablo ve Şekil 13.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (13.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 14'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (13.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar.
+Tablo ve Şekil 13.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (13.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 14'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (13.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar. 13.6'daki laboratuvarda bunu sınayacağız.
 
 > **Uygulama 13.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
 >
@@ -530,7 +586,7 @@ Evrişimin fikri basittir: Birkaç sayıdan oluşan küçük bir **filtre** (ağ
 
 **Ne anlatıyor?** Filtre, serinin $t$ konumundan başlayan $K$ değerinin üzerine konur; her değer filtrenin karşılık gelen ağırlığıyla çarpılır, çarpımlar toplanır, yanlılık eklenir ve sonuç aktivasyon fonksiyonundan geçirilir. Elde edilen sayı, filtrenin aradığı desenin o konumda ne kadar güçlü olduğunu gösterir.
 
-> **Simge notu:** $`\sum`$ *(büyük sigma, "toplam")*: altındaki $`k=0`$ ile üstündeki $`K-1`$ arasındaki her $`k`$ için yanındaki terimi yazıp hepsini toplamak demektir. $`K = 3`$ için $`\sum_{k=0}^{2} w_k x_{t+k} = w_0 x_t + w_1 x_{t+1} + w_2 x_{t+2}`$ olur. LSTM'deki küçük $`\sigma`$ (sigmoid) ile karıştırmayın · $`K`$: filtre uzunluğu (Keras'ta `kernel_size`) · $`k`$: filtre içindeki sıra numarası (0, 1, …, K−1) · $`w_k`$ *(dabılyu k)*: filtrenin $`k`$. ağırlığı, eğitimle öğrenilir · $`x_{t+k}`$: serinin $`t+k`$. değeri; $`t`$ filtrenin o anda başladığı konumdur · $`b`$: yanlılık · $`a_t`$: filtrenin $`t`$ konumundaki çıktısı · $`g`$: aktivasyon fonksiyonu (burada ReLU; tanımı 10.2.1'deki tabloda)
+Burada $K$ filtre uzunluğudur (Keras'ta `kernel_size`), $w_k$ filtrenin eğitimle öğrenilen ağırlıklarıdır, $g$ aktivasyon fonksiyonudur (burada ReLU, 10.2.1). Toplam sembolü $K = 3$ için yalnızca $w_0 x_t + w_1 x_{t+1} + w_2 x_{t+2}$ demektir.
 
 **Sayısal örnek:** Şekil 13.4'teki elle seçilmiş filtrenin ağırlıkları $w_0 = -1$, $w_1 = 0$, $w_2 = +1$, yanlılığı $b = 0$ olsun. Seri 1949'un ilk ayları: 112, 118, 132, 129, 121, 135, … Filtre ilk üç aya oturduğunda:
 
@@ -695,7 +751,9 @@ y_test_inv = cnn_scaler.inverse_transform(y_test.reshape(-1, 1))
 rmse_cnn = np.sqrt(mean_squared_error(y_test_inv, test_pred_inv))   # 13.5'te kullanılır
 ```
 
-Kilit satırları sırayla açıklayalım:
+Kısaca: 1955 yılı erken durdurma için doğrulamaya ayrılır, model iki evrişim–havuzlama bloğu ve iki yoğun katmandan kurulur, eğitim doğrulama hatası 20 epoch boyunca iyileşmeyince durur ve en iyi epoch'un ağırlıklarına dönülür.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 - **Ölçekleme ve iç doğrulama.** 1955 yılı, CNN için epoch seçimine ayrılır. `cnn_scaler` yalnızca 1949–1954 ölçümlerinden öğrenir. Eğitim hedefleri için 60 pencere, iç doğrulama için 12 pencere ve test için 60 pencere vardır. Her tahmin penceresi hedef aydan önceki 12 ayı içerir. İlk doğrulama ve test pencerelerinin geçmiş bağlamı bir önceki dilimden gelir.
 
@@ -711,6 +769,8 @@ Kilit satırları sırayla açıklayalım:
 
 - **`fit(..., epochs=300, batch_size=16, validation_data=(X_val, y_val), callbacks=[early_stop])`:** 300 yalnızca bir üst sınırdır; erken durdurma genellikle çok daha önce keser. 60 eğitim örneği 16'lık yığınlara bölündüğünde her epoch'ta 4 güncelleme yapılır (16 + 16 + 16 + 12). `validation_data` doğrulama kümesini, `callbacks` ise her epoch sonunda çağrılacak yardımcıları (burada erken durdurma) verir. `fit` eğitim boyunca kaydedilen kayıpları `history` nesnesinde döndürür; dosyadaki öğrenme eğrileri bu kayıtlardan çizilir.
 - **Son üç satır** test tahminlerini ve gerçek değerleri `inverse_transform` ile yolcu sayısına çevirir ve test RMSE'sini `rmse_cnn` adıyla saklar.
+
+</details>
 
 > **Uygulama 13.4.2a · Erken durdurmanın kararını elle izleyin** (Python, ~3 dk)
 >
@@ -905,6 +965,83 @@ Notlar boyunca `AirPassengers` farklı test dönemleriyle değerlendirildi. Baş
 | Kasım 1959 – Aralık 1960 | 14 ay | 12 (Weka Forecast, held out `0.1`) |
 
 Farklı test dönemlerindeki hata değerleri doğrudan karşılaştırılamaz: Her sonuçta başlangıç tarihi, ufuk ve geçmiş gözlemlerin hangi sıklıkta güncellendiği birlikte belirtilmelidir (bkz. 8.5).
+
+---
+
+### 13.6. Laboratuvar: Sinir Ağını Farklar Üzerinden Eğitin
+
+13.1.1'deki not ve 13.3'ün sonu aynı çareyi öneriyordu: Sinir ağını seviye yerine farklar üzerinden eğitmek. Bölüm 11.6'da bunun XGBoost'ta işe yaradığını gördük. Bu laboratuvarda aynı fikri Uygulama 13.3'teki küçük GRU'ya (16 birim, 50 epoch) uyguluyoruz. Model iki hedefle eğitilir: seviye ve mevsimsel fark $d_t = y_t - y_{t-12}$ (Bölüm 2.1). Fark hedefinde model "bu ay, geçen yılın aynı ayından ne kadar farklı olacak?" sorusunu öğrenir. Tahmin, geçen yılın aynı ayına eklenerek yeniden yolcu sayısına çevrilir (11.4.2'deki geri dönüşüm).
+
+> **Uygulama 13.6 · Seviye mi, mevsimsel fark mı?** (Python, ~5 dk; altı model Colab'da yaklaşık bir dakikada eğitilir)
+>
+> Kod 13.1'e bağlı değildir; boş bir hücrede tek başına çalışır. Colab'da dosya yolu yerine `https://raw.githubusercontent.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/main/data/AirPassengers.csv` yazın.
+>
+> ```python
+> import numpy as np
+> import pandas as pd
+> import tensorflow as tf
+> from tensorflow.keras.models import Sequential
+> from tensorflow.keras.layers import Input, GRU, LSTM, Dense
+>
+> seri = pd.read_csv("data/AirPassengers.csv")["Passengers"].to_numpy(dtype="float32")
+> test_n, pencere = 60, 12                         # 1956-1960 test, 12 aylık pencere (13.1)
+>
+> def pencereler(z):                               # 13.1.2'deki kayan pencerenin kısa yazımı
+>     X = np.array([z[i:i + pencere] for i in range(len(z) - pencere)])
+>     return X[..., None], z[pencere:]             # X şekli: (örnek, 12, 1)
+>
+> def dene(hedef, tohum, katman=GRU):
+>     z = seri if hedef == "seviye" else seri[12:] - seri[:-12]   # fark: y_t - y_(t-12)
+>     egitim_son = len(z) - test_n
+>     lo, hi = z[:egitim_son].min(), z[:egitim_son].max()          # ölçek yalnızca eğitimden
+>     X, y = pencereler((z - lo) / (hi - lo))
+>     tf.keras.utils.set_random_seed(tohum)
+>     m = Sequential([Input(shape=(pencere, 1)), katman(16), Dense(1)])
+>     m.compile(loss="mse", optimizer="adam")
+>     m.fit(X[:egitim_son - pencere], y[:egitim_son - pencere], epochs=50, batch_size=8, verbose=0)
+>     p = m.predict(X[egitim_son - pencere:], verbose=0)[:, 0] * (hi - lo) + lo   # orijinal birime dön
+>     if hedef == "fark":
+>         p = p + seri[-test_n - 12:-12]           # geri dönüş: geçen yılın aynı ayı + tahmin edilen fark
+>     return np.sqrt(np.mean((seri[-test_n:] - p) ** 2))
+>
+> for hedef in ["seviye", "fark"]:
+>     r = [dene(hedef, t) for t in [1, 7, 42]]
+>     print(f"{hedef:7s} RMSE: {np.round(r, 2)}  ortalama: {np.mean(r):.2f}")
+> ```
+>
+> Kodda yeni olan birkaç parça var:
+>
+> - `seri[12:] - seri[:-12]` her ayı 12 ay öncesinden çıkarır; sonuç 132 aylık mevsimsel fark serisidir.
+> - `X[..., None]` sona bir eksen ekler; 13.1.3'teki `reshape(-1, 12, 1)` ile aynı işi görür.
+> - `(z - lo) / (hi - lo)` 10.1.4'teki min-max ölçeklemedir. `lo` ve `hi` yalnızca eğitim döneminden alınır, tahminden sonra `* (hi - lo) + lo` ile ölçek geri çevrilir.
+> - Test düzeni 13.5'teki gibi tek adımlıdır: Her pencere, tahmin edilen aydan önceki 12 ayın gerçek değerlerini içerir.
+>
+> **Ne göreceksiniz** (Colab, TensorFlow 2.21, işlemci):
+>
+> ```text
+> seviye  RMSE: [53.74 54.93 56.03]  ortalama: 54.90
+> fark    RMSE: [13.02 13.04 13.16]  ortalama: 13.07
+> ```
+>
+> Sonuçları okuyalım:
+>
+> 1. **Seviye satırı, Uygulama 13.3'ün sonucudur:** aynı model, aynı tohumlar, aynı sayılar.
+> 2. **Fark hedefiyle hata dörtte birin altına iner** (54.90'dan 13.07'ye). Üç tohumun sonuçları da birbirinden en fazla 0.14 birim farklıdır; 13.3'teki tohum duyarlılığı neredeyse kaybolur. Nedeni 13.1.1'deki tavandır. Seviye hedefinde test girdileri ölçekli olarak 1.99'a kadar çıkar, yani model eğitimde hiç görmediği bir bölgede çalışmak zorunda kalır. Fark hedefinde test değerleri 0.11 ile 1.17 arasında kalır, eğitimdeki 0–1 aralığına çok yakındır.
+> 3. **Fark modeli, mevsimsel naive'in üzerine öğrenilmiş bir düzeltmedir.** Model bütün farkları 0 tahmin etseydi tahmin "geçen yılın aynı ayı" olurdu ve RMSE mevsimsel naive'in 42.54'ü çıkardı. GRU bu hatanın yaklaşık üçte ikisini düzeltir.
+> 4. **13.07, 13.5'teki SARIMA'nın 13.96'sının bile biraz altındadır.** Yine de bu, "GRU SARIMA'dan iyidir" demek için yetmez. Sonuç tek bir 60 aylık dönemden ve üç tohumdan geliyor; böyle bir iddia Bölüm 14'teki gibi birkaç zaman diliminde sınanmalıdır. Bu tablodan çıkarılabilecek sağlam sonuç başkadır: 13.5'teki sinir ağı satırları ile SARIMA arasındaki farkın büyük kısmı mimariden değil, **hedefin seçiminden** geliyordu.
+>
+> **Şimdi siz:** Aynı deneyi LSTM ile yapın: Döngüdeki satırı `r = [dene(hedef, t, LSTM) for t in [1, 7, 42]]` olarak değiştirin. Fark hedefi LSTM'de de aynı etkiyi gösteriyor mu?
+>
+> <details><summary>Cevap</summary>
+>
+> ```text
+> seviye  RMSE: [59.48 71.83 73.14]  ortalama: 68.15
+> fark    RMSE: [16.83 14.07 16.74]  ortalama: 15.88
+> ```
+>
+> Evet. LSTM'de seviye hedefi daha da kötüdür ve tohumlar arasında 14 birimlik bir fark vardır. Fark hedefiyle ortalama 15.88'e iner ve yayılım yaklaşık 3 birime düşer. Bu küçük düzende GRU biraz daha iyi sonuç verir. Ama iki mimari arasındaki fark (13.07'ye karşı 15.88), hedef seçiminin yarattığı farkın (her iki mimaride 40 birimden fazla) yanında küçüktür.
+>
+> </details>
 
 ---
 

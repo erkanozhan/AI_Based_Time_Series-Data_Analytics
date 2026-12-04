@@ -1,7 +1,8 @@
 # %% [markdown]
 # # Bölüm 13 — Derin Öğrenme ile Tahmin: LSTM, GRU ve 1D-CNN
 # Ders notu: notlar/13_derin_ogrenme_ile_tahmin_lstm_gru_ve_1d_cnn.md. Bu dosya bölümdeki Python kodlarının tamamını,
-# baştan sona çalışacak sırayla içerir (13.1 ortak veri → 13.2 LSTM → 13.3 GRU → 13.4 1D-CNN → 13.5 karşılaştırma).
+# baştan sona çalışacak sırayla içerir (giriş örneği → 13.1 ortak veri → 13.2 LSTM → 13.3 GRU → 13.4 1D-CNN →
+# 13.5 karşılaştırma → 13.6 laboratuvar).
 # Çalıştırma: depo kök dizininden `python Codes/python/ch13_derin_ogrenme.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
@@ -9,6 +10,28 @@
 # (Colab'da tensorflow ve xgboost kurulu; pmdarima ilk hücrede kurulur).
 # Not: Eğitim CPU'da birkaç dakika sürebilir. Derin öğrenme sonuçları tohuma, işletim sistemine
 # ve TensorFlow sürümüne göre değişebilir (ders notu, Bölüm 13.3'teki tohum deneyi).
+
+# %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# 13.5'teki karşılaştırma tablosunun derin öğrenme gerektirmeyen üç satırı (1956-1960 tek adımlı test).
+
+# %%
+from pathlib import Path
+import pandas as pd
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+CSV = "data/AirPassengers.csv" if Path("data/AirPassengers.csv").exists() else \
+    "https://raw.githubusercontent.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/main/data/AirPassengers.csv"
+seri0 = pd.read_csv(CSV, parse_dates=["Month"], index_col="Month")["Passengers"].astype(float)
+seri0.index.freq = "MS"
+egitim0, test0 = seri0.iloc[:84], seri0.iloc[84:]        # 1949-1955 eğitim, 1956-1960 test (60 ay)
+sarima0 = SARIMAX(egitim0, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12), trend="c").fit(disp=False)
+tahminler0 = {"SARIMA": sarima0.extend(test0).fittedvalues,  # her ay, bir önceki aya kadarki bilgiyle
+              "Mevsimsel naive": seri0.shift(12).iloc[84:],   # geçen yılın aynı ayı
+              "Naive": seri0.shift(1).iloc[84:]}              # geçen ay
+for ad, p in tahminler0.items():
+    print(f"{ad:16s} RMSE: {((test0 - p) ** 2).mean() ** 0.5:.2f}")
+# Beklenen: SARIMA 13.96, Mevsimsel naive 42.54, Naive 45.57
 
 # %% [markdown]
 # ## 13.1 Ortak Veri Hazırlığı
@@ -514,3 +537,58 @@ plt.title('Tek adımlı tahmin karşılaştırması (1956–1960)')
 plt.grid(True, axis='x', alpha=0.3)
 plt.tight_layout()
 plt.show()
+
+
+# %% [markdown]
+# ## 13.6 Laboratuvar: Sinir ağını farklar üzerinden eğitin
+# Uygulama 13.3'teki küçük GRU (16 birim, 50 epoch) iki hedefle: seviye ve mevsimsel fark y_t - y_(t-12).
+# Hücre tek başına çalışır (13.1'e bağlı değildir).
+
+# %%
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, GRU, LSTM, Dense
+
+CSV = "data/AirPassengers.csv" if Path("data/AirPassengers.csv").exists() else \
+    "https://raw.githubusercontent.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/main/data/AirPassengers.csv"
+seri = pd.read_csv(CSV)["Passengers"].to_numpy(dtype="float32")
+test_n, pencere = 60, 12                         # 1956-1960 test, 12 aylık pencere (13.1)
+
+def pencereler(z):                               # 13.1.2'deki kayan pencerenin kısa yazımı
+    X = np.array([z[i:i + pencere] for i in range(len(z) - pencere)])
+    return X[..., None], z[pencere:]             # X şekli: (örnek, 12, 1)
+
+def dene(hedef, tohum, katman=GRU):
+    z = seri if hedef == "seviye" else seri[12:] - seri[:-12]   # fark: y_t - y_(t-12)
+    egitim_son = len(z) - test_n
+    lo, hi = z[:egitim_son].min(), z[:egitim_son].max()          # ölçek yalnızca eğitimden
+    X, y = pencereler((z - lo) / (hi - lo))
+    tf.keras.utils.set_random_seed(tohum)
+    m = Sequential([Input(shape=(pencere, 1)), katman(16), Dense(1)])
+    m.compile(loss="mse", optimizer="adam")
+    m.fit(X[:egitim_son - pencere], y[:egitim_son - pencere], epochs=50, batch_size=8, verbose=0)
+    p = m.predict(X[egitim_son - pencere:], verbose=0)[:, 0] * (hi - lo) + lo   # orijinal birime dön
+    if hedef == "fark":
+        p = p + seri[-test_n - 12:-12]           # geri dönüş: geçen yılın aynı ayı + tahmin edilen fark
+    return np.sqrt(np.mean((seri[-test_n:] - p) ** 2))
+
+for hedef in ["seviye", "fark"]:
+    r = [dene(hedef, t) for t in [1, 7, 42]]
+    print(f"{hedef:7s} RMSE: {np.round(r, 2)}  ortalama: {np.mean(r):.2f}")
+# Colab, TensorFlow 2.21, işlemci:
+# seviye  RMSE: [53.74 54.93 56.03]  ortalama: 54.90
+# fark    RMSE: [13.02 13.04 13.16]  ortalama: 13.07
+
+# %% [markdown]
+# ### Şimdi siz (cevap): aynı deney LSTM ile
+
+# %%
+for hedef in ["seviye", "fark"]:
+    r = [dene(hedef, t, LSTM) for t in [1, 7, 42]]
+    print(f"{hedef:7s} RMSE: {np.round(r, 2)}  ortalama: {np.mean(r):.2f}")
+# Colab, TensorFlow 2.21, işlemci:
+# seviye  RMSE: [59.48 71.83 73.14]  ortalama: 68.15
+# fark    RMSE: [16.83 14.07 16.74]  ortalama: 15.88
