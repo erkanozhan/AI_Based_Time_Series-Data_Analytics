@@ -1,6 +1,7 @@
 # =============================================================================
 # Bölüm 8 — Model Değerlendirme: Hata Metrikleri ve Eğitim-Test Ayrımı
-# Ders notu: notlar/08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md, Bölüm 8.3 (R ile Eğitim-Test Uygulaması: AirPassengers)
+# Ders notu: notlar/08_model_degerlendirme_hata_metrikleri_ve_egitim_test_ayrimi.md, giriş (Önce sonucu görelim), Bölüm 8.3 (R ile Eğitim-Test Uygulaması: AirPassengers)
+#             ve Bölüm 8.6 (Laboratuvar: Tek Test Yılına Güvenmeyin)
 #
 # Çalıştırma: depo kök dizininden  Rscript Codes/R/ch08_egitim_test.R
 #             ya da RStudio'da dosyayı açıp satır satır (Ctrl+Enter) çalıştırın.
@@ -16,6 +17,20 @@ library(forecast)
 library(ggplot2)
 
 data(AirPassengers)
+
+# ---- Giriş: Önce sonucu görelim ----
+# Son yılı sakla, modeli öncesiyle kur, saklanan yılı tahmin et, tembel yöntemle kıyasla.
+# lambda = 0: model log ölçekte kurulur, tahminler kendiliğinden orijinal ölçeğe döner.
+train0 <- window(AirPassengers, end = c(1959, 12))    # 1949-1959: model bunu görür
+test0  <- window(AirPassengers, start = c(1960, 1))   # 1960: model bunu hiç görmez
+sarima0 <- forecast(auto.arima(train0, lambda = 0), h = 12)
+tembel0 <- snaive(train0, h = 12)                     # her ay = 1959'un aynı ayı
+olc <- c("MAE", "RMSE", "MAPE", "MASE")
+print(round(rbind(SARIMA = accuracy(sarima0, test0)["Test set", olc],
+                  `Mevsimsel naive` = accuracy(tembel0, test0)["Test set", olc]), 2))
+#>                   MAE  RMSE MAPE MASE
+#> SARIMA          13.26 18.59 2.90 0.44
+#> Mevsimsel naive 47.83 50.71 9.99 1.57
 
 # ---- 8.3 Eğitim ve test setleri (log ölçekte) ----
 train <- window(log(AirPassengers), end = c(1959, 12))   # 1949-01 ... 1959-12 (132 ay)
@@ -113,3 +128,30 @@ p <- ggplot(plot_data, aes(x = Tarih, y = Deger, color = Tur)) +
 print(p)
 
 ggsave("ch08_sarima_test_tahmini.png", plot = p, width = 10, height = 6, dpi = 300)
+
+# ---- 8.6 Laboratuvar: Tek Test Yılına Güvenmeyin ----
+# Beş tahmin başlangıcı: her turda model yalnızca test yılından önceki veriyle yeniden kurulur.
+# (Döngü yaklaşık yarım dakika sürer.)
+sonuc <- NULL
+for (yil in 1956:1960) {
+  egitim <- window(AirPassengers, end = c(yil - 1, 12))
+  test_y <- window(AirPassengers, start = c(yil, 1), end = c(yil, 12))
+  sarima <- forecast(auto.arima(egitim, lambda = 0), h = 12)$mean
+  tembel <- snaive(egitim, h = 12)$mean
+  ets_fc <- forecast(ets(egitim), h = 12)$mean          # "Şimdi siz" sorusundaki üçüncü model
+  sonuc  <- rbind(sonuc, c(yil = yil, SARIMA = mean(abs(test_y - sarima)),
+                                      Snaive = mean(abs(test_y - tembel)),
+                                      ETS    = mean(abs(test_y - ets_fc))))
+}
+sonuc <- as.data.frame(sonuc)
+sonuc$kazanim <- 1 - sonuc$SARIMA / sonuc$Snaive      # 8.5'teki MAE kazanımı
+print(round(sonuc, 2))
+#>    yil SARIMA Snaive   ETS kazanim
+#> 1 1956   5.58  44.25 13.81    0.87
+#> 2 1957   6.97  40.17 19.67    0.83
+#> 3 1958  36.06  12.58 17.35   -1.87
+#> 4 1959  29.38  47.33 43.52    0.38
+#> 5 1960  13.26  47.83 22.80    0.72
+print(round(c(colMeans(sonuc[, 2:4]), kazanim = 1 - mean(sonuc$SARIMA) / mean(sonuc$Snaive)), 2))
+#>  SARIMA  Snaive     ETS kazanim
+#>   18.25   38.43   23.43    0.53

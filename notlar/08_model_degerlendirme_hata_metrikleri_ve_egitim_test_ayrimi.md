@@ -6,12 +6,32 @@ Bölümün sonunda [ortak tahmin protokolü](#ortak-tahmin-protokolu) özetleniy
 
 Bölüm 7'de bir SARIMA modeli kurduk ve geleceğe yönelik tahminler ürettik. Peki bu tahminler ne kadar iyi? Bir grafiğe bakıp "çizgiler birbirine yakın görünüyor" demek bilimsel bir yaklaşım değildir. Başarımızı **sayısal olarak** ifade etmemiz ve bunu modelin **daha önce görmediği** veriler üzerinde yapmamız gerekir.
 
-Bu bölümde iki soruya yanıt arayacağız:
+**Önce sonucu görelim.** Bölümün bütün araçları aşağıdaki kısa kodda iş başındadır. `AirPassengers`'ın son yılını saklıyor, modeli yalnızca öncesiyle kuruyor, saklanan yılı tahmin ediyor ve sonucu "geçen yılın aynı ayını kopyala" diyen tembel bir yöntemle kıyaslıyoruz:
 
-1. Modeli hangi veriyle eğitip hangi veriyle sınamalıyız? (8.1)
-2. Tahminle gerçek arasındaki farkı hangi sayılarla özetlemeliyiz? (8.2)
+```r
+library(forecast)
+train <- window(AirPassengers, end = c(1959, 12))    # 1949-1959: model bunu görür
+test  <- window(AirPassengers, start = c(1960, 1))   # 1960: model bunu hiç görmez
+sarima <- forecast(auto.arima(train, lambda = 0), h = 12)   # log ölçekte SARIMA, 12 ay ileri
+tembel <- snaive(train, h = 12)                      # her ay = 1959'un aynı ayı
+olc <- c("MAE", "RMSE", "MAPE", "MASE")
+round(rbind(SARIMA = accuracy(sarima, test)["Test set", olc],
+            `Mevsimsel naive` = accuracy(tembel, test)["Test set", olc]), 2)
+```
 
-Ardından bu araçları R (8.3) ve Python (8.4) ile `AirPassengers` üzerinde uygulayacağız. Burada tanımlayacağımız metrikleri ders notunun geri kalanında Prophet, XGBoost ve LSTM gibi modelleri karşılaştırmak için tekrar tekrar kullanacağız; bu hesapları isterseniz `evaluate_model()` fonksiyonuyla da yapabilirsiniz. Bölümü, sonraki bölümlerdeki karşılaştırmalarda izlenecek ortak tahmin protokolüyle (8.5) kapatacağız.
+```text
+                  MAE  RMSE MAPE MASE
+SARIMA          13.26 18.59 2.90 0.44
+Mevsimsel naive 47.83 50.71 9.99 1.57
+```
+
+İlk sütun şunu söyler: SARIMA 1960'ın her ayını ortalama 13 bin yolcu hatayla tahmin etmiş, tembel yöntem 48 bin yolcu hatayla. Bu tabloyu güvenle okuyabilmek için bölüm üç soruyu yanıtlıyor:
+
+1. **Neden son yılı saklıyoruz da rastgele 12 ayı değil?** (8.1)
+2. **Dört sütun neyi ölçer ve neden dört farklı sayı verir?** MAE, RMSE, MAPE ve MASE (8.2)
+3. **13.26 iyi mi?** Bir kıyas noktası olmadan bilinemez; kıyas noktası neden mevsimsel naive'dir? (8.1.2 ve 8.3)
+
+Ardından aynı hesapları R (8.3) ve Python (8.4) ile adım adım yapacağız. Burada tanımlayacağımız metrikleri ders notunun geri kalanında Prophet, XGBoost ve LSTM gibi modelleri karşılaştırmak için tekrar tekrar kullanacağız; bu hesapları isterseniz `evaluate_model()` fonksiyonuyla da yapabilirsiniz. Bölümü, sonraki bölümlerdeki karşılaştırmalarda izlenecek ortak tahmin protokolüyle (8.5) ve tek bir test yılının neden yetmediğini gösteren bir laboratuvarla (8.6) kapatacağız.
 
 ---
 
@@ -91,27 +111,31 @@ Bir modelin hatasının "iyi" olup olmadığına karar vermek için bir **kıyas
 
 **Açıklama:** En basit kıyas noktası, hiçbir şey öğrenmeyen "tembel" tahmin yöntemleridir. Karmaşık bir model bu basit yöntemleri yenemiyorsa, o modelin kurulmasına değmez.
 
-**Tanım 1 (Naive tahmin):** Gelecekteki tüm değerler, bilinen son gözleme eşit tahmin edilir. Günlük hayattaki karşılığı "yarın da bugünkü gibi olacak" demektir:
+**Tanım 1 (Naive tahmin):** Gelecekteki tüm değerler, bilinen son gözleme eşit tahmin edilir. Günlük hayattaki karşılığı "yarın da bugünkü gibi olacak" demektir. Örneğin eğitim seti Aralık 1959'da bitiyorsa son gözlem 405'tir (bin yolcu). Naive yöntem Ocak 1960 için de, Haziran 1960 için de aynı cevabı verir: 405. R'da `naive(train, h = 12)` bu tahmini üretir.
+
+**Tanım 2 (Mevsimsel naive tahmin):** Her gelecek dönem, bir önceki mevsimin aynı dönemine eşit tahmin edilir. Örneğin gelecek Temmuz = son bilinen Temmuz. Aynı örnekte Temmuz 1960'ın tahmini Temmuz 1959'un değeri olan 548'dir. Ocak 1960'ın tahmini Ocak 1959'un değeri (360), Şubat 1960'ınki Şubat 1959'unki (342) olur ve bu böyle sürer. Ufuk bir yıldan uzunsa son bilinen yıl tekrar tekrar kopyalanır. R'da `snaive(train, h = 12)` bu tahmini üretir.
+
+<details><summary>Matematiğini merak edenler için: iki tembel yöntemin formülü</summary>
+
+Formüllerde $`y`$ serinin gözlenen değeri, $`\hat{y}`$ *(y şapka)* tahmindir; alt indis değerin hangi zamana ait olduğunu gösterir. $`T`$ eğitim setindeki son zaman noktası, $`h`$ kaç adım ilerisinin tahmin edildiği (tahmin ufku), $`s`$ ise mevsim uzunluğudur (aylık veride 12).
+
+**Naive:**
 
 ```math
 \underbrace{\hat{y}_{T+h}}_{\substack{h\text{ adım sonrası}\\\text{için tahmin}}} = \underbrace{y_T}_{\text{son gözlem}}
 ```
 
-**Ne anlatıyor?** Naive yöntemde ufuk ne olursa olsun tahmin, eğitim setinin son gözlemine eşittir. Yöntem hiçbir şey öğrenmediği için diğer modellerin karşılaştırılacağı en basit kıyas noktasıdır.
+Örnekte $T$ = Aralık 1959 ve $y_T = 405$'tir; bu yüzden $\hat{y}_ {T+1} = \hat{y}_ {T+6} = 405$.
 
-> **Simge notu:** $`y`$: serinin gözlenen (gerçek) değeri; Bölüm 1–7'deki $`x`$ ile aynı anlamdadır (bu bölümden itibaren makine öğrenmesi kaynaklarındaki alışkanlığa uyularak $`y`$ ve $`\hat{y}`$ kullanılır) · $`\hat{y}`$ *(y şapka)*: tahmin edilen değer; şapka işareti "bu bir ölçüm değil, tahmin" anlamına gelir · alt indis (harfin sağ altındaki küçük yazı) değerin **hangi zamana** ait olduğunu gösterir · $`T`$: eğitim setindeki son zaman noktası, yani elimizdeki son gözlemin sırası · $`h`$: kaç adım ilerisinin tahmin edildiği (tahmin ufku) · $`y_T`$: son gözlem · $`\hat{y}_{T+h}`$: son gözlemden $`h`$ adım sonrası için yapılan tahmin
-
-Örneğin eğitim seti Aralık 1959'da bitiyorsa $T$ = Aralık 1959 ve $y_T = 405$'tir (bin yolcu). Naive yöntem Ocak 1960 için ($h = 1$) de, Haziran 1960 için ($h = 6$) de aynı cevabı verir: $\hat{y}_ {T+1} = \hat{y}_ {T+6} = 405$.
-
-**Tanım 2 (Mevsimsel naive tahmin):** Her gelecek dönem, bir önceki mevsimin aynı dönemine eşit tahmin edilir. Örneğin gelecek Temmuz = son bilinen Temmuz:
+**Mevsimsel naive:**
 
 ```math
 \underbrace{\hat{y}_{T+h}}_{\substack{h\text{ adım sonrası}\\\text{için tahmin}}} = \underbrace{y_{T+h-s}}_{\substack{s\text{ dönem (bir mevsim)}\\\text{önceki gözlem}}} \quad \overbrace{(h \le s)}^{\substack{\text{yalnızca}\\\text{ilk mevsimde}}}
 ```
 
-**Ne anlatıyor?** Her gelecek dönemin tahmini, bir mevsim önceki aynı dönemin gözlenen değeridir; yöntem "geçen yılın aynı ayını" kopyalar.
+$y_{T+h-s}$, tahmin edilen aydan tam $s$ dönem, yani bir yıl önceki gözlemdir. $h \le s$ koşulu, bu yazımın yalnızca ilk mevsim boyunca geçerli olduğunu söyler; ufuk $s$'den uzunsa son bilinen mevsim tekrar tekrar kopyalanır. Temmuz 1960 için $h = 7$ olur ve tahmin $y_{T+7-12} = y_{T-5}$, yani Temmuz 1959'un değeri olan 548'dir.
 
-Burada $s$ mevsim uzunluğudur (aylık veride 12). $y_{T+h-s}$, tahmin edilen aydan tam $s$ dönem, yani bir yıl önceki gözlemdir. Parantez içindeki $h \le s$ ("$`h`$, $s$'den küçük ya da ona eşit") koşulu, bu yazımın yalnızca ilk mevsim boyunca geçerli olduğunu söyler. Ufuk $s$'den uzunsa son bilinen mevsim tekrar tekrar kopyalanır. Aynı örnekte $T$ = Aralık 1959 ve $s = 12$ iken Temmuz 1960 için $h = 7$ olur ve tahmin $y_{T+7-12} = y_{T-5}$, yani Temmuz 1959'un değeri olan 548'dir. Ocak 1960'ın tahmini Ocak 1959'un değeri (360), Şubat 1960'ınki Şubat 1959'unki (342) olur ve bu böyle sürer.
+</details>
 
 Mevsimsel verilerde asıl rakip mevsimsel naive yöntemdir. 8.3'te göreceğimiz gibi, `AirPassengers` için SARIMA modelinin bu referansı açık farkla yenmesi, modelin yalnızca "geçen yılı kopyalamaktan" daha fazlasını, örneğin yıldan yıla büyümeyi de öğrendiğini gösterir.
 
@@ -119,7 +143,7 @@ Mevsimsel verilerde asıl rakip mevsimsel naive yöntemdir. 8.3'te göreceğimiz
 
 ### 8.2. Hata Metrikleri
 
-Her şeyin temelinde tek bir kavram vardır: **hata** (error), yani gerçek değer ile tahmin arasındaki fark:
+Bu bölümden itibaren makine öğrenmesi kaynaklarındaki alışkanlığa uyarak gerçek değeri $y_t$, tahmini $\hat{y}_ t$ *(y şapka t)* ile gösteriyoruz; şapka "bu bir ölçüm değil, tahmin" demektir ve $y_t$, Bölüm 1–7'deki $x_t$ ile aynı anlamdadır. Her şeyin temelinde tek bir kavram vardır: **hata** (error), yani gerçek değer ile tahmin arasındaki fark:
 
 ```math
 \underbrace{e_t}_{\text{hata}} = \underbrace{y_t}_{\text{gerçek değer}} - \underbrace{\hat{y}_t}_{\text{tahmin}}
@@ -127,19 +151,13 @@ Her şeyin temelinde tek bir kavram vardır: **hata** (error), yani gerçek değ
 
 **Ne anlatıyor?** Hata, her dönemde gerçek değer ile tahmin arasındaki farktır; bütün hata metrikleri bu farktan türetilir.
 
-> **Simge notu:** $`e_t`$: $`t`$ anındaki hata (İngilizce *error*'ın baş harfi; Yunan harfi $`\varepsilon`$ "epsilon" ile karıştırılmamalıdır) · $`y_t`$: $`t`$ anındaki gerçek değer · $`\hat{y}_t`$ *(y şapka t)*: aynı an için yapılan tahmin · $`n`$: test setindeki gözlem (hata) sayısı
+$e_t$, İngilizce *error*'ın baş harfidir; test setindeki hata sayısını $n$ ile göstereceğiz.
 
 Örneğin bir ay gerçekte 150 bin yolcu taşınmış ($y_t = 150$), model 120 bin tahmin etmişse ($\hat{y}_ t = 120$) hata $e_t = 150 - 120 = +30$'dur. Model 160 tahmin etseydi hata $150 - 160 = -10$ olurdu.
 
 Pozitif hata, modelin gerçeği **eksik** tahmin ettiğini; negatif hata, **fazla** tahmin ettiğini gösterir. Test setindeki $n$ adet hatayı tek bir sayıda özetlemenin farklı yolları, farklı metrikleri doğurur.
 
-**Not —** Hataların basit ortalamasını almak işe yaramaz: +30 ve −30'luk iki hata toplamda $30 + (-30) = 0$, ortalamada da 0 eder ve model kusursuz görünür. Bu yüzden metrikler ya hatanın **mutlak değerini** (işaretini atıp yalnızca büyüklüğünü) ya da **karesini** kullanır; ikisi de eksi işaretini ortadan kaldırır. Yine de hataların işaretli ortalamasına (**yanlılık**, bias) ayrıca bakmak faydalıdır: Sürekli pozitif çıkıyorsa model sistematik olarak eksik tahmin yapıyor demektir.
-
-```math
-\text{Yanlılık} = \underbrace{\frac{1}{n} \sum_{t=1}^{n}}_{\substack{n\text{ hatanın}\\\text{ortalaması}}} \overbrace{e_t}^{\substack{\text{işaretli hata}\\\text{(mutlak değer yok)}}}
-```
-
-**Ne anlatıyor?** Yanlılık, hataların işaretleriyle birlikte alınan ortalamasıdır; yukarıda işe yaramaz denilen basit ortalamanın ta kendisidir. Hatanın büyüklüğünü değil, yönünü ölçer.
+**Not —** Hataların basit ortalamasını almak işe yaramaz: +30 ve −30'luk iki hata toplamda $30 + (-30) = 0$, ortalamada da 0 eder ve model kusursuz görünür. Bu yüzden metrikler ya hatanın **mutlak değerini** (işaretini atıp yalnızca büyüklüğünü) ya da **karesini** kullanır; ikisi de eksi işaretini ortadan kaldırır. Yine de hataların işaretli ortalamasına, yani **yanlılığa** (bias, $\frac{1}{n}\sum e_t$) ayrıca bakmak faydalıdır. Yanlılık hatanın büyüklüğünü değil yönünü ölçer: Sürekli pozitif çıkıyorsa model sistematik olarak eksik tahmin yapıyor demektir.
 
 ![MAE ve RMSE](../images/ch08_mae_rmse.svg)
 
@@ -157,7 +175,7 @@ Pozitif hata, modelin gerçeği **eksik** tahmin ettiğini; negatif hata, **fazl
 
 **Ne anlatıyor?** Her dönemin hatası hesaplanır, işareti atılır ve bu büyüklüklerin ortalaması alınır; formül, açıklamadaki üç adımın matematiksel karşılığıdır. Sonuç, modelin ortalama olarak ne kadar yanıldığını verinin kendi biriminde gösterir.
 
-> **Simge notu:** $`\sum`$ *(büyük sigma = toplam)*: "topla" komutunun kısaltmasıdır; altındaki $`t = 1`$ ve üstündeki $`n`$, "$`t`$'yi 1'den başlatıp $`n`$'ye kadar birer birer artır, her $`t`$ için sağdaki ifadeyi hesapla ve hepsini topla" demektir. Küçük sigma $`\sigma`$ (standart sapma) ile karıştırılmamalıdır · $`\lvert \cdot \rvert`$ *(mutlak değer)*: iki dikey çizgi arasındaki sayının işaretsiz büyüklüğü; $`\lvert -10 \rvert = 10`$, $`\lvert 5 \rvert = 5`$, $`\lvert 0 \rvert = 0`$ · $`\frac{1}{n}`$: toplamı $`n`$'ye bölmek, yani ortalamasını almak
+Formülde $\sum$ *(büyük sigma)* "$t = 1$'den $n$'ye kadar topla", dikey çizgiler mutlak değer ($\lvert -10 \rvert = 10$), $\frac{1}{n}$ ise "$n$'ye böl, yani ortalamasını al" demektir.
 
 Küçük bir örnek: Üç aylık hatalar $-10$, $+5$ ve $+30$ olsun. Mutlak değerler 10, 5 ve 30'dur; toplamları $10 + 5 + 30 = 45$, ortalamaları $45 / 3 = 15$'tir. Yani MAE = 15. İşaretli ortalama ise $(-10 + 5 + 30)/3 \approx 8.3$ olurdu ve hatanın gerçek büyüklüğünü olduğundan küçük gösterirdi.
 
@@ -170,16 +188,10 @@ MAE **verinin kendi biriminde** ifade edilir. Örneğin MAE = 20 ise model ortal
 **Tanım:** Önce hataların karelerinin ortalaması (MSE, *Mean Squared Error*, ortalama kare hata) alınır, sonra birimi geri kazanmak için karekökü alınır:
 
 ```math
-\mathrm{MSE} = \underbrace{\frac{1}{n} \sum_{t=1}^{n}}_{\substack{n\text{ değerin}\\\text{ortalamasını al}}} \underbrace{\big(\overbrace{y_t - \hat{y}_t}^{\text{hata } e_t}\big)^2}_{\substack{\text{hatanın karesi}\\\text{(büyük hata çok büyür)}}}
+\mathrm{RMSE} = \sqrt{\underbrace{\frac{1}{n} \sum_{t=1}^{n} \big(\overbrace{y_t - \hat{y}_t}^{\text{hata } e_t}\big)^2}_{\substack{\text{MSE: hataların karelerinin ortalaması}\\\text{(büyük hata çok büyür)}}}}
 ```
 
-```math
-\mathrm{RMSE} = \underbrace{\sqrt{\mathrm{MSE}}}_{\substack{\text{karekök: verinin}\\\text{birimine geri döner}}}
-```
-
-**Ne anlatıyor?** MSE, hataların karelerinin ortalamasıdır; kare alma işareti ortadan kaldırır ve büyük hataları orantısız biçimde büyütür. RMSE, MSE'nin karekökü alınarak hatanın yeniden verinin birimine döndürülmüş hâlidir.
-
-> **Simge notu:** $`(\cdot)^2`$ *(kare)*: sayıyı kendisiyle çarpmak; $`3^2 = 3 \cdot 3 = 9`$ ve $`(-3)^2 = (-3) \cdot (-3) = 9`$. Eksi çarpı eksi artı ettiği için kare alma da mutlak değer gibi işareti ortadan kaldırır · $`\sqrt{\cdot}`$ *(karekök)*: karesi içerideki sayıya eşit olan pozitif sayı; $`\sqrt{9} = 3`$, $`\sqrt{100} = 10`$ · $`\cdot`$ (ortadaki nokta): çarpma işareti
+**Ne anlatıyor?** Kare alma işareti ortadan kaldırır ($(-3)^2 = 9$) ve büyük hataları orantısız biçimde büyütür. Karekök, sonucu yeniden verinin birimine döndürür.
 
 Kare alma işlemi 2 birimlik hatayı 4'e, 30 birimlik hatayı 900'e çevirir. Hata 15 kat büyürken karesi 225 kat büyür. Bu yüzden büyük hatalar toplamda baskın hâle gelir. Kareli birim ("yolcu kare") yorumlanamayacağı için en sonda karekök alınır ve RMSE de verinin kendi biriminde (yolcu) ifade edilir.
 
@@ -188,15 +200,19 @@ Her zaman $\mathrm{RMSE} \ge \mathrm{MAE}$'dir ("büyük ya da eşittir"); eşit
 - **Model A**'nın sekiz hatası da 10'dur: MAE = 10, RMSE = 10.
 - **Model B**'nin yedi hatası 2, biri 66'dır: MAE $= (7 \cdot 2 + 66)/8 = 80/8 = 10$, yani yine 10; ama RMSE $= \sqrt{(7 \cdot 4 + 66^2)/8} = \sqrt{(28 + 4356)/8} = \sqrt{548} \approx 23.4$.
 
-> **Simge notu:** $`\approx`$ *(yaklaşık eşittir)*: iki değerin yaklaşık olarak eşit olduğunu belirtir · $`\ge`$: "büyük ya da eşittir"
+<details><summary>Matematiğini merak edenler için: neden her zaman RMSE ≥ MAE?</summary>
 
-Model B'nin hata büyüklüklerinin ortalaması (MAE) 10'dur; yedisi ortalamadan 8 aşağıda, biri 56 yukarıdadır. Bu sapmaların karelerinin ortalaması, yani hata büyüklüklerinin **dağınıklığı**, $(7 \cdot 64 + 56^2)/8 = 448$'dir ve $\mathrm{MSE} = 10^2 + 448 = 548$ bulunur. Bu tesadüf değildir; genel kural şudur: **MSE = MAE² + hata büyüklüklerinin dağınıklığı**. Dağınıklık hiçbir zaman eksi olamayacağı için MSE en az MAE² kadardır, karekökü alınınca da RMSE en az MAE kadar çıkar. Model A'da bütün hatalar eşit olduğundan dağınıklık 0'dır ve RMSE = MAE olur. Hatalar ne kadar düzensizse (birkaç büyük, çok sayıda küçük hata) RMSE, MAE'den o kadar uzaklaşır. Kuralın formülle yazılışı şöyledir:
+Model B'nin hata büyüklüklerinin ortalaması (MAE) 10'dur; yedisi ortalamadan 8 aşağıda, biri 56 yukarıdadır. Bu sapmaların karelerinin ortalaması, yani hata büyüklüklerinin **dağınıklığı**, $(7 \cdot 64 + 56^2)/8 = 448$'dir ve $\mathrm{MSE} = 10^2 + 448 = 548$ bulunur. Bu tesadüf değildir; genel kural şudur: **MSE = MAE² + hata büyüklüklerinin dağınıklığı**. Dağınıklık hiçbir zaman eksi olamayacağı için MSE en az MAE² kadardır, karekökü alınınca da RMSE en az MAE kadar çıkar. Model A'da bütün hatalar eşit olduğundan dağınıklık 0'dır ve RMSE = MAE olur. Hatalar ne kadar düzensizse (birkaç büyük, çok sayıda küçük hata) RMSE, MAE'den o kadar uzaklaşır.
+
+Kuralın formülle yazılışı şöyledir:
 
 ```math
 \mathrm{MSE} = \mathrm{MAE}^2 + \underbrace{\frac{1}{n} \sum_{t=1}^{n} \big(\lvert e_t \rvert - \mathrm{MAE}\big)^2}_{\substack{\text{hata büyüklüklerinin dağınıklığı}\\\text{(}n\text{'ye bölünen varyans)}}}
 ```
 
 **Ne anlatıyor?** Kareli hataların ortalaması iki parçaya ayrılır: ortalama hata büyüklüğünün karesi ve tek tek hata büyüklüklerinin bu ortalamadan sapmalarının kareli ortalaması. İkinci parça hiçbir zaman eksi olmadığı için MSE en az MAE² kadardır. Dağınıklık burada $n - 1$'e değil, $n$'ye bölünerek hesaplanır; Model B için $448$ bu yüzden çıkar.
+
+</details>
 
 Yani **RMSE, MAE'den belirgin biçimde büyükse, model genel olarak iyi gitse de bazı noktalarda büyük sapmalar yapıyor demektir.**
 
@@ -323,29 +339,39 @@ Buradan:
 
 MAPE'nin sorunlarını hafifletmek için önerilmiş iki metrik de literatürde ve tahmin yarışmalarında (ör. M4 yarışması) sıkça kullanılır.
 
-**Tanım 1 (sMAPE — simetrik MAPE):** MAPE'de hata yalnızca gerçek değere bölünüyordu. sMAPE'de ise hata, gerçek değer ile tahminin **ortalamasına** bölünür. İkisinin ortalaması $(\lvert y_t \rvert + \lvert \hat{y}_ t \rvert)/2$ olduğundan, bu ortalamaya bölmek, payı 2 ile çarpıp toplama bölmekle aynı şeydir:
+**Tanım 1 (sMAPE — simetrik MAPE):** MAPE'de hata yalnızca gerçek değere bölünüyordu. sMAPE'de ise hata, gerçek değer ile tahminin **ortalamasına** bölünür. Yani sMAPE'nin paydası yalnızca gerçek değere değil, tahmine de bağlıdır.
+
+<details><summary>Matematiğini merak edenler için: sMAPE formülü</summary>
+
+İkisinin ortalaması $(\lvert y_t \rvert + \lvert \hat{y}_ t \rvert)/2$ olduğundan, bu ortalamaya bölmek, payı 2 ile çarpıp toplama bölmekle aynı şeydir:
 
 ```math
 \mathrm{sMAPE} = \underbrace{\frac{100}{n} \sum_{t=1}^{n}}_{\substack{\text{ortalamayı al,}\\\text{yüzdeye çevir}}} \dfrac{\overbrace{2 \lvert y_t - \hat{y}_t \rvert}^{\text{hatanın 2 katı}}}{\underbrace{\lvert y_t \rvert + \lvert \hat{y}_t \rvert}_{\substack{\text{gerçek ile}\\\text{tahminin toplamı}}}}
 ```
 
-**Ne anlatıyor?** sMAPE'de her dönemin mutlak hatası, gerçek değer ile tahminin ortalamasına bölünür ve bu oranların ortalaması yüzde olarak verilir. Payda yalnızca gerçek değere bağlı olmadığı için gerçek değer sıfıra yaklaştığında MAPE kadar büyümez.
+sMAPE'de her dönemin mutlak hatası, gerçek değer ile tahminin ortalamasına bölünür ve bu oranların ortalaması yüzde olarak verilir. Payda yalnızca gerçek değere bağlı olmadığı için gerçek değer sıfıra yaklaştığında MAPE kadar büyümez.
+
+</details>
 
 Yukarıdaki örnekte ilk ayın terimi $2 \cdot 10 / (100 + 110) = 20/210 \approx 0.0952$'dir. Diğer aylar $10/235 \approx 0.0426$, $0$ ve $60/270 \approx 0.2222$ verir. Toplam $\approx 0.3600$, ortalaması $0.3600/4 = 0.0900$, yani sMAPE ≈ %9.00'dur. Gerçek değer 0 olsa bile payda tahmin sayesinde sıfır olmaz (ikisi birden 0 değilse) ve tek bir terim en fazla 2'ye (%200) çıkabilir; bu yüzden sıfıra yakın değerlerde MAPE kadar patlamaz. Ancak adına rağmen tam simetrik değildir: Gerçek değer 100 iken 110 tahmin etmek $20/210 \approx$ %9.5, 90 tahmin etmek $20/190 \approx$ %10.5 hata sayılır; aynı 10 birimlik sapma, eksik tahminde biraz daha ağır cezalandırılır. Nedeni paydadır: Gerçek değer 100 iken payda, 110 tahmin edilince 210, 90 tahmin edilince 190 olur; düşük tahmin paydayı küçülttüğü için aynı sapma daha büyük bir yüzde verir.
 
-**Tanım 2 (MASE — ölçeklenmiş mutlak hata):** Fikir şudur: Modelin hatasını, "geçen yılın aynı ayını kopyala" diyen tembel yöntemin geçmişte yaptığı tipik hatayla kıyaslamak. Bunun için modelin test setindeki MAE'si, **eğitim setindeki** mevsimsel naive yöntemin MAE'sine bölünür:
+**Tanım 2 (MASE — ölçeklenmiş mutlak hata):** Fikir şudur: Modelin hatasını, "geçen yılın aynı ayını kopyala" diyen tembel yöntemin geçmişte yaptığı tipik hatayla kıyaslamak. Bunun için modelin test setindeki MAE'si, **eğitim setindeki** mevsimsel naive yöntemin MAE'sine bölünür. Payda şu soruya cevap verir: "Bu seride bir yıl öncesini kopyalamak tipik olarak ne kadar yanıltır?" MASE = 0.5 ise model, bu tipik hatanın yarısı kadar yanılıyor demektir.
+
+<details><summary>Matematiğini merak edenler için: MASE formülü</summary>
 
 ```math
 \mathrm{MASE} = \dfrac{\overbrace{\mathrm{MAE}_{\text{test}}}^{\text{modelin test hatası}}}{\underbrace{\frac{1}{T-s} \sum_{t=s+1}^{T} \lvert y_t - y_{t-s} \rvert}_{\substack{\text{mevsimsel naive yöntemin}\\\text{eğitimdeki ortalama hatası}}}}
 ```
 
-**Ne anlatıyor?** Modelin test setindeki MAE'si, mevsimsel naive yöntemin eğitim setindeki ortalama mutlak hatasına bölünür. Böylece modelin hatası, "geçen yılın aynı ayını kopyalayan" yöntemin tipik hatasının kaç katı olduğuyla ifade edilir.
+Modelin test setindeki MAE'si, mevsimsel naive yöntemin eğitim setindeki ortalama mutlak hatasına bölünür. Böylece modelin hatası, "geçen yılın aynı ayını kopyalayan" yöntemin tipik hatasının kaç katı olduğuyla ifade edilir.
 
-> **Simge notu:** $`T`$: eğitim setindeki gözlem sayısı · $`s`$: mevsim uzunluğu (aylık veride 12) · $`y_{t-s}`$: $`t`$ anından $`s`$ dönem önceki değer, yani geçen yılın aynı ayı · $`\lvert y_t - y_{t-s} \rvert`$: "bu ayı geçen yılın aynı ayıyla tahmin etseydik" yapacağımız hatanın büyüklüğü
+Burada $T$ eğitim setindeki gözlem sayısı, $s$ mevsim uzunluğu (aylık veride 12), $y_{t-s}$ ise geçen yılın aynı ayıdır; $\lvert y_t - y_{t-s} \rvert$ "bu ayı geçen yılın aynı ayıyla tahmin etseydik" yapacağımız hatanın büyüklüğüdür.
 
 Paydayı adım adım okuyalım. Toplam $t = s+1$'den başlar, çünkü eğitim setinin ilk $s$ gözleminin (ilk yılın) karşılaştırılacağı bir "geçen yılı" yoktur. Toplamda bu yüzden $T - s$ terim bulunur ve $\frac{1}{T-s}$ ile bunların ortalaması alınır. Sonuç olarak payda, eğitim döneminde mevsimsel naive yöntemin **ortalama mutlak hatasıdır**: "Bu seride bir yıl öncesini kopyalamak tipik olarak ne kadar yanıltır?" sorusunun cevabıdır.
 
-Küçük bir örnek (mevsimsellik olmadığını varsayıp $s = 1$ alalım; bu durumda naive yöntem "bir önceki dönemi kopyala" olur): Eğitim seti 10, 12, 11, 15 olsun ($T = 4$). Ardışık farkların büyüklükleri $\lvert 12 - 10 \rvert = 2$, $\lvert 11 - 12 \rvert = 1$, $\lvert 15 - 11 \rvert = 4$'tür. Toplam $2 + 1 + 4 = 7$, terim sayısı $T - s = 3$, payda $7/3 \approx 2.33$ olur. Modelimizin test setindeki MAE'si 1.5 ise $\mathrm{MASE} = 1.5 / 2.33 \approx 0.64$'tür: Model, naive yöntemin tipik hatasının yaklaşık üçte ikisi kadar yanılmaktadır. `AirPassengers` üzerindeki gerçek hesabı 8.3'te yapacağız.
+</details>
+
+Küçük bir örnek (mevsimsellik olmadığını varsayalım; bu durumda naive yöntem "bir önceki dönemi kopyala" olur): Eğitim seti 10, 12, 11, 15 olsun. Ardışık farkların büyüklükleri $\lvert 12 - 10 \rvert = 2$, $\lvert 11 - 12 \rvert = 1$, $\lvert 15 - 11 \rvert = 4$'tür. Ortalamaları $7/3 \approx 2.33$'tür; payda budur. Modelimizin test setindeki MAE'si 1.5 ise $\mathrm{MASE} = 1.5 / 2.33 \approx 0.64$'tür: Model, naive yöntemin tipik hatasının yaklaşık üçte ikisi kadar yanılmaktadır. `AirPassengers` üzerindeki gerçek hesabı 8.3'te yapacağız.
 
 MASE birimsizdir (pay da payda da yolcu cinsinden olduğundan birimler sadeleşir) ve sıfıra bölme sorunu yoktur (eğitimdeki değerlerin hepsi bir yıl öncekine eşit olmadıkça). Yorumunda dikkatli olmak gerekir: **MASE < 1, modelin test hatasının, mevsimsel naive yöntemin eğitim dönemindeki tipik hatasından küçük olduğunu gösterir; MASE > 1 ise büyük olduğunu.** Bu, modelin test döneminde naive'i yendiği anlamına gelmez, çünkü pay ve payda farklı dönemlerden gelir. Modelin test döneminde naive'i yendiğini görmek için naive'in test MAE'siyle doğrudan kıyaslanmalıdır (8.3). Mevsimsel olmayan veride $s = 1$ alınır. R'daki `forecast::accuracy()` fonksiyonu MASE'yi otomatik olarak hesaplar.
 
@@ -507,7 +533,9 @@ cat(sprintf("MAE = %.2f   RMSE = %.2f   MAPE = %%%.2f\n", mae, rmse, mape))
 #> MAE = 13.26   RMSE = 18.59   MAPE = %2.90
 ```
 
-Bu blok 8.1'deki eğitim-test mantığını uygular: Veriyi tarihe göre ikiye böler, modeli yalnızca eğitim kısmıyla kurar, test yılını tahmin eder, tahminleri gerçek değerlerle yan yana koyar ve 8.2'deki üç metriği hesaplar. Kodu adım adım okuyalım:
+Bu blok 8.1'deki eğitim-test mantığını uygular: Veriyi tarihe göre ikiye böler, modeli yalnızca eğitim kısmıyla kurar, test yılını tahmin eder, tahminleri gerçek değerlerle yan yana koyar ve 8.2'deki üç metriği hesaplar.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `# install.packages(c("forecast", "ggplot2"))`: Yorum satırıdır; paketler bilgisayarda kurulu değilse başındaki `#` silinip bir kez çalıştırılır (7.6.1). `library(forecast)` modelleme ve tahmin fonksiyonlarını (`auto.arima()`, `forecast()`, `naive()`, `snaive()`), `library(ggplot2)` ise bölümün sonundaki grafiği çizecek paketi bu oturuma yükler.
 2. `train <- window(log(AirPassengers), end = c(1959, 12))`: İçten dışa okunur. `log(AirPassengers)` serinin her değerinin doğal logaritmasını alır. `window()` (Bölüm 5.2.4) bir `ts` nesnesinden zaman aralığı keser: `end = c(1959, 12)` "1959'un 12. ayında bitir" demektir; `start` verilmediği için kesim serinin başından (Ocak 1949) başlar. `c(1959, 12)` (yıl, ay) çiftidir. Sonuç 132 aylık bir `ts` nesnesidir ve `train` adıyla saklanır. Satır sonundaki `#` sonrası, hangi ayların seçildiğini not eden yorumdur.
@@ -520,6 +548,8 @@ Bu blok 8.1'deki eğitim-test mantığını uygular: Veriyi tarihe göre ikiye b
 9. `rmse <- sqrt(mean((actual - predicted)^2))`: Farkların karesini al (`^` R'da üs işaretidir, `^2` kare demektir), ortalamasını bul (MSE), `sqrt()` ile karekökünü al: 8.2.2'deki RMSE. Parantezler işlem sırasını belirler: `(actual - predicted)^2` önce farkı, sonra karesini alır.
 10. `mape <- mean(abs((actual - predicted) / actual)) * 100`: Her hatayı o ayın gerçek değerine böl, mutlak değerini al, ortalamasını bul ve 100 ile çarpıp yüzdeye çevir: 8.2.3'teki MAPE.
 11. `cat(sprintf("MAE = %.2f   RMSE = %.2f   MAPE = %%%.2f\n", mae, rmse, mape))`: `sprintf()` bir metin kalıbındaki yer tutucuların yerine, kalıptan sonra verilen değerleri sırasıyla yerleştirir: İlk `%.2f` yerine `mae`, ikincisine `rmse`, üçüncüsüne `mape` gelir. `%.2f` "ondalıklı sayı, noktadan sonra iki basamak" demektir. `%` işareti kalıpta özel anlam taşıdığı için metne düz bir `%` yazmak gerektiğinde `%%` kullanılır; `%%%.2f` bu yüzden "önce `%` işareti, ardından iki basamaklı sayı" olarak okunur. `\n` "yeni satıra geç" anlamına gelen özel karakterdir. `cat()` oluşan metni tırnak işaretleri olmadan ekrana yazar.
+
+</details>
 
 Çıktıyı okuyalım:
 
@@ -562,7 +592,9 @@ round(tablo[, "MAE"] / payda, 2)
 #>            0.44            2.50            1.57
 ```
 
-Bu blok, SARIMA'nın sonuçlarını 8.1.2'deki iki tembel yöntemle aynı test yılı üzerinde karşılaştırır ve 8.2.5'teki MASE'yi hesaplar. Aynı üç formülü her model için yeniden yazmamak için önce küçük bir fonksiyon tanımlanır. Kodu satır satır okuyalım:
+Bu blok, SARIMA'nın sonuçlarını 8.1.2'deki iki tembel yöntemle aynı test yılı üzerinde karşılaştırır ve 8.2.5'teki MASE'yi hesaplar. Aynı üç formülü her model için yeniden yazmamak için önce küçük bir fonksiyon tanımlanır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `metrikler <- function(a, p) c(MAE = ..., RMSE = ..., MAPE = ...)`: Kendi fonksiyonumuzu tanımlıyoruz. `a` (*actual*, gerçek) ve `p` (*predicted*, tahmin) yalnızca fonksiyonun içinde geçerli girdi adlarıdır (**parametre**); fonksiyon her çağrıldığında **gövdesi**, yani tek ifadeden oluştuğu için süslü paranteze gerek duymayan `c(...)` kısmı, bu adların yerine o çağrıda verilen değerler konarak hesaplanır ve bir önceki bloktaki üç metriği **isimli** bir vektör olarak döndürür. Bu satır hesap yapmaz, yalnızca tarifi `metrikler` adıyla kaydeder: Örneğin `metrikler(actual, predicted)` çağrısı `MAE = 13.26`, `RMSE = 18.59`, `MAPE = 2.90` değerlerini taşıyan üç elemanlı bir vektör döndürür.
 2. `naive_fc <- as.numeric(exp(naive(train, h = 12)$mean))`: İçten dışa okunur. `naive(train, h = 12)`, `forecast` paketindeki hazır naive yöntemdir (8.1.2): Eğitim setinin son değerini 12 ay boyunca tekrarlar. Sonuç bir `forecast` nesnesidir; `$mean` ile nokta tahminleri alınır. `train` log ölçekte olduğu için `exp()` ile yolcu sayısına çevrilir, `as.numeric()` ile düz vektöre indirilir. Sonuç, 12 kez tekrarlanan 405'tir (Aralık 1959).
@@ -572,6 +604,8 @@ Bu blok, SARIMA'nın sonuçlarını 8.1.2'deki iki tembel yöntemle aynı test y
 6. `payda <- mean(abs(diff(exp(train), lag = 12)))`: MASE'nin paydası. İçten dışa: `exp(train)` eğitim setini yolcu sayısına çevirir; `diff(..., lag = 12)` her ayın değerinden 12 ay önceki değeri çıkarır (7.6.3), yani 8.2.5'teki $y_t - y_{t-s}$ farklarını ($s = 12$) hesaplar. 132 aylık eğitim setinden $132 - 12 = 120$ fark çıkar. `abs()` ve `mean()` bunların ortalama büyüklüğünü verir. Üstteki iki `#` satırı bu hesabı tarif eden yorumlardır.
 7. `round(payda, 2)`: Paydayı iki ondalıkla ekrana yazar.
 8. `round(tablo[, "MAE"] / payda, 2)`: `tablo[satır, sütun]` biçimindeki köşeli parantez bir matristen parça seçer. Virgülün solu boş olduğu için "bütün satırlar", sağındaki `"MAE"` ise "adı MAE olan sütun" demektir. Sonuç, satır adlarını taşıyan üç elemanlı bir vektördür. `/ payda` her elemanı aynı sayıya böler ve `round(..., 2)` iki ondalığa yuvarlar. Böylece üç modelin MASE değerleri elde edilir.
+
+</details>
 
 Çıktıyı okuyalım:
 
@@ -612,7 +646,9 @@ ggplot(plot_data, aes(x = Tarih, y = Deger, color = Tur)) +
 ggsave("ch08_sarima_test_tahmini.png", width = 10, height = 6, dpi = 300)
 ```
 
-Bu blok, eğitim dönemini, test yılının gerçek değerlerini ve SARIMA tahminlerini orijinal ölçekte tek grafikte çizer ve grafiği dosyaya kaydeder. `ggplot2` (Bölüm 6.1.2) `ts` nesnesinin zaman bilgisini doğrudan kullanmaz; bu yüzden önce her gözleme bir takvim tarihi eşleyip veriyi bir tabloya dönüştürürüz. Kodu satır satır okuyalım:
+Bu blok, eğitim dönemini, test yılının gerçek değerlerini ve SARIMA tahminlerini orijinal ölçekte tek grafikte çizer ve grafiği dosyaya kaydeder. `ggplot2` (Bölüm 6.1.2) `ts` nesnesinin zaman bilgisini doğrudan kullanmaz; bu yüzden önce her gözleme bir takvim tarihi eşleyip veriyi bir tabloya dönüştürürüz.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `egitim_tarihler <- seq(as.Date("1949-01-01"), by = "month", length.out = length(train))`: `as.Date("1949-01-01")` tırnak içindeki metni yıl-ay-gün sırasıyla okuyup bir `Date` (tarih) nesnesine çevirir (Bölüm 4.2.1). `seq()` (*sequence*, dizi) bu tarihten başlayıp düzenli adımlarla ilerleyen bir dizi üretir: `by = "month"` adımın bir takvim ayı olduğunu, `length.out` dizinin kaç elemanlı olacağını söyler. `length(train)` 132 olduğu için sonuç, 1949-01-01'den 1959-12-01'e kadar 132 ay başı tarihinden oluşan bir `Date` vektörüdür. Ayın 1. gününün seçilmesi bir tercihtir; amaç her aya bir tarih vermektir.
 2. `test_tarihler <- seq(as.Date("1960-01-01"), by = "month", length.out = length(test))`: Aynı işlemi test yılı için yapar: 1960-01-01'den başlayan 12 tarih.
@@ -626,6 +662,8 @@ Bu blok, eğitim dönemini, test yılının gerçek değerlerini ve SARIMA tahmi
 10. `scale_color_manual(values = c("Gerçek (eğitim, 1949-1959)" = "black", ...))`: Renkleri elle belirler. `values` argümanına verilen isimli vektörde eşittirin solu `Tur` sütunundaki etiket, sağı o etiketin rengidir: eğitim siyah, test kırmızı, tahmin mavi. Etiketler `plot_data`'daki metinlerle harfi harfine aynı olmalıdır, yoksa eşleşme kurulmaz. Adlar burada tırnak içindedir, çünkü boşluk ve parantez içeren metinlerdir.
 11. `ggsave("ch08_sarima_test_tahmini.png", width = 10, height = 6, dpi = 300)`: Son çizilen `ggplot` grafiğini dosyaya kaydeder. Dosya türünü uzantıdan (`.png`) anlar ve dosyayı R'ın o anki çalışma dizinine yazar. `width` ve `height` inç cinsinden boyutlardır (varsayılan birim inçtir), `dpi` (*dots per inch*) her inçteki nokta sayısı, yani çözünürlüktür: Sonuç $10 \times 300 = 3000$ piksel genişliğinde ve $6 \times 300 = 1800$ piksel yüksekliğinde bir resimdir. (`Codes/R/` dosyasında grafik önce `p` adıyla saklanır, `print(p)` ile çizilir ve `ggsave(..., plot = p)` ile hangi grafiğin kaydedileceği açıkça belirtilir; sonuç aynıdır.)
 
+</details>
+
 Bu blok ekrana sayı yazmaz; ekranda Şekil 8.3'teki grafik görünür ve aynı grafik PNG dosyası olarak kaydedilir. Eğitim çizgisi Aralık 1959'da biter, kırmızı test çizgisi Ocak 1960'ta başlar: Grafik, eğitim-test ayrımını da görsel olarak gösterir.
 
 ![SARIMA test tahmini](../images/ch08_sarima_test_tahmini.png)
@@ -636,7 +674,7 @@ Grafikte mavi tahmin çizgisinin kırmızı gerçek çizgiyi yakından izlediği
 
 > **Uygulama 8.3 · `accuracy()` ile orijinal ölçekte tek satırda** (R, ~4 dk)
 >
-> 8.3'teki Not'ta `accuracy()`'nin log ölçekte sonuç verdiğini söylemiştik. `auto.arima()`'ya `lambda = 0` argümanı verirseniz model log ölçekte kurulur, ama tahminler **kendiliğinden** orijinal ölçeğe geri çevrilir. Böylece `exp()` ile uğraşmadan yolcu biriminde metrik alırsınız.
+> 8.3'teki Not'ta `accuracy()`'nin log ölçekte sonuç verdiğini söylemiştik. Girişteki kodun kullandığı yol budur: `auto.arima()`'ya `lambda = 0` argümanı verirseniz model log ölçekte kurulur, ama tahminler **kendiliğinden** orijinal ölçeğe geri çevrilir. Böylece `exp()` ile uğraşmadan yolcu biriminde metrik alırsınız.
 >
 > ```r
 > library(forecast)
@@ -717,7 +755,9 @@ def evaluate_model(y_true, y_pred, model_name):
     return {'mae': mae, 'rmse': rmse, 'mape': mape}
 ```
 
-**Açıklama:** Fonksiyon, R'daki `metrikler()` yardımcısının biraz daha kapsamlı Python karşılığıdır. Satırları sırayla okuyalım:
+**Açıklama:** Fonksiyon, R'daki `metrikler()` yardımcısının biraz daha kapsamlı Python karşılığıdır. Dikkat edilecek tek nokta MAPE'dir: Gerçek değeri 0 olan aylar sıfıra bölmeyi önlemek için hesaptan sessizce atılır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 - İlk üç satır kütüphaneleri 7.7.1'deki gibi içe aktarır; `sklearn.metrics`'ten yalnızca iki hata fonksiyonu alınır.
 - `def evaluate_model(y_true, y_pred, model_name):` yeni bir fonksiyon tanımlar; parantez içindekiler fonksiyonun girdileridir ve alttaki girintili satırlar fonksiyonun gövdesidir. Üç tırnak (`"""`) arasındaki metin, fonksiyonun ne yaptığını anlatan açıklamadır (docstring); `help(evaluate_model)` yazınca görüntülenir.
@@ -726,6 +766,8 @@ def evaluate_model(y_true, y_pred, model_name):
 - MAPE için `mask = y_true != 0` her eleman için "gerçek değer sıfırdan farklı mı?" sorusunun cevabını tutan bir doğru/yanlış (`True`/`False`) dizisi üretir. `y_true[mask]` bu diziyi süzgeç gibi kullanıp yalnızca `True` olan konumları seçer. Böylece gerçek değeri 0 olan noktalar hesaba katılmaz. Bu, sıfıra bölme hatasını önler, ancak 8.2.3'teki "sıfıra **yakın** değerler" sorununu çözmez. Böyle serilerde MAPE yerine MASE ya da MAE tercih edilmelidir.
 - `print(f"...")` satırları 7.7.2'deki f-dizeleridir. `{'=' * 40}` 40 tane `=` karakteri yazar; `{mae:>10.2f}` ise sayıyı ondalık noktadan sonra iki basamakla (`.2f`) ve 10 karakterlik bir alana sağa yaslanmış olarak (`>10`) yazar, böylece sütunlar alt alta hizalanır.
 - `return {'mae': mae, 'rmse': rmse, 'mape': mape}` sonuçları bir sözlük (`dict`) olarak döndürür: Her değer bir isimle (anahtar) eşleştirilir. Bu sayede birden çok modelin sonucu kolayca tabloya dönüştürülebilir.
+
+</details>
 
 > **Uygulama 8.4.1 · `evaluate_model()`'i elle hesapladığınız örnekle sınayın** (Python, ~3 dk)
 >
@@ -927,6 +969,81 @@ Bu bölümden sonra öğrenci bir tahmin deneyinin bilgi sınırını tanımlar,
 **Karşılaştırma.** Modelleri aynı seri, başlangıç ve ufuk üçlülerinde eşleştirin. Aynı bilgiyle çalışan mevsimsel naive kullanın. MAE kazanımı $`1-\mathrm{MAE}_{\mathrm{model}}/\mathrm{MAE}_{\mathrm{referans}}`$ ile, MASE ise eğitim dönemindeki ölçekle ölçülür. Birden çok başlangıcı değerlendirirken ufukları ayrı raporlayın. Örtüşen ufuklardan çıkan hatalar bağımlı olabileceğinden sıradan bağımsız örneklem güven aralığı yanıltıcı olabilir. İlk adım eşleşmiş kayıp farklarını başlangıç bazında incelemektir. Yeterli sayıda başlangıç varsa farkların seri bağımlılığını gözeten blok bootstrap (*block bootstrap*: tek tek gözlemleri değil, ardışık gözlem bloklarını yeniden örnekleyen yöntem) veya Diebold–Mariano testi (iki modelin kayıp farklarının ortalamasının sıfırdan farklı olup olmadığını sınar) uygulanabilir.
 
 **Kayıp ve hedef.** Beklenen mutlak kaybı koşullu medyan, beklenen karesel kaybı koşullu ortalama en aza indirir. Nokta tahmini raporunda dönüşüm sonrası hangi büyüklüğün hedeflendiğini yazın (7.6.7). Aralık tahmini için Bölüm 14.7, ortak uygulama için Bölüm 17.4'e bakın.
+
+---
+
+### 8.6. Laboratuvar: Tek Test Yılına Güvenmeyin
+
+Girişteki tabloya göre SARIMA, mevsimsel naive yöntemi açık farkla yeniyordu: 8.5'teki MAE kazanımıyla $1 - 13.26/47.83 \approx 0.72$, yani hatanın %72'si azalmıştı. Ama bu sonuç **tek bir tahmin başlangıcına** (Aralık 1959) ve tek bir test yılına dayanır. 8.1.1'deki son Not ve 8.5'teki tablonun üçüncü satırı ("İlerleyen, çok adımlı") aynı karşılaştırmayı birden çok başlangıçta tekrarlamamızı söyler. Bu laboratuvarda başlangıcı yıl yıl geri alıp karşılaştırmayı beş kez yapacağız.
+
+> **Uygulama 8.6 · Beş başlangıç, beş test yılı** (R, ~5 dk; döngü yaklaşık yarım dakika sürer)
+>
+> Döngü her turda bir test yılı seçer (1956, 1957, ..., 1960). Modeli **yalnızca o yıldan önceki** veriyle yeniden kurar, test yılının 12 ayını tahmin eder ve SARIMA ile mevsimsel naive'in MAE'sini bir satır olarak tabloya ekler.
+>
+> ```r
+> library(forecast)
+> sonuc <- NULL
+> for (yil in 1956:1960) {                                    # beş ayrı tahmin başlangıcı
+>   egitim <- window(AirPassengers, end = c(yil - 1, 12))     # başlangıca kadarki her şey
+>   test   <- window(AirPassengers, start = c(yil, 1), end = c(yil, 12))   # sonraki 12 ay
+>   sarima <- forecast(auto.arima(egitim, lambda = 0), h = 12)$mean       # model her turda yeniden kurulur
+>   tembel <- snaive(egitim, h = 12)$mean                     # geçen yılın aynı ayı
+>   sonuc  <- rbind(sonuc, c(yil = yil, SARIMA = mean(abs(test - sarima)),
+>                                       Snaive = mean(abs(test - tembel))))
+> }
+> sonuc <- as.data.frame(sonuc)
+> sonuc$kazanim <- 1 - sonuc$SARIMA / sonuc$Snaive            # 8.5'teki MAE kazanımı
+> round(sonuc, 2)
+> round(c(colMeans(sonuc[, 2:3]), kazanim = 1 - mean(sonuc$SARIMA) / mean(sonuc$Snaive)), 2)
+> ```
+>
+> `sonuc <- NULL` boş bir başlangıçtır; `rbind(sonuc, c(...))` her turda tabloya bir satır ekler. `as.data.frame()` sonucu sütunlarına `$` ile ulaşılabilen bir veri çerçevesine çevirir. Kazanım sütununda pozitif değer "model referansı yendi", negatif değer "model referansa kaybetti" demektir. Son satır `colMeans()` ile beş yılın ortalama MAE'lerini ve bu ortalamalardan hesaplanan kazanımı verir.
+>
+> **Ne göreceksiniz:**
+>
+> ```text
+>    yil SARIMA Snaive kazanim
+> 1 1956   5.58  44.25    0.87
+> 2 1957   6.97  40.17    0.83
+> 3 1958  36.06  12.58   -1.87
+> 4 1959  29.38  47.33    0.38
+> 5 1960  13.26  47.83    0.72
+>  SARIMA  Snaive kazanim
+>   18.25   38.43    0.53
+> ```
+>
+> Satır satır okuyalım:
+>
+> 1. **1960 satırı** girişteki sonuçtur (13.26 ve 47.83). Yalnızca bu satıra bakan biri "SARIMA hatayı %72 azaltır" der.
+> 2. **1958 satırında tablo tersine döner.** SARIMA'nın hatası (36.06) mevsimsel naive'inkinin yaklaşık üç katıdır; kazanım −1.87'dir. 1958 neredeyse büyümesiz bir yıldır: Aylık ortalama 1957'de 368, 1958'de 381 bin yolcudur (Uygulama 8.4.2'nin cevabındaki yıl). SARIMA önceki yılların hızlı büyümesini 1958'e taşımış ve 12 ayın 12'sini de fazla tahmin etmiştir. "Geçen yılı kopyala" ise büyümesiz bir yıl için neredeyse doğru cevaptır.
+> 3. **Son satır beş başlangıcın ortalamasıdır.** SARIMA beş yılın dördünde kazanır ve ortalama hatayı yarıya indirir (18.25'e karşı 38.43, kazanım 0.53). Yani SARIMA gerçekten daha iyidir, ama "%72" tek yılın iyimser bir okumasıdır. Kazanımı ortalama MAE'lerden hesapladık; yıllık kazanımların basit ortalaması (0.19) tek bir kötü yılın −1.87'si tarafından aşağı çekilirdi.
+>
+> Ders: **Modeli tek bir kesim noktasında değil, birden çok tahmin başlangıcında ölçün.** Her başlangıçta model yalnızca o ana kadarki veriyle kurulmalıdır; bu döngü tam olarak bunu yapar. Ortalamanın yanında yıl yıl tabloyu da raporlayın, çünkü ortalama 1958 gibi yılları gizler. Aynı işi Python'da otomatik yapan `TimeSeriesSplit` Bölüm 14'te ele alınacak.
+>
+> **Şimdi siz:**
+>
+> 1. Döngüye üçüncü bir model ekleyin: Bölüm 7.8'deki üstel düzeltme. `tembel <- ...` satırının altına `ets_fc <- forecast(ets(egitim), h = 12)$mean` yazın, `c(...)` içine `ETS = mean(abs(test - ets_fc))` ekleyin ve son satırdaki `sonuc[, 2:3]`'ü `sonuc[, 2:4]` yapın. ETS hangi yıllarda SARIMA'yı yener? Ortalamada hangisi daha iyidir?
+> 2. Yalnızca 1958'e bakarak üç modelden birini seçseydiniz hangisini seçerdiniz?
+>
+> <details><summary>Cevap</summary>
+>
+> ```text
+>    yil SARIMA Snaive   ETS kazanim
+> 1 1956   5.58  44.25 13.81    0.87
+> 2 1957   6.97  40.17 19.67    0.83
+> 3 1958  36.06  12.58 17.35   -1.87
+> 4 1959  29.38  47.33 43.52    0.38
+> 5 1960  13.26  47.83 22.80    0.72
+>  SARIMA  Snaive     ETS kazanim
+>   18.25   38.43   23.43    0.53
+> ```
+>
+> 1. ETS, SARIMA'yı yalnızca 1958'de yener (17.35'e karşı 36.06). Ortalamada SARIMA daha iyidir (18.25'e karşı 23.43); ikisi de mevsimsel naive'den (38.43) açık farkla iyidir.
+> 2. Mevsimsel naive'i seçerdiniz (12.58): 1958'de en iyi sonucu o verir. Oysa beş yılın dördünde en kötü sonucu yine o verir. Tek bir test yılı, en iyi modeli değil, o yıla tesadüfen en iyi uyan modeli seçtirebilir.
+>
+> </details>
+
+---
 
 Bu bölümde öğrendiğimiz araçlarla artık farklı modelleri adil biçimde karşılaştırabiliriz. Bir sonraki bölümde, trend ve mevsimselliği farklı bir yaklaşımla modelleyen **Facebook Prophet**'ı inceleyecek ve sonuçlarını buradaki SARIMA değerleriyle kıyaslayacağız.
 
