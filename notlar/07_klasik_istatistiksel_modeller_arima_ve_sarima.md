@@ -61,9 +61,7 @@ x_t = c + \phi_1 x_{t-1} + \phi_2 x_{t-2} + \dots + \phi_p x_{t-p} + \varepsilon
 
 **Ne anlatıyor?** Bugünkü değer; bir sabit, geçmiş $p$ değerin kendi katsayılarıyla çarpılarak elde edilen ağırlıklı toplamı ve öngörülemeyen bir şokun toplamıdır. Katsayılar, geçmişteki her değerin bugüne ne kadar taşındığını belirler.
 
-> **Simge notu:** $`\phi_i`$ *(fi; π "pi" ile karıştırılmamalıdır)*: $`i`$ adım önceki değerin ağırlık katsayısı · $`\varepsilon_t`$ *(epsilon; kümelerdeki "elemanıdır" işareti ∈ değildir)*: $`t`$ anındaki rastgele şok (beyaz gürültü) · $`\dots`$ *(üç nokta)*: aynı kalıp $`p`$'ye kadar sürer
-
-Formülü kelime kelime okuyalım. Alt indisler zamanı gösterir: $x_t$ bu dönemin (örneğin bugünün) değeri, $x_{t-1}$ bir önceki dönemin, $x_{t-2}$ iki dönem öncesinin değeridir; $x_{t-p}$ ise $p$ dönem geriye kadar gidildiğini söyler. $\phi$'nin alt indisi de hangi gecikmeye ait olduğunu gösterir: $\phi_1$ dünkü değerin, $\phi_2$ evvelsi günkü değerin katsayısıdır. **Katsayı**, bir değerin önünde duran ve onu çarpan sayıdır; $0.6\thinspace  x_{t-1}$ ifadesinde katsayı 0.6'dır ve "dünkü değerin %60'ı bugüne taşınır" anlamına gelir. AR(1) denkleminin sözcük sözcük okunuşu ve $\phi$'ye göre şokların nasıl söndüğü Bölüm 3.2'de anlatılmıştı; AR(p) aynı fikri birden çok geçmiş değere genişletir.
+Formülü kelime kelime okuyalım. $\phi$ Yunan harfi "fi"dir (π "pi" ile karıştırmayın); $\varepsilon$ "epsilon"dur (kümelerdeki ∈ işareti değildir). Üç nokta, aynı kalıbın $p$'ye kadar sürdüğünü gösterir. Alt indisler zamanı gösterir: $x_t$ bu dönemin (örneğin bugünün) değeri, $x_{t-1}$ bir önceki dönemin, $x_{t-2}$ iki dönem öncesinin değeridir; $x_{t-p}$ ise $p$ dönem geriye kadar gidildiğini söyler. $\phi$'nin alt indisi de hangi gecikmeye ait olduğunu gösterir: $\phi_1$ dünkü değerin, $\phi_2$ evvelsi günkü değerin katsayısıdır. **Katsayı**, bir değerin önünde duran ve onu çarpan sayıdır; $0.6\thinspace  x_{t-1}$ ifadesinde katsayı 0.6'dır ve "dünkü değerin %60'ı bugüne taşınır" anlamına gelir. AR(1) denkleminin sözcük sözcük okunuşu ve $\phi$'ye göre şokların nasıl söndüğü Bölüm 3.2'de anlatılmıştı; AR(p) aynı fikri birden çok geçmiş değere genişletir.
 
 Burada $c$ **sabit terimdir** (*constant*): Serinin hangi seviye etrafında dalgalanacağını belirler, ama ortalamanın kendisi değildir. $\varepsilon_t$ ise modelin açıklayamadığı rastgele şoktur, yani Bölüm 6.7.1'deki beyaz gürültü (ortalaması 0, varyansı $\sigma^2$).
 
@@ -95,9 +93,7 @@ x_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \theta_2 \varepsilon_{t
 
 **Ne anlatıyor?** Bugünkü değer, ortalamanın üstüne bugünkü şokun ve son $q$ şokun zayıflamış yankılarının eklenmesiyle oluşur. $q$ dönemden daha eski şoklar bugünkü değeri etkilemez.
 
-> **Simge notu:** $`\mu`$ *(mü)*: serinin ortalaması · $`\theta_j`$ *(teta)*: $`j`$ adım önceki şokun ağırlık katsayısı · $`\varepsilon_{t-1}`$: bir önceki dönemin şoku
-
-AR modelindeki $c$'den farklı olarak MA modelinde sabit terim doğrudan serinin ortalamasıdır ($\mu$), çünkü denklemde geçmiş değerler yoktur.
+Formülde $\theta_j$ (teta) $j$ adım önceki şokun ağırlık katsayısıdır; $\varepsilon_{t-1}$ bir önceki dönemin şokudur. AR modelindeki $c$'den farklı olarak MA modelinde sabit terim doğrudan serinin ortalamasıdır ($\mu$), çünkü denklemde geçmiş değerler yoktur.
 
 **Not —** Katsayıların işaret kuralı yazılımdan yazılıma değişebilir. R (`arima`, `auto.arima`) ve Python `statsmodels`/`pmdarima`, MA kısmını yukarıdaki gibi **artı** işaretiyle ($+ \theta_1 \varepsilon_{t-1}$) yazar. Bazı ders kitapları ise eksi işareti kullanır; sonuçlar karşılaştırılırken buna dikkat edilmelidir.
 
@@ -823,13 +819,17 @@ plot(AirPassengers, main = "AirPassengers Verisi: Trend ve Artan Varyans",
      ylab = "Yolcu Sayısı", xlab = "Yıl", col = "darkblue")
 ```
 
-Bu blok, bölüm boyunca kullanacağımız iki paketi yükler, `AirPassengers` verisini çağırır ve seriyi çizer; Box-Jenkins döngüsünün 0. adımı (hazırlık, 7.4) budur. Kodu satır satır okuyalım:
+Bu blok, bölüm boyunca kullanacağımız iki paketi yükler, `AirPassengers` verisini çağırır ve seriyi çizer; Box-Jenkins döngüsünün 0. adımı (hazırlık, 7.4) budur.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `# Gerekli paketler` ve `# install.packages(c("forecast", "tseries"))`: Yorum satırlarıdır; paketler kurulu değilse ikincisinin başındaki `#` silinip satır bir kez çalıştırılır (Bölüm 3.2).
 2. `library(forecast)`: Kurulu `forecast` paketini bu oturuma yükler. Bölümde kullanacağımız `auto.arima()`, `forecast()`, `checkresiduals()`, `ndiffs()` ve `nsdiffs()` bu paketten gelir.
 3. `library(tseries)`: `adf.test()` ve `kpss.test()` durağanlık testlerini sağlayan `tseries` paketini yükler.
 4. `data(AirPassengers)`: R ile birlikte gelen `AirPassengers` veri setini çalışma alanına çağırır. Bu, Ocak 1949'dan Aralık 1960'a kadar 144 aylık uluslararası havayolu yolcu sayısını (bin kişi) tutan, frekansı 12 olan hazır bir `ts` nesnesidir (Bölüm 5.2.3); ayrıca dönüştürmeye gerek yoktur.
 5. `plot(AirPassengers, main = ..., ylab = ..., xlab = ..., col = "darkblue")`: `ts` nesnesini zaman eksenli bir çizgi grafiği olarak çizer (Bölüm 6.1.1); `main` başlığı, `ylab` ve `xlab` eksen adlarını, `col` çizgi rengini (`"darkblue"`: koyu mavi) belirler.
+
+</details>
 
 Bu blok ekrana sayı yazmaz; çıktısı bir grafiktir (Şekil 7.1a). Grafikte üç şey hemen göze çarpar:
 
@@ -861,11 +861,15 @@ kpss.test(AirPassengers)
 #> Warning: p-value smaller than printed p-value
 ```
 
-Bu blok aynı seriye iki ADF testi ve bir KPSS testi uygular. Amaç hem durağanlık kararını sayılarla desteklemek hem de bir testin ayarlarının sonucu nasıl değiştirebildiğini görmektir. Kodu satır satır okuyalım:
+Bu blok aynı seriye iki ADF testi ve bir KPSS testi uygular. Amaç hem durağanlık kararını sayılarla desteklemek hem de bir testin ayarlarının sonucu nasıl değiştirebildiğini görmektir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `adf.test(AirPassengers)`: `tseries` paketindeki ADF testini varsayılan ayarlarla (sabit + trend terimli regresyon, tek yönlü "durağan" alternatifi; 7.5) çalıştırır.
 2. `adf.test(AirPassengers, k = 13)`: Aynı test, bu kez `k` argümanı elle verilerek çalıştırılır. `k = 13`, regresyona 13 gecikmeli fark ($`\nabla x_{t-1}, \dots, \nabla x_{t-13}`$) ekler. 13, 12 aylık mevsim uzunluğunu bir adım aşar. Bu testin çıktısı kısaltılmıştır; yalnızca değişen satır gösterilmiştir.
 3. `kpss.test(AirPassengers)`: KPSS testini çalıştırır. Varsayılan `null = "Level"` sıfır hipotezini "seri sabit bir seviye etrafında durağandır" olarak kurar (`null = "Trend"` yazılsaydı "trend çizgisi etrafında durağandır" sınanırdı).
+
+</details>
 
 Çıktıyı satır satır okuyalım:
 
@@ -906,7 +910,9 @@ kpss.test(AP_stationary)
 #> Warning: p-value greater than printed p-value
 ```
 
-Bu blok, 7.1.4'te anlatılan log dönüşümünü ve iki fark alma işlemini tek satırda uygular, sonucu çizer ve 7.6.2'deki testleri dönüştürülmüş seri üzerinde tekrarlar. Amaç, modele verilecek serinin artık durağan olduğunu göstermektir. Kodu satır satır okuyalım:
+Bu blok, 7.1.4'te anlatılan log dönüşümünü ve iki fark alma işlemini tek satırda uygular, sonucu çizer ve 7.6.2'deki testleri dönüştürülmüş seri üzerinde tekrarlar. Amaç, modele verilecek serinin artık durağan olduğunu göstermektir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `AP_stationary <- diff(diff(log(AirPassengers), lag = 12))`: Sonuç `<-` ile (atama, 2.5) `AP_stationary` adıyla saklanır. Sağ taraf iç içe üç fonksiyondan oluşur ve içten dışa okunur:
    - `log(AirPassengers)`: Her ayın değerinin doğal logaritmasını alır; sonuç yine 144 aylık bir `ts` nesnesidir.
@@ -917,6 +923,8 @@ Bu blok, 7.1.4'te anlatılan log dönüşümünü ve iki fark alma işlemini tek
 2. `plot(AP_stationary, main = ..., ylab = ..., col = "darkblue")`: Dönüştürülmüş seriyi çizer; argümanlar 7.6.1'deki `plot()` çağrısıyla aynı anlamdadır.
 3. `abline(h = 0, lty = 2)`: Açık olan grafiğin üstüne düz bir çizgi ekler. `h = 0` çizginin 0 yüksekliğinde yatay (*horizontal*) olacağını, `lty = 2` (*line type*, çizgi tipi) kesikli çizileceğini söyler (1 düz, 2 kesikli, 3 noktalı çizgidir). `abline()` yeni grafik açmaz, son çizilen grafiğe ekleme yapar; bu yüzden `plot()`'tan sonra gelir. Durağan serinin bu sıfır çizgisinin çevresinde dalgalanması beklenir.
 4. `adf.test(AP_stationary)` ve `kpss.test(AP_stationary)`: 7.6.2'deki iki testi varsayılan ayarlarıyla bu kez dönüştürülmüş seriye uygular. `# Testleri tekrarlayalım` satırı yorumdur.
+
+</details>
 
 Serinin ilk değerini (Şubat 1950) elle hesaplayalım: Ocak ve Şubat 1949'da 112 ve 118, Ocak ve Şubat 1950'de 115 ve 126 bin yolcu vardır.
 
@@ -942,10 +950,14 @@ ndiffs(diff(log(AirPassengers), lag = 12))   # mevsimsel farktan sonra gereken n
 #> [1] 1
 ```
 
-Bu iki satır, fark sayılarına testlere tek tek bakarak karar vermek yerine `forecast` paketinin hazır karar fonksiyonlarına sorar. Kodu satır satır okuyalım:
+Bu iki satır, fark sayılarına testlere tek tek bakarak karar vermek yerine `forecast` paketinin hazır karar fonksiyonlarına sorar.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `nsdiffs(log(AirPassengers))`: Log seriye kaç kez **mevsimsel** fark ($D$) alınması gerektiğini önerir. Varsayılan `test = "seas"` yönteminde seri trend, mevsim ve kalan bileşenlerine ayrılır (Bölüm 6.2.3'teki `decompose()` fikrine benzer) ve mevsimsel desenin gücü 0 ile 1 arasında bir sayıyla ölçülür: 0 "mevsimsellik yok", 1 "kalan dalgalanmanın neredeyse tamamı mevsimsel" demektir. Güç 0.64 eşiğini aşarsa bir mevsimsel fark önerilir; `log(AirPassengers)` için güç yaklaşık 0.96'dır. Mevsim uzunluğunu (`m`) serinin frekansından (12) kendisi okur ve varsayılan `max.D = 1` nedeniyle en fazla 1 önerir. Satır sonundaki `#` sonrası yorumdur.
 2. `ndiffs(diff(log(AirPassengers), lag = 12))`: Mevsimsel farkı alınmış seriye kaç kez daha **normal** fark ($d$) gerektiğini önerir. İçteki `diff(log(AirPassengers), lag = 12)`, 7.6.3'teki mevsimsel farktır. `ndiffs()` varsayılan olarak KPSS testini (`test = "kpss"`, `alpha = 0.05`) tekrar tekrar uygular: Test durağanlığı reddederse bir fark alır ve yeniden dener; durağanlık reddedilmeyene kadar aldığı fark sayısını döndürür (en fazla `max.d = 2`). Sıra önemlidir: Önce mevsimsel fark kararı verilir, `ndiffs()` mevsimsel farkı alınmış seriye uygulanır.
+
+</details>
 
 İki çıktı da `[1] 1`'dir: Önerilen fark sayısı 1'dir. Böylece $D = 1$ ve $d = 1$ kararını hem testlerle hem de bu fonksiyonlarla doğrulamış olduk.
 
@@ -978,12 +990,16 @@ pacf(AP_stationary, lag.max = 36, main = "PACF")
 par(mfrow = c(1, 1))
 ```
 
-Bu blok, durağanlaştırılmış serinin ACF ve PACF grafiklerini yan yana çizer. Box-Jenkins'in 1. adımında (tanımlama, 7.4) $p$, $q$, $P$, $Q$ için aday değerleri bu grafiklerden okuruz. Kodu satır satır okuyalım:
+Bu blok, durağanlaştırılmış serinin ACF ve PACF grafiklerini yan yana çizer. Box-Jenkins'in 1. adımında (tanımlama, 7.4) $p$, $q$, $P$, $Q$ için aday değerleri bu grafiklerden okuruz.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `par(mfrow = c(1, 2))`: `par()` (*parameters*) R'ın temel grafik ayarlarını değiştirir. `mfrow` argümanı grafik penceresini satır ve sütun bölmelerine ayırır; `c(1, 2)` ile kurulan iki elemanlı vektör "1 satır, 2 sütun" demektir. Bundan sonra çizilen grafikler bölmeleri soldan sağa doldurur. Satır sonundaki `#` sonrası yorumdur.
 2. `acf(AP_stationary, lag.max = 36, main = "ACF")`: `acf()` serinin otokorelasyonlarını hesaplar ve çubuk grafik olarak çizer (Bölüm 6.3–6.4). `lag.max` kaç gecikmeye kadar bakılacağını belirler: 36 ay üç yıl demektir; böylece 12, 24 ve 36'daki mevsimsel gecikmeler de görünür. Yazılmasaydı varsayılan değer $10 \log_{10} 131 \approx 21$ gecikme olurdu ve 24 ile 36 grafiğe girmezdi. `main` grafik başlığıdır.
 3. `pacf(AP_stationary, lag.max = 36, main = "PACF")`: Aynı ayarlarla kısmi otokorelasyonları çizer (Bölüm 6.5) ve ikinci bölmeye yerleşir.
 4. `par(mfrow = c(1, 1))`: Pencereyi yeniden tek grafik düzenine döndürür; bu satır olmasaydı sonraki grafikler de yarım genişlikte çizilirdi.
+
+</details>
 
 Bu blok ekrana sayı yazmaz; çıktısı yan yana iki grafiktir. Okurken iki ayrıntı önemlidir. Birincisi, R `ts` nesnelerinde yatay ekseni "yıl" cinsinden gösterir; 1.0 = 12 ay, 2.0 = 24 ay gecikme demektir. ACF'nin en soldaki 0 gecikmeli çubuğu serinin kendisiyle korelasyonudur, her zaman 1'dir ve yorumlanmaz; PACF ise 1. gecikmeden başlar. İkincisi, mavi kesikli çizgiler güven bandıdır: $\pm 1.96/\sqrt{131} \approx \pm 0.17$. Bu grafiklerde iki belirgin iz görülür:
 
@@ -1012,7 +1028,9 @@ print(fit)
 #> AIC=-483.4   AICc=-483.21   BIC=-474.77
 ```
 
-Bu blok, Box-Jenkins'in 1. ve 2. adımlarını (tanımlama ve kestirim) otomatik olarak yapar: Fark sayılarını belirler, aday modelleri dener, en iyisinin katsayılarını kestirir ve sonucu ekrana yazar. Kodu satır satır okuyalım:
+Bu blok, Box-Jenkins'in 1. ve 2. adımlarını (tanımlama ve kestirim) otomatik olarak yapar: Fark sayılarını belirler, aday modelleri dener, en iyisinin katsayılarını kestirir ve sonucu ekrana yazar.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `fit <- auto.arima(log(AirPassengers), seasonal = TRUE)`:
    - İlk argüman modele verilecek seridir. Log dönüşümünü kendimiz yapıp modele log seriyi veriyoruz; fark alma işlemlerini ise `auto.arima()` kendisi yapar. Bu yüzden `AP_stationary`'yi değil, farkı alınmamış log seriyi veririz.
@@ -1021,6 +1039,8 @@ Bu blok, Box-Jenkins'in 1. ve 2. adımlarını (tanımlama ve kestirim) otomatik
    - Kodda yazılmayan iki varsayılan argüman da önemlidir: `stepwise = TRUE`, bütün kombinasyonları denemek yerine iyi bir başlangıç modelinden komşu modellere adım adım ilerler; hızlıdır ama nadiren en iyi modeli kaçırabilir. `approximation` ise uzun serilerde (150'den fazla gözlem ya da 12'den büyük frekans) arama sırasında olabilirliği yaklaşık hesaplayarak zaman kazandırır; 144 gözlemli `AirPassengers` için zaten kapalıdır. Tam arama yapan `auto.arima(log(AirPassengers), stepwise = FALSE, approximation = FALSE)` de aynı modeli seçer.
    - Sonuç, `fit` adıyla saklanan bir **model nesnesidir**: İçinde seçilen dereceler, katsayılar, standart hatalar, artıklar ve bilgi kriterleri birlikte durur. Sonraki adımlarda (`checkresiduals()`, `forecast()`) hep bu nesneyi kullanacağız.
 2. `print(fit)`: Model nesnesinin özetini ekrana yazar. Etkileşimli çalışırken yalnızca `fit` yazmak da aynı özeti verir; `print()` bunu açıkça ister.
+
+</details>
 
 Çıktıyı satır satır okuyalım:
 
@@ -1031,8 +1051,6 @@ Bu blok, Box-Jenkins'in 1. ve 2. adımlarını (tanımlama ve kestirim) otomatik
 - `sigma^2 = 0.001371`: Beyaz gürültünün ($\varepsilon_t$) kestirilen varyansı $\sigma^2$'dir; `^` R'da üs işaretidir. Log ölçekte standart sapması $\sqrt{0.001371} \approx 0.037$ olduğundan (log farkı yaklaşık yüzde değişim olduğu için, 7.1.4) tek adımlık tipik hata yaklaşık **%3.7** mertebesindedir.
 - `log likelihood = 244.7`: Modelin log olabilirliği $\log L$'dir (7.4); büyük olması veriye daha iyi uyum demektir.
 - `AIC=-483.4   AICc=-483.21   BIC=-474.77`: Üç bilgi kriteri. AIC ile log likelihood arasındaki bağ 7.4'teki formüldür: $-2 \cdot 244.7 + 2 \cdot 3 = -483.4$ ($k = 3$: ma1, sma1 ve sigma^2). AICc, AIC'ye küçük örneklem düzeltmesi olarak $2k(k+1)/(n-k-1)$ ekler; burada $n = 131$'dir, çünkü iki fark işleminden sonra modelin kullanabildiği gözlem sayısı budur: $2 \cdot 3 \cdot 4 / (131 - 3 - 1) = 24/127 \approx 0.19$ ve $-483.40 + 0.19 = -483.21$. BIC cezada $2k$ yerine $k \log n$ kullanır: $-489.40 + 3 \cdot 4.875 \approx -474.77$. Üçü de "küçük olan daha iyi" kuralıyla okunur ve tek başına anlam taşımaz; **aynı veri üzerindeki** farklı modelleri karşılaştırmak için kullanılır (7.4'teki tablo).
-
-> **Simge notu:** $`\approx`$ *(yaklaşık eşittir)*: iki değerin yaklaşık olarak eşit olduğunu belirtir · $`\sqrt{\cdot}`$ *(karekök)*: varyanstan standart sapmaya geçiş
 
 **Sözlü özet:** `d = 1` ve `D = 1`, modelin aydan aya ve yıldan yıla değişime baktığını; `q = 1` ve `Q = 1`, tahminin geçen ayın ve geçen yılın aynı ayının sürprizleriyle düzeltildiğini; `p = P = 0` ise bunlardan sonra geçmiş değerlere ayrıca ihtiyaç kalmadığını söyler. Örneğin geçen Temmuz beklenenden yüksek çıktıysa mevsimsel fark bu sürprizi bu Temmuz'un tahminine olduğu gibi taşırdı; $\Theta_1 = -0.5569$ bunun yaklaşık %56'sını geri alır ve mevsimsel kısım üzerinden yalnızca yaklaşık %44'ü ($1 + \Theta_1$) taşınır. (Normal fark, sürprizin aradaki aylarda yükselttiği seviyeyi de taşıdığı için tahmine toplam etki sürprizin yaklaşık $2 + \theta_1 + \Theta_1 \approx 1.04$ katıdır.)
 
@@ -1051,9 +1069,13 @@ checkresiduals(fit)
 #> Model df: 2.   Total lags used: 24
 ```
 
-Bu tek satır, Box-Jenkins'in 3. adımını (teşhis) yapar: Modelin artıklarının 7.4'teki özellikleri taşıyıp taşımadığını hem grafiklerle hem de 7.4'teki Ljung-Box testiyle denetler. Kodu okuyalım:
+Bu tek satır, Box-Jenkins'in 3. adımını (teşhis) yapar: Modelin artıklarının 7.4'teki özellikleri taşıyıp taşımadığını hem grafiklerle hem de 7.4'teki Ljung-Box testiyle denetler.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `checkresiduals(fit)`: `forecast` paketindeki bu fonksiyon, 7.6.5'te kurduğumuz `fit` model nesnesinin içinden artıkları alır ($e_t = x_t - \hat{x}_ t$; model log seriye kurulduğu için artıklar da log ölçektedir). Ardından iki iş yapar: Üç grafiği tek pencerede çizer (artıkların zaman grafiği, ACF'si ve histogramı) ve Ljung-Box testini uygulayıp sonucunu ekrana yazar. Testte kaç gecikmeye bakılacağını belirleyen `lag` argümanını vermediğimiz için onu kendisi seçer: Mevsimsel veride $2s$ ile $n/5$'ten küçük olanı alır; burada $\min(24,\ 144/5 = 28.8) = 24$'tür. Yalnızca test sonucu isteniyorsa `checkresiduals(fit, plot = FALSE)` grafikleri kapatır.
+
+</details>
 
 Çıktıyı satır satır okuyalım:
 
@@ -1116,7 +1138,9 @@ round(exp(fc$mean[c(1, 12, 24)]), 1)   # 1., 12. ve 24. ay tahminleri
 #> [1] 450.4 477.2 525.5
 ```
 
-Bu blok, Box-Jenkins'in 4. adımını (öngörü) yapar: Teşhisten geçen modelle gelecek 24 ayı tahmin eder, sonucu çizer ve birkaç tahmini log ölçekten yolcu sayısına geri çevirir. Kodu satır satır okuyalım:
+Bu blok, Box-Jenkins'in 4. adımını (öngörü) yapar: Teşhisten geçen modelle gelecek 24 ayı tahmin eder, sonucu çizer ve birkaç tahmini log ölçekten yolcu sayısına geri çevirir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `fc <- forecast(fit, h = 24)`: `forecast()`, bir model nesnesini alıp geleceğe tahmin üretir. `h` (*horizon*, ufuk) kaç adım ileri gidileceğidir; veri aylık olduğu için 24 adım, Ocak 1961'den Aralık 1962'ye kadar 24 aydır. Tahmin aralıklarının düzeyini `level` argümanı belirler; yazmadığımız için varsayılan `c(80, 95)`, yani %80 ve %95 aralıkları hesaplanır. Model log seriye kurulduğu için tahminler de log ölçektedir. Sonuç, `fc` adıyla saklanan ve içinde birkaç parça barındıran bir `forecast` nesnesidir.
 2. `plot(fc, main = "...")`: `plot()` bir `forecast` nesnesi aldığında ona özel çizim yöntemini kullanır: Geçmiş veriyi, nokta tahminlerini ve tahmin aralıklarını tek grafikte çizer. `main` başlıktır.
@@ -1128,6 +1152,8 @@ Bu blok, Box-Jenkins'in 4. adımını (öngörü) yapar: Teşhisten geçen model
    - `round(..., 1)`: Sonucu bir ondalığa yuvarlar.
 
    Bloktaki `#` ile başlayan satırlar ve satır sonundaki `#` sonrası yorumdur.
+
+</details>
 
 Ekrana yazılan `[1] 450.4 477.2 525.5`, üç elemanlı bir vektördür: Orijinal ölçekte nokta tahminleri Ocak 1961 için yaklaşık 450, Aralık 1961 için 477, Aralık 1962 için yaklaşık 526 bin yolcudur.
 
@@ -1478,7 +1504,7 @@ ARIMA bir seriyi, geçmiş değerleri ve geçmiş şokları arasındaki korelasy
 
 **Ne anlatıyor?** Yeni düzey, bugünkü gözlem ile dünkü düzeyin ağırlıklı ortalamasıdır; ağırlıkları düzeltme katsayısı $\alpha$ belirler. Kaç adım ileriye bakılırsa bakılsın tahmin son düzeydir, yani tahmin grafiği yatay bir çizgidir.
 
-> **Simge notu:** $`\ell_t`$ *(el; el yazısı "l")*: $`t`$ anındaki düzey · $`\alpha`$ *(alfa)*: düzeltme katsayısı (*smoothing parameter*), 0 ile 1 arasında · $`\hat{x}_{t+h|t}`$ *(x şapka)*: $`t`$ anına kadarki bilgiyle $`h`$ adım sonrası için yapılan tahmin; dikey çizgi "… bilindiğinde" diye okunur
+Formülde $\ell_t$ (el yazısı "l") $t$ anındaki düzeydir; $\alpha$ (alfa) 0 ile 1 arasındaki düzeltme katsayısıdır (*smoothing parameter*). $\hat{x}_{t+h|t}$, $t$ anına kadarki bilgiyle $h$ adım sonrası için yapılan tahmindir; dikey çizgi "… bilindiğinde" diye okunur.
 
 Aynı denklem $\ell_t = \ell_{t-1} + \alpha\,(x_t - \ell_{t-1})$ biçiminde de yazılabilir. Parantez içi, dünkü tahminin bugün yaptığı hatadır: Yeni düzey, eski tahmine bu hatanın $\alpha$ kadarı eklenerek bulunur. $\alpha = 0.3$ ise model her sürprizin %30'unu kalıcı sayar, %70'ini gürültü kabul eder.
 
@@ -1730,13 +1756,15 @@ round(tablo, 2)
 #> Theta                  26.33 30.72 5.33
 ```
 
-Kodu kısaca okuyalım:
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `ets(egitim)`: Model türü verilmediği için uygun ETS kombinasyonlarını dener, AICc'ye göre birini seçer ve katsayılarını kestirir. `forecast(fit_ets, h = h)` 7.6.7'deki gibi nokta tahminlerini ve %80/%95 tahmin aralıklarını üretir.
 2. `hw(egitim, seasonal = "multiplicative", h = h)`: Çarpımsal Holt-Winters. Arka planda ETS(M,A,M) kurar, ama katsayıları olabilirlik yerine bir adım ileri hataların karelerinin ortalamasını en küçük yapacak biçimde kestirir; bu yüzden sonucu `ets(egitim, model = "MAM")` ile birebir aynı değildir. Model kurmakla tahmin etmeyi tek adımda yapar ve doğrudan bir `forecast` nesnesi döndürür.
 3. `thetaf(egitim, h = h)`: 7.8.5'teki Theta yöntemi; mevsimsellik testini ve arındırmayı kendisi yapar.
 4. `auto.arima(log(egitim))` Bölüm 8.3'teki havayolu modelini yeniden kurar; tahminleri `exp()` ile yolcu sayısına çevrilir. `snaive()` her ayı 1959'un aynı ayıyla tahmin eder (8.1.2).
 5. `metrikler()` ve `rbind()` Bölüm 8.3'teki tabloyu kurar (ayrıntılı açıklaması oradadır); ters tırnak, boşluk içeren satır adları içindir.
+
+</details>
 
 `ets()` **ETS(M,Ad,M)** modelini seçmiştir: çarpımsal hata, sönümlü trend, çarpımsal mevsim. `alpha = 0.758` düzeyin son gözlemleri yakından izlediğini, çok küçük `gamma` (0.0001) mevsim çarpanlarının neredeyse hiç güncellenmediğini, yani bütün eğitim dönemi boyunca tek, sabit bir mevsim deseninin kullanıldığını, `phi = 0.98` ise trendin sönümlendiğini söyler (`beta` için 7.8.2'deki nota bakın).
 
