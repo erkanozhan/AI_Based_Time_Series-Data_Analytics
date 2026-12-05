@@ -44,6 +44,7 @@ Mevsimsel naive 47.83
 - Birden fazla ay ileriye nasıl tahmin yapılır? (10.1.3)
 - Sinir ağları için veri neden ölçeklenir, sızıntıdan nasıl kaçınılır? (10.1.4–10.1.5)
 - Derin öğrenme modelleri seriyi nasıl "hatırlar"? (10.2)
+- Hangi problem için hangi algoritma seçilir? (10.3 ve 10.3.1'deki algoritma haritası)
 
 Random Forest'ın burada doğrusal regresyonun gerisinde kalmasının nedeni Bölüm 11.3'tedir: Ağaçlar eğitimde görmedikleri düzeyin üstüne çıkamaz. 10.4'teki laboratuvarda yukarıdaki skorun neden **iyimser** olduğunu, 12 ay ileri tahmin yapıldığında nasıl değiştiğini kendiniz göreceksiniz. Formüllerin ayrıntısı **"Matematiğini merak edenler için"** başlıklı katlanır kutulardadır.
 
@@ -900,6 +901,56 @@ Bilinmesi gereken birkaç nokta:
 > Çıta satırı `[1] 47.83333`, yeni kural `[1] 14.91667` verir: Trendi kaba bir büyüme oranıyla ekleyen bu basit kural, 11.4'teki seviye XGBoost modelinden (27.49) daha iyidir. Karmaşık bir modeli her zaman basit referanslarla karşılaştırmanın nedeni budur.
 >
 > </details>
+
+#### 10.3.1. Algoritma Haritası: Hangi Problem, Hangi Model?
+
+Yukarıdaki tablo üç büyük aileyi karşılaştırıyor. Uygulamada her ailenin içinde birçok algoritma vardır ve bu derste hepsini işlemiyoruz. Aşağıdaki harita, zaman serisi tahmininde sık kullanılan algoritmaları aile aile toplar. Her biri için hangi durumda öne çıktığını, Python'da hangi kütüphaneyle kullanıldığını ve notlarda nerede geçtiğini gösterir. "Derste yok" yazanlar, ileride karşınıza çıktığında nereye koyacağınızı bilmeniz için listede.
+
+| Aile | Algoritmalar | Ne zaman öne çıkar? | Python'da | Bu derste |
+| --- | --- | --- | --- | --- |
+| **Referans yöntemler** | Naive, mevsimsel naive, ortalama | Her projede ilk satır: Her modelin geçmesi gereken çıta | Birkaç satır pandas | 8.1.2, 16 |
+| **Üstel düzeltme** | SES, Holt, Holt-Winters, ETS, Theta | Kısa, düzenli, tek seri; hızlı ve güçlü bir referans | statsmodels | 7.8 |
+| **ARIMA ailesi** | ARIMA, SARIMA, dış değişkenli SARIMAX (dinamik regresyon) | Otokorelasyonu belirgin, durağanlaştırılabilen seriler; birkaç dış değişken | statsmodels, pmdarima | 7, 17.3 |
+| **Durum uzayı** | Yerel seviye modeli, Kalman filtresi | Eksik ölçüm, gürültülü sensör, doğrudan görülemeyen bir durum | statsmodels | 17.1 |
+| **Bileşen uydurma** | Prophet | Günlük ya da haftalık iş verisi, birden çok mevsimsellik, tatiller | prophet | 9 |
+| **Çok değişkenli istatistik** | VAR, VECM | Birbirini etkileyen birkaç seri; "şok gelince ne olur?" sorusu | statsmodels | 18, 19 |
+| **Doğrusal öğrenme** | Doğrusal regresyon, Ridge, Lasso | Gecikme tablosuyla hızlı, trendi uzatabilen bir referans | scikit-learn | 10, 14.8, 17.4 |
+| **Ağaç toplulukları** | Random Forest, XGBoost, LightGBM, CatBoost | Çok sayıda dış değişken, doğrusal olmayan etkiler, çok seri; trendi tek başına uzatamaz | scikit-learn, xgboost, lightgbm, catboost | 11, 12 (LightGBM ve CatBoost derste yok) |
+| **Tekrarlayan ağlar** | RNN, LSTM, GRU | Uzun ve sık ölçülmüş diziler, çok sayıda seri | keras, pytorch | 10.2, 13 |
+| **Evrişimli ağlar** | 1D-CNN, TCN | Kısa yerel desenler, paralel ve hızlı eğitim | keras, darts | 13.4 (TCN derste yok) |
+| **Derin tahmin mimarileri** | N-BEATS, N-HiTS, TFT, PatchTST, Informer | Binlerce ilişkili seri, birden çok ufuk | darts, neuralforecast | 10.2.4'te adları geçer; N-BEATS ve N-HiTS derste yok |
+| **Temel modeller** | Chronos, TimesFM, Moirai, TimeGPT | Eğitimsiz (sıfır-atış) hızlı ilk tahmin, çok sayıda seri | chronos-forecasting; diğerleri kendi paketleriyle, TimeGPT ücretli bir servisle | 17.7 |
+| **Anomali tespiti** | z-skoru, mevsimsel profil, CUSUM, Isolation Forest | Olağan dışı noktayı ya da kalıcı değişimi yakalamak | pandas, scikit-learn | 15, 17.6 |
+
+Tabloyu bir karar yolu olarak da okuyabilirsiniz:
+
+1. **Her zaman bir referansla başlayın:** mevsimsel naive ve bir ETS ya da SARIMA. Bölüm 8'deki gibi aynı test döneminde ölçün.
+2. **Tek, kısa (birkaç yüz gözlem) ve düzenli bir seri** için çoğu zaman ETS, SARIMA ya da Theta yeterlidir. Daha karmaşık bir model ancak bunları açıkça yenerse tercih edilir.
+3. **Günlük ya da saatlik veride birden çok mevsim ve tatil varsa** Prophet'ı ya da takvim özellikleriyle kurulmuş bir gradyan artırma modelini (XGBoost, LightGBM) deneyin.
+4. **Çok sayıda dış değişken ya da binlerce benzer seri varsa** gecikme ve takvim tablosuyla gradyan artırma güçlü bir adaydır. Seride trend varsa hedefi fark olarak tanımlayın (11.4.2).
+5. **Asıl soru "değişkenler birbirini nasıl etkiliyor?" ise** VAR ya da VECM kurun (18).
+6. **Veri çok büyükse ve diziler uzunsa** derin öğrenme (LSTM, GRU, 1D-CNN; daha büyük ölçekte N-HiTS ya da TFT) değerlendirilebilir.
+7. **Eğitim yapmadan hızlı bir ilk tahmin istiyorsanız** hazır bir temel model deneyin (17.7). Ama onu da referanslarla aynı tabloda sınayın.
+
+Hangi yolu seçerseniz seçin, son karar aynı test dönemi, aynı metrikler (8.5) ve zamana saygılı doğrulama (14) ile verilir.
+
+**Bu derste `AirPassengers`'ın 1960 yılı için alınan sonuçlar.** Aynı test yılı, notlarda birçok yöntemle tahmin edildi. Ama sonuçlar iki farklı soruya verilmiş cevaplardır. Bunları karıştırmamak gerekir (10.4 ve 13.5.1):
+
+| Yöntem | MAE | Tahmin türü | Bölüm |
+| --- | ---: | --- | --- |
+| SARIMA (log ölçekte) | 13.26 | 12 ay ileri, Aralık 1959'dan | 8 |
+| Chronos-2 (eğitimsiz) | 13.45 | 12 ay ileri | 17.7 |
+| "Geçen yılın aynı ayı + %10" kuralı | 14.92 | 12 ay ileri | 10.3 |
+| Prophet (çarpımsal) | 21.87 | 12 ay ileri | 9.3 |
+| ETS | 22.80 | 12 ay ileri | 8.6 |
+| Mevsimsel naive | 47.83 | 12 ay ileri | 8 |
+| Doğrusal regresyon (`lag_1`, `lag_12`) | 15.64 | Tek adımlı: önceki ayın gerçek değeri biliniyor | 10 (giriş) |
+| XGBoost, yıllık fark hedefi | 19.29 | Tek adımlı | 11 (giriş) |
+| XGBoost, aylık fark hedefi | 21.16 | Tek adımlı | 11.4.2 |
+| Random Forest (`lag_1`, `lag_12`) | 23.66 | Tek adımlı | 10 (giriş) |
+| XGBoost, seviye hedefi | 27.49 | Tek adımlı | 11.4 |
+
+Tek adımlı satırlar, her ay bir önceki ayın gerçekleşen değerini kullanır; bu yüzden 12 ay ileri satırlarla doğrudan yarıştırılamaz. Bir yıl, bir modelin üstünlüğünü kanıtlamaya da yetmez: Bölüm 8.6'da aynı yöntemlerin sıralaması yıldan yıla değişiyordu. Tablo yine de iki dersi açıkça gösterir. Birincisi, trendi bir biçimde taşıyan basit yöntemler (SARIMA, büyüme oranlı kural) bu kısa seride karmaşık modellerle rahatça yarışır. İkincisi, en karmaşık model en iyi model değildir. Derin öğrenme modelleri bu tabloda yok, çünkü Bölüm 13 onları 1956–1960 döneminde ve RMSE ile değerlendirir.
 
 ---
 
