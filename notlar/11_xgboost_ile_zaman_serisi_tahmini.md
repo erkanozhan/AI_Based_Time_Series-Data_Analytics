@@ -733,6 +733,80 @@ Fark modelinin testteki en büyük tahmini: 604
 >
 > İki sonuç birbirine çok yakındır; bu modelde özyinelemeli tahmin biraz daha iyi bile çıkar. Bunun nedeni, modelin 1960'ta zaten eğitimdeki tavana takılmasıdır: Temmuz tahmini iki yolla da yaklaşık 545'tir. Genel kural değişmez: Değerlendirme düzeni sonucu etkileyebilir; bu yüzden raporda tek adımlı mı yoksa özyinelemeli mi tahmin yapıldığı açıkça belirtilmelidir.
 
+#### 11.4.3. Not: LightGBM, XGBoost'un Yakın Akrabası
+
+**LightGBM**, Microsoft'un geliştirdiği açık kaynaklı bir gradyan artırma kütüphanesidir. Fikir XGBoost'unkiyle aynıdır: Ağaçlar sırayla kurulur, her yeni ağaç öncekilerin artıklarını düzeltir ve bir düzenlileştirme cezası ağaçların karmaşıklığını sınırlar (11.1.2–11.1.3). Fark, ağaçların nasıl kurulduğundadır:
+
+- **Histogram tabanlı bölme:** Her özelliğin değerleri önce sınırlı sayıda kutuya ayrılır, bölme eşikleri yalnızca kutu sınırlarında aranır. Milyonlarca satırlık veride bu, eşik aramayı çok hızlandırır.
+- **Yaprak öncelikli büyüme** (*leaf-wise*): XGBoost ağacı varsayılan olarak seviye seviye büyütür. LightGBM ise o anda hatayı en çok azaltan tek yaprağı böler. Bu yüzden ağacın büyüklüğü asıl olarak yaprak sayısıyla (`num_leaves`) sınırlanır.
+
+Bu iki fark LightGBM'i büyük ve çok serili veride hızlı kılar. 2020'deki M5 tahmin yarışmasında (on binlerce ürünün günlük satışları) en başarılı çözümlerin çoğu LightGBM kullanmıştı. Kütüphane scikit-learn arayüzüyle gelir (`pip install lightgbm`); `XGBRegressor` yerine `LGBMRegressor` yazmak yeterlidir. Ancak aynı adı taşımayan ya da varsayılanı farklı olan ayarlar vardır:
+
+| Ayar | XGBoost | LightGBM |
+| --- | --- | --- |
+| Ağacın büyüklüğü | `max_depth` (varsayılan 6) | `num_leaves` (varsayılan 31); `max_depth` varsayılan olarak sınırsızdır |
+| Bir yaprakta en az kaç gözlem? | `min_child_weight=1` (kare hata kaybında en az 1 gözlem demektir) | `min_child_samples=20` |
+| L2 cezası λ (11.1.3) | `reg_lambda=1` | `reg_lambda=0` |
+| Bölme cezası γ | `gamma` | `min_split_gain` |
+| Satır alt örneklemesi | `subsample` | `subsample` ile birlikte `subsample_freq > 0` gerekir |
+| Ekrana yazılan bilgiler | Varsayılan olarak az | Çok; `verbose=-1` ile susturulur |
+
+Tablodaki ikinci satır küçük veride önemlidir: 120 satırlık bir eğitim tablosunda "her yaprakta en az 20 ay" kuralı, ağaçların ne kadar ince bölebileceğini ciddi biçimde sınırlar.
+
+> **Uygulama 11.4.3 · Aynı deney, iki kütüphane** (Python, ~4 dk)
+>
+> Bölümün girişindeki deneyi (seviye hedefi ve yıllık fark hedefi) LightGBM ile tekrarlayalım. Ağaç derinliği ve diğer ortak ayarlar iki modelde aynıdır.
+>
+> ```python
+> import pandas as pd
+> import xgboost as xgb
+> import lightgbm as lgb
+>
+> df = pd.read_csv("data/AirPassengers.csv", parse_dates=["Month"], index_col="Month")
+> t = pd.DataFrame({"y": df["Passengers"]})
+> for k in range(1, 13):
+>     t[f"lag_{k}"] = t["y"].shift(k)              # 12 gecikme (Uygulama 11.1.4'teki düzen)
+> t["ay"] = t.index.month
+> t = t.dropna()
+> X, y = t.drop(columns="y"), t["y"]
+> X_tr, X_te, y_tr, y_te = X.iloc[:-12], X.iloc[-12:], y.iloc[:-12], y.iloc[-12:]   # 1960 test
+> ortak = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+> modeller = {"XGBoost": lambda: xgb.XGBRegressor(**ortak),
+>             "LightGBM": lambda: lgb.LGBMRegressor(**ortak, verbose=-1)}   # verbose=-1: bilgi satırlarını gizler
+> for ad, kur in modeller.items():
+>     p1 = kur().fit(X_tr, y_tr).predict(X_te)                                       # hedef: seviye
+>     p2 = X_te["lag_12"].values + kur().fit(X_tr, y_tr - X_tr["lag_12"]).predict(X_te)   # hedef: yıllık fark
+>     print(f"{ad:8s}  seviye MAE: {(y_te - p1).abs().mean():5.2f} (en büyük {p1.max():.0f})"
+>           f"   fark MAE: {(y_te - p2).abs().mean():5.2f} (en büyük {p2.max():.0f})")
+> ```
+>
+> `lambda: ...` her çağrıldığında yeni ve eğitilmemiş bir model döndüren kısa bir fonksiyondur; böylece iki hedef için iki ayrı model kurulur. `**ortak` sözlükteki ortak ayarları iki kurucuya da aynen iletir (11.4'teki `**params` gibi).
+>
+> **Ne göreceksiniz** (LightGBM 4.6, XGBoost 3.2):
+>
+> ```text
+> XGBoost   seviye MAE: 31.02 (en büyük 545)   fark MAE: 19.29 (en büyük 596)
+> LightGBM  seviye MAE: 50.16 (en büyük 474)   fark MAE: 15.46 (en büyük 604)
+> ```
+>
+> XGBoost satırı bölümün girişindeki sonuçtur. LightGBM satırını okuyalım:
+>
+> 1. **Tavan sorunu LightGBM'de de vardır, hatta daha belirgindir.** Seviye hedefinde en büyük tahmin 474'tür; eğitimdeki en büyük değerin (559) çok altında kalır. LightGBM de bir ağaç topluluğudur ve 11.3'teki sınır aynen geçerlidir. Tavanın daha da alçak olmasının nedeni `min_child_samples=20` kuralıdır: En üstteki yaprak bile en az 20 ayın ortalamasıdır; en yüksek birkaç ay, daha düşük aylarla birlikte ortalanır.
+> 2. **Fark hedefi tavanı burada da kaldırır.** En büyük tahmin 604'e çıkar ve MAE 15.46'ya iner; bu, XGBoost'un fark modelinden (19.29) bile iyidir. Seviye hedefinde zarar veren kalabalık yapraklar, gürültülü farkları öğrenirken aşırı öğrenmeyi frenleyerek işe yarar.
+> 3. **"Hangi kütüphane daha iyi?" sorusunun cevabı ayarlara bağlıdır.** İki satırdaki fark, algoritmaların özünden çok varsayılan ayarlardan gelir. Bunu aşağıda kendiniz göreceksiniz.
+>
+> **Şimdi siz:** LightGBM'in yaprak sınırını gevşetin: `lgb.LGBMRegressor(**ortak, verbose=-1)` satırına `min_child_samples=5` ekleyin. İki hedefte de sonuç nasıl değişir?
+>
+> <details><summary>Cevap</summary>
+>
+> ```text
+> LightGBM  seviye MAE: 42.02 (en büyük 544)   fark MAE: 21.07 (en büyük 620)
+> ```
+>
+> Seviye modeli iyileşir (50.16'dan 42.02'ye) ve tavanı XGBoost'unkine (545) yaklaşır. Fark modeli ise kötüleşir (15.46'dan 21.07'ye) ve XGBoost'un gerisine düşer. Aynı ayar iki hedefte ters yönde etki eder; tek bir test yılında iki kütüphanenin sırası bu yüzden kolayca yer değiştirir. Ayarlar test yılına bakarak değil, eğitimin içinden ayrılan bir doğrulama döneminde ya da zamana saygılı çapraz doğrulamayla seçilmelidir (11.4'teki erken durdurma, Bölüm 14). Ağaç topluluklarının hepsi için asıl ders değişmez: Trendli seride seviyeyi değil, değişimi tahmin edin.
+>
+> </details>
+
 ---
 
 ### 11.5. Weka Explorer ile Uygulama

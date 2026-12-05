@@ -915,7 +915,7 @@ Yukarıdaki tablo üç büyük aileyi karşılaştırıyor. Uygulamada her ailen
 | **Bileşen uydurma** | Prophet | Günlük ya da haftalık iş verisi, birden çok mevsimsellik, tatiller | prophet | 9 |
 | **Çok değişkenli istatistik** | VAR, VECM | Birbirini etkileyen birkaç seri; "şok gelince ne olur?" sorusu | statsmodels | 18, 19 |
 | **Doğrusal öğrenme** | Doğrusal regresyon, Ridge, Lasso | Gecikme tablosuyla hızlı, trendi uzatabilen bir referans | scikit-learn | 10, 14.8, 17.4 |
-| **Ağaç toplulukları** | Random Forest, XGBoost, LightGBM, CatBoost | Çok sayıda dış değişken, doğrusal olmayan etkiler, çok seri; trendi tek başına uzatamaz | scikit-learn, xgboost, lightgbm, catboost | 11, 12 (LightGBM ve CatBoost derste yok) |
+| **Ağaç toplulukları** | Random Forest, XGBoost, LightGBM, CatBoost | Çok sayıda dış değişken, doğrusal olmayan etkiler, çok seri; trendi tek başına uzatamaz | scikit-learn, xgboost, lightgbm, catboost | 11, 12; LightGBM 11.4.3'te (CatBoost derste yok) |
 | **Tekrarlayan ağlar** | RNN, LSTM, GRU | Uzun ve sık ölçülmüş diziler, çok sayıda seri | keras, pytorch | 10.2, 13 |
 | **Evrişimli ağlar** | 1D-CNN, TCN | Kısa yerel desenler, paralel ve hızlı eğitim | keras, darts | 13.4 (TCN derste yok) |
 | **Derin tahmin mimarileri** | N-BEATS, N-HiTS, TFT, PatchTST, Informer | Binlerce ilişkili seri, birden çok ufuk | darts, neuralforecast | 10.2.4'te adları geçer; N-BEATS ve N-HiTS derste yok |

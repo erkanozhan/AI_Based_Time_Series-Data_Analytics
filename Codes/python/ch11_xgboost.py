@@ -1,12 +1,12 @@
 # %% [markdown]
 # # Bölüm 11 — XGBoost ile Zaman Serisi Tahmini
 # Ders notu: notlar/11_xgboost_ile_zaman_serisi_tahmini.md (giriş örneği, 11.4 Python ile XGBoost Uygulaması,
-# 11.4.2 Fark Üzerinden Tahmin ve 11.6 Laboratuvar).
+# 11.4.2 Fark Üzerinden Tahmin, 11.4.3 LightGBM notu ve 11.6 Laboratuvar).
 # Bu dosya bölümdeki Python kodlarının tamamını içerir.
 # Çalıştırma: depo kök dizininden `python Codes/python/ch11_xgboost.py`
 # veya VS Code'da hücre hücre (# %%) ya da Colab'da notebook sürümü.
 #
-# Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, xgboost, statsmodels (11.6 için; Colab'da hepsi kurulu).
+# Gerekli paketler: numpy, pandas, matplotlib, scikit-learn, xgboost, lightgbm (11.4.3), statsmodels (11.6); Colab'da hepsi kurulu.
 
 # %%
 import numpy as np
@@ -449,6 +449,27 @@ calculate_metrics(y_test, y_test_pred, "Seviye modeli")
 calculate_metrics(y_test, y_test_pred_diff, "Fark modeli")
 print(f"\nFark modelinin testteki en büyük tahmini: {y_test_pred_diff.max():.0f}")
 
+
+# %% [markdown]
+# ## 11.4.3 Not: LightGBM ile aynı deney
+# Bölüm girişindeki seviye / yıllık fark deneyi XGBoost ve LightGBM ile (ortak ayarlar aynı).
+
+# %%
+import lightgbm as lgb
+
+ortak = dict(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+for msl in [20, 5]:                                   # 20: LightGBM varsayılanı; 5: Şimdi siz (cevap)
+    modeller = {"XGBoost": lambda: xgb.XGBRegressor(**ortak),
+                "LightGBM": lambda: lgb.LGBMRegressor(**ortak, min_child_samples=msl, verbose=-1)}
+    print("min_child_samples =", msl)
+    for ad, kur in modeller.items():
+        p1 = kur().fit(X0_tr, y0_tr).predict(X0_te)                                          # hedef: seviye
+        p2 = X0_te["lag_12"].values + kur().fit(X0_tr, y0_tr - X0_tr["lag_12"]).predict(X0_te)   # hedef: yıllık fark
+        print(f"{ad:8s}  seviye MAE: {(y0_te - p1).abs().mean():5.2f} (en büyük {p1.max():.0f})"
+              f"   fark MAE: {(y0_te - p2).abs().mean():5.2f} (en büyük {p2.max():.0f})")
+# Beklenen (LightGBM 4.6, XGBoost 3.2):
+# 20 -> XGBoost 31.02 (545) / 19.29 (596); LightGBM 50.16 (474) / 15.46 (604)
+# 5  -> LightGBM 42.02 (544) / 21.07 (620)
 
 # %% [markdown]
 # ## 11.6 Laboratuvar: Tavanı başka bir seride yakalayın
