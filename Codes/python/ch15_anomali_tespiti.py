@@ -23,6 +23,21 @@ def veri_yolu(dosya):
     return DATA_URL + dosya
 
 # %% [markdown]
+# ## Giriş: Önce sonucu görelim
+# Klasik üç sigma kuralı test haftasındaki beş olayın kaçını yakalar?
+
+# %%
+ag0 = pd.read_csv(veri_yolu("ag_trafigi.csv"), parse_dates=["zaman"])
+egitim0, test0 = ag0["zaman"] < "2025-03-17", ag0["zaman"] >= "2025-03-24"
+ort0, ss0 = ag0.loc[egitim0, "istek"].mean(), ag0.loc[egitim0, "istek"].std()
+ag0["alarm"] = ((ag0["istek"] - ort0) / ss0).abs() > 3        # klasik üç sigma kuralı
+t0 = ag0[test0]
+olaylar0 = t0[t0["etiket"] == 1]
+print(olaylar0.groupby([olaylar0["zaman"].dt.strftime("%d.%m"), "olay"])["alarm"].any())   # olayda en az bir alarm?
+print("yanlış alarm (dilim):", int((t0["alarm"] & (t0["etiket"] == 0)).sum()))
+# Beklenen: yalnızca iki DDoS True; yanlış alarm (dilim): 2
+
+# %% [markdown]
 # ## 15.2 Veri: ağ trafiği ve dönemler
 # 4 hafta, 5 dakikalık ölçüm. 1-14. günler eğitim, 15-21. günler doğrulama, 22-28. günler test.
 # Eğitim dönemi de birkaç olay içerir: Gerçek hayatta "temiz" bir geçmiş nadiren bulunur.

@@ -11,6 +11,34 @@ Bilgisayar mühendisliğinde anomali tespitinin en sık karşılaşılan iki uyg
 
 Bölümün ikinci konusu **Optuna**'dır. Her anomali dedektörünün eşik, pencere uzunluğu gibi ayarları vardır. Bunları elle denemek yerine sistemli biçimde arayan bir kütüphane kullanacağız. Aynı araçla Bölüm 9'daki Prophet modelinin ayarlarını da seçeceğiz.
 
+**Önce sonucu görelim.** İlk akla gelen dedektörü, Ek B.5'teki "üç sigma kuralını", bir web sunucusunun istek sayısına uygulayalım. Eğitim haftalarının ortalamasından 3 standart sapmadan fazla uzaklaşan her 5 dakikalık dilimde alarm verelim. Sonra test haftasındaki beş olayın kaçında alarm çaldığına bakalım:
+
+```python
+import pandas as pd
+
+ag = pd.read_csv("data/ag_trafigi.csv", parse_dates=["zaman"])
+egitim, test = ag["zaman"] < "2025-03-17", ag["zaman"] >= "2025-03-24"
+ort, ss = ag.loc[egitim, "istek"].mean(), ag.loc[egitim, "istek"].std()
+ag["alarm"] = ((ag["istek"] - ort) / ss).abs() > 3            # klasik üç sigma kuralı
+t = ag[test]
+olaylar = t[t["etiket"] == 1]
+print(olaylar.groupby([olaylar["zaman"].dt.strftime("%d.%m"), "olay"])["alarm"].any())   # olayda en az bir alarm?
+print("yanlış alarm (dilim):", int((t["alarm"] & (t["etiket"] == 0)).sum()))
+```
+
+```text
+zaman  olay
+25.03  ddos         True
+26.03  kesinti     False
+27.03  tarama      False
+28.03  sizdirma    False
+29.03  ddos         True
+Name: alarm, dtype: bool
+yanlış alarm (dilim): 2
+```
+
+Üç sigma kuralı yalnızca iki DDoS saldırısını yakalar. Trafiğin sıfıra indiği kesintiyi, gece yarısı yapılan taramayı ve istek sayısını hiç değiştirmeyen veri sızdırmasını kaçırır. Bölümün sonunda (15.7.5) aynı test haftasında beş olayın beşini de ilk dilimlerinde yakalayan ve **hiç yanlış alarm vermeyen** bir dedektöre ulaşacağız. Üstelik bu dedektör de birkaç satırlık, açıklanabilir bir istatistik yöntemidir. Aradaki farkı üç fikir yaratır: "olağan"ı takvimin aynı saatiyle tanımlamak (15.4.3), doğru değişkene bakmak (giden veri) ve eşiği sistemli biçimde seçmek (15.7).
+
 **Bölümün akışı** baştan sona koda dayanır:
 
 1. Veriyi yükleyip çizeceğiz ve olayların nerede olduğuna bakacağız (15.2).
@@ -201,7 +229,7 @@ z_t = \frac{y_t - \overbrace{\bar{y}}^{\text{eğitim ortalaması}}}{\underbrace{
 
 **Ne anlatıyor?** Eğitim döneminin tamamından tek bir ortalama ve tek bir standart sapma hesaplanır; her yeni gözlem bu iki sayıyla karşılaştırılır.
 
-> **Simge notu:** $`y_t`$: $`t`$ dilimindeki istek sayısı · $`\bar{y}`$ *(y çizgi)*: eğitim dönemindeki ortalama · $`s`$: eğitim dönemindeki standart sapma · $`\Rightarrow`$: "ise" (koşul sağlanırsa alarm verilir)
+Burada $y_t$, $t$ dilimindeki istek sayısıdır; $\bar{y}$ (*y çizgi*) ve $s$ eğitim döneminin ortalaması ve standart sapmasıdır. Ok işareti "ise" diye okunur: Koşul sağlanırsa alarm verilir.
 
 Formül koda üç satırda çevrilir:
 
@@ -869,7 +897,7 @@ S_t = \max\big(0,\; S_{t-1} + \underbrace{\tilde{z}_t}_{\text{kırpılmış z}} 
 
 **Ne anlatıyor?** Her saat, z-skorunun $k$'yi aşan kısmı biriktirilir; z-skoru $k$'nin altındaysa birikim azalır ama sıfırın altına inmez. Tek başına küçük olan sapmalar, sürekli aynı yönde geldiklerinde birikip eşiği aşar.
 
-> **Simge notu:** $`S_t`$: $`t`$ saatindeki birikimli toplam ($`S_0 = 0`$) · $`\tilde{z}_t`$ *(z tilda t)*: $`[-4, 4]`$ aralığına kırpılmış z-skoru · $`k`$: tolerans (burada 0.5); "yarım standart sapmaya kadar olan sapmalar olağandır" · $`h`$: alarm eşiği (burada 10) · $`\max(0, \cdot)`$: negatif değerleri sıfırla değiştirir; yalnızca yukarı yönlü sapmalar birikir
+Burada $S_t$, $t$ saatindeki birikimli toplamdır ve $S_0 = 0$'dan başlar. $\tilde{z}_t$ (*z tilda*) $[-4, 4]$ aralığına kırpılmış z-skorudur. $k = 0.5$ toleranstır, yani yarım standart sapmaya kadar olan sapmalar olağan sayılır. $h = 10$ alarm eşiğidir. $\max(0, \cdot)$ negatif değerleri sıfırla değiştirir; böylece yalnızca yukarı yönlü sapmalar birikir.
 
 z-skorunun $\pm 4$'te **kırpılması**, sensör hatasına karşı alınan bir önlemdir. 26 Ocak'taki hatalı ölçümün z-skoru 37'dir; kırpılmasaydı tek başına $h = 10$ eşiğini aşardı. Kırpınca tek bir ölçüm en fazla $4 - 0.5 = 3.5$ katkı yapar.
 
