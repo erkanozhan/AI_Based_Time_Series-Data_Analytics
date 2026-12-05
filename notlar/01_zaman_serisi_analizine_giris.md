@@ -6,6 +6,41 @@ Bir hastanenin acil servisine her gün kaç hasta geleceğini, bir şehrin yarı
 
 Bu bölümde zaman serisinin ne olduğunu, onu sıradan veri setlerinden ayıran özelliği, analizde hangi amaçları güttüğümüzü ve dersin genel yol haritasını ele alacağız.
 
+**Önce sonucu görelim.** Henüz hiçbir model bilmiyoruz. Yine de 1949–1959 yolcu sayılarına bakarak 1960'ın 12 ayını üç basit kuralla tahmin edebiliriz. RStudio'da **Console** paneline yazın (R'ı ilk kez açıyorsanız önce Uygulama 1.1'deki açıklamayı okuyun):
+
+```r
+egitim <- window(AirPassengers, end = c(1959, 12))            # 1949-1959 (132 ay)
+test   <- as.numeric(window(AirPassengers, start = 1960))     # 1960'ın 12 ayı
+mae    <- function(tahmin) round(mean(abs(test - tahmin)), 1) # ortalama mutlak hata
+
+mae(mean(egitim))                   # kural 1: geçmişin ortalaması
+mae(as.numeric(tail(egitim, 1)))    # kural 2: son gözlem (Aralık 1959)
+mae(as.numeric(tail(egitim, 12)))   # kural 3: geçen yılın aynı ayı
+
+set.seed(1); karisik <- sample(egitim)   # aynı 132 sayı, sırası bozuk
+mae(tail(karisik, 12))                   # kural 3, karışık seride
+```
+
+`mae()` her ay için gerçek değer ile tahmin arasındaki farkın mutlak değerini alır ve 12 ayın ortalamasını verir (ortalama mutlak hata, MAE; Bölüm 8). Küçük olması iyidir. Çıktılar (bin yolcu):
+
+| Kural | Ortalama mutlak hata |
+| --- | ---: |
+| Geçmişin ortalaması | 213.7 |
+| Son gözlem | 76.0 |
+| Geçen yılın aynı ayı | **47.8** |
+| Geçen yılın aynı ayı, sırası karıştırılmış seride | 248.1 |
+
+Bu küçük tablo bölümün ana fikrini gösterir. Sıra bilgisini hiç kullanmayan "ortalama" kötü tahmin eder. Yakın geçmişi kullanan "son gözlem" çok daha iyidir. Hem yakın geçmişi hem de her yıl tekrarlanan deseni kullanan "geçen yılın aynı ayı" en iyisidir. Aynı sayıların sırası bozulunca ise en iyi kural en kötüsüne döner. Zaman serisinde bilgi, sayıların kendisinde olduğu kadar **sırasındadır**.
+
+| Bölüm | Ne öğreneceksiniz? |
+| --- | --- |
+| 1.1 | Zaman serisi nedir, $x_t$ gösterimi nasıl okunur? |
+| 1.2 | Sıra neden önemlidir: bağımlılık ve otokorelasyon |
+| 1.3 | Analizin amaçları ve tahminin gösterimi ($\hat{x}_{T+h}$) |
+| 1.4–1.5 | Uygulama alanları ve tipik iş akışı |
+| 1.6 | Dersin yol haritası |
+| 1.7 | Laboratuvar: yeni bir seriyi baştan sona okumak |
+
 ---
 
 ### 1.1. Zaman Serisi Nedir?
@@ -29,7 +64,7 @@ Burada $\mathcal{T}$, gözlem anlarının kümesidir. Bu derste çoğunlukla $\m
 
 Bu gösterimi bir kez okumayı öğrenmek dersin geri kalanını çok kolaylaştırır. $x$, ölçtüğümüz büyüklüğün adıdır (örneğin yolcu sayısı). Harfin sağ altına küçük yazılan $t$ ise **alt indis**tir ve "kaçıncı zaman noktası?" sorusunun cevabını taşır; harf, İngilizce *time* (zaman) kelimesinden gelir. `AirPassengers` serisinde $x_1 = 112$ (Ocak 1949), $x_2 = 118$ (Şubat 1949) ve $x_7 = 148$'dir (Temmuz 1949). Alt indiste işlem de yapılabilir: $t$ "bugün" ise $x_{t-1}$ "dün", yani bir önceki dönemin değeri, $x_{t+1}$ ise "yarın" demektir. Örneğin $t = 7$ için $x_{t-1} = x_6 = 135$, yani Haziran 1949 değeridir.
 
-> **Simge notu:** $`x_t`$ *(x t)*: t anındaki gözlem; alt indis zamanı (sırayı) gösterir · $`x_{t-1}`$ *(x t eksi bir)*: bir önceki dönemin değeri · $`T`$ *(büyük te)*: toplam gözlem sayısı · $`\in`$ *(elemanıdır)*: soldaki öğe sağdaki kümeye aittir. Bu işaret, ileride göreceğimiz Yunan harfi $`\varepsilon`$ (epsilon) ile şekil olarak karıştırılır; ikisi farklıdır · $`\mathcal{T}`$ *(kaligrafik T)*: gözlem anlarının (zaman dizininin) kümesi · $`\lbrace \dots \rbrace`$ *(küme parantezi)*: bir küme ya da dizi
+Formüldeki diğer işaretler şöyle okunur: Küme parantezi $\lbrace \dots \rbrace$ bir küme ya da dizi, kaligrafik (süslü) $\mathcal{T}$ gözlem anlarının kümesi, $\in$ ise "elemanıdır" demektir. Yani $t \in \mathcal{T}$, "$t$ gözlem anlarından biridir" diye okunur. $\in$ işaretini, ileride göreceğimiz Yunan harfi $\varepsilon$ (epsilon) ile karıştırmayın; şekilleri benzer ama anlamları farklıdır.
 
 ![Gerçek hayattan iki zaman serisi](../images/ch01_ornek_seriler.svg)
 
@@ -78,9 +113,7 @@ Zaman serisinde durum tamamen farklıdır. Bu ayın yolcu sayısı, geçen ayın
 
 **Ne anlatıyor?** Zaman serisinde bir gözlem, kendisinden $h$ adım önceki gözlemle en azından bazı gecikmelerde ilişkilidir. Bu nedenle gözlemlerin bağımsız olduğunu varsayan klasik yöntemler zaman serilerine olduğu gibi uygulanamaz.
 
-> **Simge notu:** $`\mathrm{Cov}(\cdot,\cdot)`$ *(kovaryans, covariance)*: iki değişkenin birlikte değişim ölçüsü · $`\neq`$ *(eşit değildir)* · $`h`$: iki gözlem arasındaki zaman mesafesi, yani gecikme (lag)
-
-Kovaryans şimdilik şöyle düşünülebilir: İki büyüklük birlikte ortalamanın üstüne çıkıp birlikte altına iniyorsa kovaryans pozitif, biri yükselirken öteki düşüyorsa negatif, aralarında bir düzen yoksa sıfıra yakındır. Buradaki iki büyüklük aynı serinin $h$ adım uzaktaki değerleridir; $h = 1$ için "bu ay" ile "geçen ay". Formül yalnızca şunu söyler: en azından bazı gecikmelerde bu ilişki sıfır değildir. Kovaryansın küçük bir sayısal örnekle nasıl hesaplandığını Bölüm 3.2'de göreceğiz.
+Formülde $\mathrm{Cov}$ kovaryansı (*covariance*), $\neq$ "eşit değildir"i, $h$ ise iki gözlem arasındaki zaman mesafesini, yani **gecikmeyi** (*lag*) gösterir. Kovaryans şimdilik şöyle düşünülebilir: İki büyüklük birlikte ortalamanın üstüne çıkıp birlikte altına iniyorsa kovaryans pozitif, biri yükselirken öteki düşüyorsa negatif, aralarında bir düzen yoksa sıfıra yakındır. Buradaki iki büyüklük aynı serinin $h$ adım uzaktaki değerleridir; $h = 1$ için "bu ay" ile "geçen ay". Formül yalnızca şunu söyler: en azından bazı gecikmelerde bu ilişki sıfır değildir. Kovaryansın küçük bir sayısal örnekle nasıl hesaplandığını Bölüm 3.2'de göreceğiz.
 
 **Günlük hayattan bir örnek:** Bir otoyoldaki trafik yoğunluğunu 5 dakikada bir ölçtüğümüzü düşünelim. Şu an yoğunluk ortalamanın üstündeyse 5 dakika sonra da büyük olasılıkla üstündedir: $h = 1$ için kovaryans pozitiftir. 6 saat sonrasıyla ($h = 72$) ilişki zayıftır (sabah zirvesi geçmiştir), ama 24 saat sonrasıyla ($h = 288$) yine güçlüdür. Yani ilişki bazı $h$ değerlerinde güçlü, bazılarında zayıftır.
 
@@ -146,7 +179,7 @@ Tahmin ufku ($h$) büyüdükçe belirsizlik artar. Bu nedenle iyi bir tahmin, te
 
 **Günlük hayattan bir örnek:** Hava durumu yarın için "22–24 °C" diyebilir, ama 10 gün sonrası için ancak "15–28 °C" gibi geniş bir aralık verebilir. Ne kadar ileriye bakarsak belirsizlik o kadar birikir.
 
-> **Simge notu:** $`\hat{x}_{T+h}`$ *(x şapka, T artı h)*: T anındaki bilgiyle, h adım sonrası için yapılan tahmin · $`g(\cdot)`$ *(ge)*: geçmiş gözlemleri tahmine dönüştüren model fonksiyonu · $`h`$: tahmin ufku, yani kaç adım ileriye bakıldığı. **Dikkat:** Aynı harf 1.2'de iki gözlem arasındaki gecikmeyi gösteriyordu. İki kullanım da "kaç adım uzaklık" fikrine dayanır: Gecikmede geçmişe, tahmin ufkunda geleceğe doğru sayılır. Ders boyunca $`h`$ her iki anlamda da kullanılır; hangisinin kastedildiği bağlamdan anlaşılır (gecikme: Bölüm 2.1, 6 ve 7.4; tahmin ufku: Bölüm 7.6.7 ve 8)
+**Dikkat:** Buradaki $h$ **tahmin ufkudur**, yani kaç adım ileriye bakıldığıdır. Aynı harf 1.2'de iki gözlem arasındaki gecikmeyi gösteriyordu. İki kullanım da "kaç adım uzaklık" fikrine dayanır: Gecikmede geçmişe, tahmin ufkunda geleceğe doğru sayılır. Ders boyunca $h$ her iki anlamda da kullanılır; hangisinin kastedildiği bağlamdan anlaşılır (gecikme: Bölüm 2.1, 6 ve 7.4; tahmin ufku: Bölüm 7.6.7 ve 8). Girişteki üç kural da birer $g$ fonksiyonudur: "son gözlem" kuralı $\hat{x}_{T+h} = x_T$, "geçen yılın aynı ayı" kuralı ise $h \le 12$ için $\hat{x}_{T+h} = x_{T+h-12}$ demektir.
 
 > **Uygulama 1.3 · Nil Nehri: tanımlama, anomali ve en basit tahmin** (R, ~4 dk)
 >
@@ -275,6 +308,54 @@ Ders 17 ana bölüm ve 2 tamamlayıcı okumadan oluşur; ana bölümler beş aş
 **Tamamlayıcı okumalar (Bölüm 18–19):** Çok değişkenli VAR modeli (Bölüm 18) ve kod yazmadan ekonometrik analiz yapmayı sağlayan Gretl (Bölüm 19), dersin ana akışının dışında, isteğe bağlı okumalar olarak sona alınmıştır. Birden çok seri arasındaki etkileşimi incelemek isteyenler Bölüm 18'i, menülerle çalışmayı tercih edenler Bölüm 19'u ve Ek B'yi okuyabilir.
 
 **Not —** Ders boyunca aynı veri setlerine (özellikle `AirPassengers`) farklı yöntemlerle tekrar tekrar döneceğiz. Böylece klasik modellerle yapay zeka modellerini aynı problem üzerinde karşılaştırma fırsatı bulacağız.
+
+---
+
+### 1.7. Laboratuvar: Yeni Bir Seriyi Baştan Sona Okumak
+
+Bu bölümde öğrendiklerimizi, daha önce görmediğimiz bir seride tek seferde uygulayalım: seriyi tanı (1.1), bağımlılığını ölç (1.2), en basit tahmin kurallarını sına (1.3). Seri `USAccDeaths`: ABD'de 1973–1978 arasında aylık kaza sonucu ölüm sayıları. R ile birlikte gelir.
+
+> **Uygulama 1.7 · ABD'de kaza sonucu ölümler: hangi basit kural kazanır?** (R, ~8 dk)
+>
+> Kodun tamamı [`Codes/R/ch01_giris.R`](../Codes/R/ch01_giris.R) dosyasındadır. RStudio'da **Console** paneline yazın (girişteki `mae()` fonksiyonunu tanımlamadıysanız önce onun satırını çalıştırın):
+>
+> ```r
+> x <- USAccDeaths                       # incelenecek seri
+> n <- length(x)
+>
+> # 1) Tanı: kaç gözlem, hangi aralık, en büyük değer nerede?
+> n; start(x); end(x); range(x)
+> time(x)[which.max(x)]
+> plot(x)
+>
+> # 2) Bağımlılık: gecikme 1 ve gecikme 12, bir de karışık seride gecikme 1
+> cor(x[-1], x[-n])
+> cor(x[-(1:12)], x[-((n - 11):n)])
+> set.seed(1); k <- sample(x); cor(k[-1], k[-n])
+>
+> # 3) Üç basit kural: 1973-1977 ile 1978'i tahmin et
+> egitim <- window(x, end = c(1977, 12))
+> test   <- as.numeric(window(x, start = 1978))
+> c(ortalama  = mae(mean(egitim)),
+>   son_deger = mae(as.numeric(tail(egitim, 1))),
+>   gecen_yil = mae(as.numeric(tail(egitim, 12))))
+> ```
+>
+> 2\. adımdaki ikinci satır, her ayı 12 ay önceki ayla eşleştirir: `x[-(1:12)]` ilk 12 gözlemi, `x[-((n - 11):n)]` son 12 gözlemi atar (Uygulama 1.2'deki `[-1]` ve `[-144]` fikrinin 12 aylık hâli). `;` ile ayrılan komutlar aynı satırda art arda çalışır (Uygulama 1.2).
+>
+> **Ne göreceksiniz:**
+>
+> - **Tanı:** 72 gözlem (1973:1–1978:12, $`T = 72`$); en küçük değer 6892, en büyük 11317. En büyük değer `1973.5`'tedir; bu, 1973'ün yarısı, yani Temmuz 1973 demektir. Grafikte her yaz tepe, her şubat dip vardır.
+> - **Bağımlılık:** Gecikme 1'de korelasyon **0.709**, gecikme 12'de **0.832**. Bu seride "geçen yılın aynı ayı", "geçen ay"dan daha çok bilgi taşır. Karıştırılmış seride gecikme 1 korelasyonu −0.058'e düşer.
+> - **Tahmin:** Ortalama mutlak hata ortalama kuralında **780.3**, son gözlem kuralında **778.7**, geçen yılın aynı ayı kuralında **259.5**'tir (ölüm sayısı). Son gözlem kuralı burada ortalamadan neredeyse hiç iyi değildir. Son gözlem Aralık 1977'dir (8796) ve kural bu değeri bütün 1978'e, şubattaki dip ve temmuzdaki tepe dahil, aynen taşır. Gecikme 12 korelasyonunun yüksek olması, hangi kuralın kazanacağını önceden söylüyordu.
+>
+> **Şimdi siz:** Aynı adımları `nottem` serisiyle (İngiltere'nin Nottingham kentinde aylık ortalama sıcaklık, °F, 1920–1939) tekrarlayın: ilk satırı `x <- nottem` yapın, 3. adımda `1977` yerine `1938`, `1978` yerine `1939` yazın. Gecikme 1 ve gecikme 12 korelasyonlarını ve üç kuralın hatalarını önce tahmin edin. Bu kez son gözlem kuralı ortalamadan iyi mi olur, kötü mü?
+>
+> <details><summary>Cevap</summary>
+>
+> 240 gözlem (1920:1–1939:12); en küçük değer 31.3, en büyük 66.5 (`1934.5`, yani Temmuz 1934). Gecikme 1 korelasyonu **0.812**, gecikme 12 korelasyonu **0.921**, karışık seride **0.001**. Hatalar: ortalama **7.3**, son gözlem **10.4**, geçen yılın aynı ayı **1.7** (°F). Bu kez son gözlem kuralı ortalamadan bile **kötüdür**: Son gözlem Aralık 1938'in soğuk değeridir (39.2 °F) ve kural bütün 1939'u, yaz ayları dahil, kış sıcaklığında tahmin eder. Sıcaklıkta trend olmadığı için ortalama (49.0 °F) en azından yılın ortasına düşer. Geçen yılın aynı ayı ise mevsim desenini taşıdığı için açık ara kazanır. Ders: Hangi basit kuralın işe yarayacağı serinin yapısına (trend var mı, mevsimsellik ne kadar güçlü?) bağlıdır. Bu yüzden iş akışı (1.5) her zaman seriyi tanımakla başlar ve her model, bu basit kurallarla karşılaştırılarak değerlendirilir (Bölüm 8 ve 16).
+>
+> </details>
 
 ---
 

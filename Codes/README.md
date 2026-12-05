@@ -21,6 +21,7 @@ Veri dosyaları depo kökündeki [`data/`](../data) klasöründedir. Python kodl
 
 | Bölüm | Konu | R | Python | Notebook |
 | --- | --- | --- | --- | --- |
+| 1 | Giriş: basit tahmin kuralları, bağımlılık | [ch01_giris.R](R/ch01_giris.R) | | |
 | 2 | Bileşenler ve ayrıştırma | [ch02_ayristirma.R](R/ch02_ayristirma.R) | | |
 | 3 | Durağanlık (ADF) | [ch03_duraganlik.R](R/ch03_duraganlik.R) | | |
 | 4 | Tarih ve zaman nesneleri | [ch04_tarih_zaman.R](R/ch04_tarih_zaman.R) | | |
