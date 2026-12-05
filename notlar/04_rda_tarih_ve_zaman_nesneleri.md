@@ -8,6 +8,37 @@ Bir zaman serisinde her gözlemin bir "ne zaman" bilgisi vardır. Bu bilgiyi yan
 
 Bölüm 5'te göreceğimiz `ts` ve `xts` nesneleri, burada öğrendiğimiz tarih sınıflarının üzerine kurulur. R'ın temel yapıları (atama, vektör, veri çerçevesi, paket kurma) [Ek A: R'a Giriş](../R_Giris.md)'te özetlenmiştir.
 
+**Önce sonucu görelim.** Tarih hatalarının en tehlikeli yanı, çoğu zaman hata mesajı vermemeleridir. Aşağıdaki satırlar bu bölümde çözmeyi öğreneceğimiz üç tuzağı gösterir (`lubridate` kurulu değilse önce `install.packages("lubridate")`, 4.3):
+
+```r
+library(lubridate)
+metin <- c("01/02/2024", "15/02/2024", "03/03/2024", "20/03/2024")   # gün/ay/yıl
+as.Date(metin)                          # 1) biçim verilmedi
+#> [1] "0001-02-20" "0015-02-20" "0003-03-20" "0020-03-20"
+dmy(metin)                              #    sıra söylendi: gün-ay-yıl
+#> [1] "2024-02-01" "2024-02-15" "2024-03-03" "2024-03-20"
+
+ist <- ymd_hm("2024-02-01 14:30", tz = "Europe/Istanbul")
+ny  <- ymd_hm("2024-02-01 14:30", tz = "America/New_York")
+ny - ist                                # 2) aynı duvar saati, farklı an
+#> Time difference of 8 hours
+
+ymd("2024-01-31") + months(1)           # 3) 31 Şubat yok
+#> [1] NA
+ymd("2024-01-31") %m+% months(1)        #    ay sonunda dur
+#> [1] "2024-02-29"
+```
+
+İlk satırda R dört tarihi de hiçbir uyarı vermeden 1. ile 20. yüzyıllar arasına yerleştirdi. İkinci örnekte ekranda aynı görünen iki saat arasında 8 saat var. Üçüncüde masum bir "bir ay sonra" `NA` üretti. Bölümün yol haritası:
+
+| Tuzak | Belirti | Çözüm | Bölüm |
+| --- | --- | --- | --- |
+| Gün/ay karışıklığı | Hata yok; yanlış ya da `0001` gibi yıllar, `NA`'lar | ISO 8601, `format =` ya da `dmy()`; `range()` ve `sum(is.na())` kontrolü | 4.1, 4.2.1, 4.3 |
+| Tarihin içerideki sayısı | Sıralama, çıkarma, eksen | `Date` gün, `POSIXct` saniye sayar | 4.2 |
+| Saat dilimi | Aynı saat, farklı an; birleştirmede kayma | `tz` her zaman açık; `with_tz()` / `force_tz()` | 4.2.2, 4.3.1 |
+| Ay sonu ve yaz saati | `NA`, 23 ya da 25 saatlik gün | `%m+%`; period ve duration ayrımı | 4.4 |
+| Gerçek bir veri dosyası | Hepsi bir arada | Okuma, eksik zaman kontrolü, bileşenler | 4.5 (laboratuvar) |
+
 ### 4.1. Tarih Formatı Sorunu ve ISO 8601
 
 Şu tarihe bakalım: `01/02/2024`. Bu ne anlama geliyor? Cevap, metni okuyan kişinin (ya da yazılımın) hangi yazım düzenine alışkın olduğuna bağlıdır:
@@ -132,7 +163,9 @@ lt$year + 1900
 #> [1] 2024
 ```
 
-Bu kod, aynı tarihi önce `Date`, sonra `POSIXct`, en son `POSIXlt` olarak oluşturup her birinin içine bakar. Amaç, yukarıdaki tablonun "İçeride nasıl saklanır?" sütununu kendi gözümüzle doğrulamaktır. Kodu satır satır okuyalım:
+Bu kod, aynı tarihi önce `Date`, sonra `POSIXct`, en son `POSIXlt` olarak oluşturup her birinin içine bakar. Amaç, yukarıdaki tablonun "İçeride nasıl saklanır?" sütununu kendi gözümüzle doğrulamaktır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `d <- as.Date("2024-02-01")`: `as.Date()` fonksiyonu, argüman olarak verilen `"2024-02-01"` metnini okuyup bir `Date` nesnesine çevirir; tırnak, bunun bir nesne adı değil düz metin (*karakter dizisi*) olduğunu söyler. `<-` sonucu `d` adıyla saklar; bundan sonra `d` yazdığımızda bu tarih kullanılır (fonksiyon, argüman ve atama için bkz. 2.5). Atama satırları ekrana bir şey yazmaz, bu yüzden altında `#>` satırı yoktur.
 2. `class(d)`: `class()` bir nesnenin sınıfını, yani türünü söyler. Sonuç `"Date"`'tir.
@@ -150,6 +183,8 @@ Bu kod, aynı tarihi önce `Date`, sonra `POSIXct`, en son `POSIXlt` olarak olu�
 11. `lt$mon` ve `lt$year`: Burada iki tuzak vardır. Ay 0'dan sayılır (`0` = Ocak, dolayısıyla `1` Şubat demektir); yıl ise 1900'den itibaren sayılır (`124`). Bu alışkanlık, R'ın bu yapıyı C programlama dilinden devralmasından gelir.
 12. `lt$year + 1900`: Yıl parçasına 1900 ekleyerek gerçek yılı bulur: $`124 + 1900 = 2024`$.
 
+</details>
+
 Çıktıları okurken: her sonuç tek bir değer olduğu için her satır `[1]` ile başlar. Tarihler çıktıda tırnak içinde görünür (`"2024-02-01"`); bu yalnızca R'ın `Date` nesnelerini ekrana yazma biçimidir, nesne metne dönüşmüş değildir (`class(d)` bunu doğrular). `class()` çıktılarındaki tırnaklı adlar ise gerçekten metindir. `19754`, `1706797800`, `14` gibi tırnaksız değerler sayıdır.
 
 **Not —** `tz` argümanını vermeseydik R, metindeki saati bilgisayarın saat dilimine göre yorumlardı. Saat dilimi Türkiye olan bir bilgisayarda `as.numeric(as.POSIXct("2024-02-01 14:30:00"))` sonucu `1706787000` olur: Türkiye'de 14:30, UTC'de 11:30'dur ve bu sayı yukarıdakinden 3 saat (10800 saniye) küçüktür. Aynı kod başka bir ülkedeki bilgisayarda başka bir sayı üretir; bu farkı 4.2.2'de ayrıntılı göreceğiz.
@@ -163,10 +198,14 @@ Sys.time()     # Şu anki zaman (POSIXct)
 #> [1] "2024-10-26 15:30:00 +03"
 ```
 
-Bu iki satır, bilgisayarın saatini okuyarak bugünün tarihini ve şu anki zamanı R nesnesi olarak verir; bir analizin çalıştırıldığı anı kaydetmek ya da "bugüne kadar kaç gün geçti?" gibi hesaplar için gerekir. Kodu satır satır okuyalım:
+Bu iki satır, bilgisayarın saatini okuyarak bugünün tarihini ve şu anki zamanı R nesnesi olarak verir; bir analizin çalıştırıldığı anı kaydetmek ya da "bugüne kadar kaç gün geçti?" gibi hesaplar için gerekir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `Sys.Date()`: Bugünün tarihini `Date` olarak verir. Parantezler boştur, çünkü fonksiyon hiçbir argüman almaz; ama fonksiyonun çalışması için parantezleri yine de yazmak gerekir (parantezsiz `Sys.Date` yazmak fonksiyonu çalıştırmaz, onun kodunu ekrana döker).
 2. `Sys.time()`: Şu anki zamanı saniyesine kadar `POSIXct` olarak verir.
+
+</details>
 
 Çıktıları okurken: yukarıdaki değerler yalnızca örnektir; kod çalıştırıldığında o anın tarihi ve saati, bilgisayarın saat diliminde gösterilir. İkinci çıktı `YYYY-MM-DD HH:MM:SS` düzenindedir; sondaki `+03`, saatin UTC'den 3 saat ileride olduğunu söyler. Türkiye 2016'dan beri yıl boyu UTC+3 kullanır ve R'ın kullandığı saat dilimi veritabanında bu saat için harfli bir kısaltma (`EET` gibi) bulunmadığından R kısaltma yerine `+03` yazar.
 
@@ -219,7 +258,9 @@ as.Date("2024-02-30", format = "%Y-%m-%d")   # Takvimde olmayan gün
 #> [1] NA
 ```
 
-Bu kod, aynı `as.Date()` fonksiyonunun biçim verildiğinde ve verilmediğinde nasıl davrandığını karşılaştırır; amaç, 4.1'de anlatılan sessiz yanlış okumayı R'da kendi gözümüzle görmek ve doğru okumanın `format` argümanıyla nasıl yapıldığını öğrenmektir. Kodu satır satır okuyalım:
+Bu kod, aynı `as.Date()` fonksiyonunun biçim verildiğinde ve verilmediğinde nasıl davrandığını karşılaştırır; amaç, 4.1'de anlatılan sessiz yanlış okumayı R'da kendi gözümüzle görmek ve doğru okumanın `format` argümanıyla nasıl yapıldığını öğrenmektir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `as.Date("2024-02-01")`: Biçim verilmemiştir. R sırasıyla `"%Y-%m-%d"` ve `"%Y/%m/%d"` biçimlerini dener; ISO metni ilk biçime uyduğu için sorunsuz okunur.
 2. `as.Date("01/02/2024")`: Yine biçim yoktur; bu kez metin yanlış okunur ve hata da çıkmaz (nedeni aşağıdaki notta).
@@ -228,6 +269,8 @@ Bu kod, aynı `as.Date()` fonksiyonunun biçim verildiğinde ve verilmediğinde 
 5. `as.Date("01.02.2024", format = "%d.%m.%Y")`: Metinde ayraç nokta olduğu için biçimde de nokta yazılır. Biçimdeki ayraç metindekiyle birebir aynı olmalıdır; `"%d/%m/%Y"` ile bu metin `NA` olurdu.
 6. `as.Date("15/03/2024", format = "%m/%d/%Y")`: `%m` ilk parçayı ay olarak okumaya çalışır, ama 15. ay yoktur. Sonuç hata değil, sessizce `NA` (değer yok) olur.
 7. `as.Date("2024-02-30", format = "%Y-%m-%d")`: Biçim metne uyar ama 30 Şubat takvimde yoktur; sonuç yine `NA`'dır.
+
+</details>
 
 Çıktıları okurken: girdi hangi düzende yazılmış olursa olsun, R okuduğu tarihi her zaman ISO 8601 (`YYYY-MM-DD`) biçiminde gösterir; bu yüzden 1., 3. ve 5. satırların çıktıları aynıdır. Tırnaksız `[1] NA` ise "bu değer okunamadı" demektir; `NA` bir metin değil, R'ın eksik değer işaretidir.
 
@@ -242,11 +285,15 @@ as.POSIXct("01.02.2024 14:30", format = "%d.%m.%Y %H:%M", tz = "Europe/Istanbul"
 #> [1] "2024-02-01 14:30:00 +03"
 ```
 
-Bu tek satır, Türkçe düzende yazılmış bir tarih-saat metnini `POSIXct` nesnesine çevirir; saatli verilerde (ör. sensör kayıtları) her satır bu şekilde okunur. Satırı argüman argüman okuyalım:
+Bu tek satır, Türkçe düzende yazılmış bir tarih-saat metnini `POSIXct` nesnesine çevirir; saatli verilerde (ör. sensör kayıtları) her satır bu şekilde okunur.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `"01.02.2024 14:30"`: Okunacak metin. Önce gün.ay.yıl, ardından bir boşluk ve saat:dakika gelir; saniye yazılmamıştır.
 2. `format = "%d.%m.%Y %H:%M"`: `%d.%m.%Y` kısmı tarihi az önceki gibi okur. Biçimdeki boşluk, metindeki boşluğa karşılık gelir. `%H` saati 24 saat düzeninde (00–23) okur, ardından aynen bir `:` gelir, `%M` (büyük M) de dakikayı okur. Küçük `%m` ay, büyük `%M` dakikadır; karıştırmak sık yapılan bir hatadır. Saniye biçimde olmadığı için 0 kabul edilir.
 3. `tz = "Europe/Istanbul"`: Metindeki saatin Türkiye saati olduğunu söyler. Bu "Kıta/Şehir" biçimindeki saat dilimi adlarını 4.2.2'de açıklıyoruz.
+
+</details>
 
 Sonuç bir ada atanmadığı için doğrudan ekrana yazılır. Çıktıda R saati her zaman `YYYY-MM-DD HH:MM:SS` düzeninde gösterir: metinde olmayan saniye `:00` olarak eklenmiştir, sondaki `+03` de saatin UTC'den 3 saat ileride (Türkiye saati) olduğunu gösterir.
 
@@ -263,12 +310,16 @@ format(ct, "%Y-%m-%dT%H:%M:%SZ")   # ISO 8601 (UTC)
 #> [1] "2024-02-01T14:30:00Z"
 ```
 
-Bu kod, bir tarihi rapor, tablo ya da dosya adı için istediğimiz biçimde yazdırmayı gösterir; okuma işinin tersidir. Kodu satır satır okuyalım:
+Bu kod, bir tarihi rapor, tablo ya da dosya adı için istediğimiz biçimde yazdırmayı gösterir; okuma işinin tersidir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `d  <- as.Date("2024-02-01")` ve `ct <- as.POSIXct("2024-02-01 14:30:00", tz = "UTC")`: 4.2'deki `d` ve `ct` nesnelerini yeniden oluşturur; böylece bu parça tek başına çalıştırıldığında da çalışır.
 2. `format(d, "%d.%m.%Y")`: `format()` ilk argümandaki tarihi, ikinci argümandaki biçim metnine göre yazıya çevirir. İkinci argüman adsız verilmiştir; `format(d, format = "%d.%m.%Y")` yazmakla aynıdır. `%d`, `%m`, `%Y` yerlerine gün (`01`), ay (`02`) ve yıl (`2024`) yazılır, aradaki noktalar aynen kalır.
 3. `format(d, "%j")`: `%j` yılın kaçıncı günü olduğunu üç haneyle (başına sıfır ekleyerek) yazar: Ocak'ın 31 günü + 1 = 32. gün, yani `032`.
 4. `format(ct, "%Y-%m-%dT%H:%M:%SZ")`: `ct` nesnesini ISO 8601 biçiminde yazar. `%H`, `%M`, `%S` sırasıyla saati, dakikayı ve saniyeyi (00–59) yazar. Biçimdeki `T` ve `Z` harfleri ise yer tutucu değildir (önlerinde `%` yoktur), metne aynen eklenir; bu yüzden sondaki `Z` yalnızca `ct` gerçekten UTC olduğu için doğrudur. Türkiye saatindeki bir zamanı yazarken `Z` yerine, UTC farkını `+0300` biçiminde (işaret, iki hane saat, iki hane dakika) yazan `%z` kodu kullanılmalıdır: `"%Y-%m-%dT%H:%M:%S%z"` → `2024-02-01T14:30:00+0300`.
+
+</details>
 
 Çıktıları okurken: `format()` her zaman metin (karakter dizisi) döndürür. Buradaki tırnaklar 4.2'deki `Date` çıktılarından farklı olarak gerçekten metin olduğunu gösterir: `"032"` bir sayı değil, üç karakterlik bir yazıdır; onunla toplama yapılamaz.
 
@@ -340,7 +391,9 @@ format(ist, tz = "UTC", usetz = TRUE)   # Aynı anı UTC olarak göster
 #> [1] "2024-02-01 11:30:00 UTC"
 ```
 
-Bu kod, aynı duvar saatini (14:30) iki farklı saat dilimiyle okuyup bunların aslında farklı anlar (içerideki UTC saniyeleri farklı) olduğunu sayılarla gösterir. Kodu satır satır okuyalım:
+Bu kod, aynı duvar saatini (14:30) iki farklı saat dilimiyle okuyup bunların aslında farklı anlar (içerideki UTC saniyeleri farklı) olduğunu sayılarla gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `ist <- as.POSIXct("2024-02-01 14:30:00", tz = "Europe/Istanbul")`: Metni Türkiye saatine göre okur ve `ist` adıyla saklar.
 2. `ny  <- as.POSIXct("2024-02-01 14:30:00", tz = "America/New_York")`: Aynı metni New York saatine göre okur ve `ny` adıyla saklar. `ny`'den sonraki fazladan boşluk yalnızca iki satırı alt alta hizalamak içindir; R boşlukları önemsemez.
@@ -348,6 +401,8 @@ Bu kod, aynı duvar saatini (14:30) iki farklı saat dilimiyle okuyup bunların 
 4. `ny - ist`: İki zamanı çıkarır. Sonuç bir süre (`difftime`, *time difference*) nesnesidir; R birimi farkın büyüklüğüne göre kendisi seçer (burada saat).
 5. `as.numeric(ist)` ve `as.numeric(ny)`: İki nesnenin içindeki UTC saniyelerini gösterir; görünüşte aynı olan iki zamanın içeride farklı sayılar olduğu burada açıkça görülür.
 6. `format(ist, tz = "UTC", usetz = TRUE)`: `format()` biçim metni verilmeden çağrıldığında zamanı standart `YYYY-MM-DD HH:MM:SS` düzeninde yazar. Burada `tz` argümanı "okuma" değil "gösterme" ayarıdır: anı değiştirmeden UTC saatiyle yaz demektir. `usetz = TRUE` (*use time zone*) sona saat dilimi adını ekler. `TRUE` ("doğru/evet") ve `FALSE` ("yanlış/hayır") R'ın mantıksal değerleridir; tırnaksız ve büyük harfle yazılırlar.
+
+</details>
 
 Çıktıları okurken: `ist` ve `ny` çıktılarının sonundaki `+03` ve `EST` (*Eastern Standard Time*, ABD doğu kış saati), zamanın hangi yerel saatle gösterildiğini söyler. `Time difference of 8 hours` "zaman farkı: 8 saat" demektir. Bu 8 saat şöyle hesaplanır:
 
@@ -401,7 +456,9 @@ ymd_hms("2024-03-15T14:30:00+03:00")      # ISO 8601 ve saat farkı tanınır
 #> [1] "2024-03-15 11:30:00 UTC"
 ```
 
-Bu kod, `lubridate`'in okuma fonksiyonlarını tanıtır: aynı günü farklı yazımlardan okur, uymayan bir metinde ne olduğunu gösterir ve saatli metinlerle biter. Kodu satır satır okuyalım:
+Bu kod, `lubridate`'in okuma fonksiyonlarını tanıtır: aynı günü farklı yazımlardan okur, uymayan bir metinde ne olduğunu gösterir ve saatli metinlerle biter.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `# install.packages("lubridate") # Yüklü değilse`: Paketi kuran satırdır, `#` yüzünden şimdilik yorumdur. Paket kurulu değilse 3.2'deki `tseries` örneğinde olduğu gibi baştaki `#` silinip satır bir kez çalıştırılır.
 2. `library(lubridate)`: Kurulu paketi bu oturuma yükler; aynı oturumda tekrar çalıştırmak zararsızdır. Yükleme sırasında R, `The following objects are masked from 'package:base': date, intersect, setdiff, union` gibi bir mesaj yazabilir. Bu bir hata değildir; paketin, base R'daki aynı adlı birkaç fonksiyonun yerine kendi sürümlerini kullanacağını haber verir.
@@ -411,6 +468,8 @@ Bu kod, `lubridate`'in okuma fonksiyonlarını tanıtır: aynı günü farklı y
 6. `ymd("01/02/2024")`: Metin yıl-ay-gün sırasına uymaz (son parçadaki `2024` bir gün olamaz). `ymd()`, `as.Date()`'in aksine `0001-02-20` gibi uydurma bir tarih üretmez; `NA` döndürür ve uyarı yazar.
 7. `ymd_hms("2024-03-15 14:30:00")`: Alt çizgiden sonraki `hms` saat (*hour*), dakika (*minute*), saniye (*second*) sırasını söyler. Sonuç bir `POSIXct` nesnesidir (saat dilimi için bkz. aşağıdaki not).
 8. `ymd_hms("2024-03-15T14:30:00+03:00")`: ISO 8601'in tam yazımını okur: tarih ile saat arasındaki `T` harfini ve sondaki `+03:00` UTC farkını tanır. Saat, Türkiye saati olarak yorumlanıp UTC'ye çevrilir: 14:30 − 3 = 11:30.
+
+</details>
 
 Çıktıları okurken: ilk dört satırın çıktısı aynıdır (`"2024-03-15"`): dört farklı yazım aynı günü verir; hangi fonksiyonun seçileceği yalnızca metindeki sıraya bağlıdır. 6. maddedeki `ymd("01/02/2024")` satırında `[1] NA`'nın altında bir uyarı (*warning*) vardır. Uyarı, hatadan farklı olarak kodu durdurmaz, yalnızca dikkat çeker. `All formats failed to parse. No formats found.` "Hiçbir biçimle okunamadı; uyan biçim bulunamadı" demektir. Son iki satırdaki `UTC` eki sonucun hangi saat diliminde gösterildiğini söyler.
 
@@ -432,7 +491,9 @@ wday(t1, week_start = 1)    # 5   (1 = Pazartesi olacak şekilde)
 wday(t1, label = TRUE)      # Cum (Türkçe sistemde) / Fri (İngilizce sistemde)
 ```
 
-Bu blokta çıktılar, kısalık için satır sonundaki yorumlarda verilmiştir; örnek tarih olan 15 Mart 2024 bir cumadır. Kodu satır satır okuyalım:
+Bu blokta çıktılar, kısalık için satır sonundaki yorumlarda verilmiştir; örnek tarih olan 15 Mart 2024 bir cumadır.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `t1 <- ymd("2024-03-15")`: Örnek tarihi `Date` olarak oluşturup `t1` adıyla saklar.
 2. `year(t1)`, `month(t1)`, `day(t1)`: Yılı (2024), ay numarasını (3) ve ayın gününü (15) düz sayı olarak verir. `POSIXlt`'deki tuzaklar burada yoktur: ay 1'den, yıl olduğu gibi sayılır.
@@ -442,6 +503,8 @@ Bu blokta çıktılar, kısalık için satır sonundaki yorumlarda verilmiştir;
 6. `wday(t1)`: Haftanın gününü (*week day*) sayı olarak verir. Varsayılan ABD alışkanlığıdır: hafta pazar başlar (pazar 1, ..., cumartesi 7), bu yüzden cuma 6. gündür.
 7. `wday(t1, week_start = 1)`: `week_start` argümanı haftanın hangi günle başlayacağını söyler; `1` pazartesi demektir (varsayılan değer `7`, yani pazar). Türkiye'deki alışkanlığa uyan bu ayarla cuma 5 olur.
 8. `wday(t1, label = TRUE)`: `label = TRUE` sayı yerine gün adını yazdırır; ad varsayılan olarak kısaltılmıştır (`Cum`). Ad, 4.2'deki nota göre sistemin dil ayarına bağlıdır.
+
+</details>
 
 Kodu çalıştırdığınızda ilk sekiz satırın her biri `[1] 2024`, `[1] 3` gibi tek bir sayı yazar. Son satır ise iki satırlık bir çıktı verir: `[1] Cum` ve altında `Levels: Paz < Pzt < Sal < Çar < Per < Cum < Cmt` (İngilizce sistemde `Sun < Mon < ...`). Bunun nedeni, sonucun bir *faktör* olmasıdır: R'da sınırlı sayıda kategoriden birini tutan veri tipi. `Levels` satırı olası bütün kategorileri, aradaki `<` işaretleri de bunların sırasını gösterir (pazar, pazartesiden önce gelir). Sıralı olması, gün adlarına göre gruplanmış sonuçların alfabetik değil haftanın sırasıyla dizilmesini sağlar.
 
@@ -458,11 +521,15 @@ ceiling_date(t1, "month")                # Sonraki ayın ilk günü
 #> [1] "2024-04-01"
 ```
 
-Kodu satır satır okuyalım (`t1`, önceki bloktaki 15 Mart 2024'tür):
+`t1`, önceki bloktaki 15 Mart 2024'tür.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `floor_date(t1, "month")`: `floor_date()` (*floor*: taban) tarihi aşağı, yani dönemin başına yuvarlar. İkinci argüman (adı `unit`) dönemin birimidir ve tırnak içinde metin olarak verilir: `"day"`, `"week"`, `"month"`, `"quarter"`, `"year"` gibi. Sonuç ayın ilk günüdür.
 2. `floor_date(t1, "week", week_start = 1)`: Bu kez birim haftadır; `week_start = 1` haftanın pazartesi başladığını söyler (önceki bloktaki `wday()` ile aynı argüman). Sonuç, 15 Mart'ın içinde bulunduğu haftanın pazartesisidir: 11 Mart. `week_start = 1` verilmezse hafta pazar başlar ve sonuç `2024-03-10` olur.
 3. `ceiling_date(t1, "month")`: `ceiling_date()` (*ceiling*: tavan) yukarı yuvarlar; sonuç sonraki dönemin başıdır, yani 1 Nisan.
+
+</details>
 
 Üç çıktı da `Date` nesnesidir. Bir ayın bütün günleri `floor_date(..., "month")` ile aynı tarihe (ayın 1'ine) çevrilirse, aylık toplam ya da ortalama almak için bir gruplama anahtarı elde edilmiş olur: Mart'ın 31 gününün hepsi `2024-03-01` olur.
 
@@ -508,12 +575,16 @@ force_tz(x, "UTC")     # Aynı DUVAR SAATİ, farklı an (saat dilimi yanlış gi
 #> [1] "2024-02-01 14:30:00 UTC"
 ```
 
-Bu kod, bir zamanın saat dilimini değiştirmenin iki farklı anlamını karşılaştırır: anı koruyup yalnızca gösterimi değiştirmek ya da duvar saatini koruyup anı değiştirmek. Kodu satır satır okuyalım:
+Bu kod, bir zamanın saat dilimini değiştirmenin iki farklı anlamını karşılaştırır: anı koruyup yalnızca gösterimi değiştirmek ya da duvar saatini koruyup anı değiştirmek.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `library(lubridate)`: Paketi yükler (4.3); `with_tz()` ve `force_tz()` bu paketten gelir.
 2. `x <- ymd_hms("2024-02-01 14:30:00", tz = "Europe/Istanbul")`: Metni Türkiye saatiyle `POSIXct` olarak okur; yani `x`, 4.2.2'deki `ist` ile aynı andır.
 3. `with_tz(x, "UTC")`: İkinci argüman (fonksiyondaki adı `tzone`) adsız verilmiştir: hangi saat diliminde gösterileceği. `with_tz()` anı (içerideki sayıyı) değiştirmez, yalnızca gösterim etiketini değiştirir: İstanbul'daki 14:30, UTC'de 11:30 olarak gösterilir.
 4. `force_tz(x, "UTC")`: Ekrandaki duvar saatini (14:30) olduğu gibi bırakıp ona yeni bir saat dilimi yapıştırır; içerideki sayı 3 saat (10800 saniye) değişir. Bu, veri yanlış saat dilimiyle okunduğunda (örneğin aslında UTC olan sensör kayıtları yerel saat sanılarak okunduysa) düzeltmek için kullanılır; doğru okunmuş bir veriye uygulanırsa veriyi bozar.
+
+</details>
 
 Çıktıları okurken: iki satırda da `UTC` yazar, ama ilki `x` ile aynı anı, ikincisi 3 saat sonraki başka bir anı gösterir (Şekil 4.2: mavi çizgi hem `x`'i hem `with_tz()` sonucunu, mor çizgi `force_tz()` sonucunu gösterir).
 
@@ -580,7 +651,7 @@ difftime(bitis, baslangic, units = "weeks")       # Farklı birimde
 #> Time difference of 52.14286 weeks
 ```
 
-Kodu satır satır okuyalım:
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `baslangic <- as.Date("2024-01-01")`: Başlangıç tarihini `Date` olarak oluşturup `baslangic` adıyla saklar. (R'da nesne adlarında Türkçe karakterler kullanılabilir, ama başka bilgisayarlarda sorun çıkmasın diye `ı`, `ş`, `ğ` yerine `i`, `s`, `g` yazmak yaygın bir alışkanlıktır.)
 2. `baslangic + 30`: Base R'da (yani ek paket olmadan) bir `Date` nesnesine sayı eklemek, içerideki gün sayısına eklemek demektir: 1 Ocak + 30 gün = 31 Ocak.
@@ -591,6 +662,8 @@ Kodu satır satır okuyalım:
 7. `bitis <- as.Date("2024-12-31")` ve `fark <- bitis - baslangic`: Bitiş tarihini oluşturur ve iki tarihi çıkarır. Sonuç, birimi gün olan bir `difftime` (zaman farkı) nesnesidir ve `fark` adıyla saklanır; alttaki `fark` satırı onu ekrana yazar.
 8. `as.numeric(fark)`: Birimi atıp çıplak sayıyı (365) verir; sayıyla başka hesaplara devam etmek için gerekir.
 9. `difftime(bitis, baslangic, units = "weeks")`: `difftime()` iki zamanın farkını, ilk argümandan ikinciyi çıkararak hesaplar (sıra önemlidir; ters yazılırsa sonuç eksi olur). `units` argümanı sonucun birimini seçer: `"secs"`, `"mins"`, `"hours"`, `"days"` ya da `"weeks"`. Burada hafta istedik.
+
+</details>
 
 Çıktıları okurken: ilk beş çıktı yeni tarihlerdir (hepsi `Date`). `Time difference of 365 days`, "zaman farkı: 365 gün" demektir. Neden 366 değil? İki tarihi çıkarmak, aradaki gün *adımlarının* sayısını verir: 1 Ocak'tan 2 Ocak'a 1 adım, ..., 31 Aralık'a 365 adım vardır. 2024 artık yıldır, yani 366 gün sürer; 366. adım bizi 2025'in 1 Ocak'ına götürürdü. Son çıktı aynı farkın hafta cinsinden değeridir: $`365 / 7 \approx 52.14286`$.
 
@@ -611,11 +684,15 @@ seq(as.Date("2024-01-01"), by = "week", length.out = 4)
 #> [1] "2024-01-01" "2024-01-08" "2024-01-15" "2024-01-22"
 ```
 
-Kodu satır satır okuyalım; dizi iki yoldan üretilir: başlangıç ve bitiş vererek ya da başlangıç ve eleman sayısı vererek.
+Dizi iki yoldan üretilir: başlangıç ve bitiş vererek ya da başlangıç ve eleman sayısı vererek.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `aylik_dizi <- seq(from = ..., to = ..., by = "month")`: `seq()` (*sequence*, dizi) bir başlangıçtan (`from`) itibaren sabit adımlarla (`by`) ilerleyen bir dizi üretir ve `to` tarihini geçmeden durur. Çağrı üç satıra yayılmıştır: parantez kapanmadığı sürece R satırın devam ettiğini anlar; bölmek yalnızca okunurluk içindir. İç içe çağrılar içten dışa okunur: önce iki `as.Date()` metinleri tarihe çevirir, sonra `seq()` bu tarihleri kullanır. `by = "month"` her adımın bir takvim ayı olduğunu söyler; `"day"`, `"week"`, `"quarter"`, `"year"` ya da gün sayısı olarak bir sayı da verilebilir. Sonuç `aylik_dizi` adıyla saklanır.
 2. `aylik_dizi`: Diziyi ekrana yazdırır.
 3. `seq(as.Date("2024-01-01"), by = "week", length.out = 4)`: İlk argüman adsızdır; `seq()`'in ilk argümanı `from` olduğu için başlangıç tarihi olarak anlaşılır. Bu kez bitiş tarihi yerine `length.out = 4` (çıktının uzunluğu) verilmiştir: haftalık adımlarla 4 tarih üretilir. Tahmin dönemi için "bundan sonraki 12 ay" gibi tarihler üretirken bu biçim kullanışlıdır.
+
+</details>
 
 Çıktıları okurken: ilk sonuç 12 tarihlik bir *vektördür*, yani aynı türden değerlerin sıralı bir listesidir (4.2'deki tek değerli sonuçlar da aslında bir elemanlı vektörlerdir). Çıktı ekrana sığmadığı için alt satırlara bölünmüştür; satır başlarındaki `[1]`, `[6]` ve `[11]`, o satırın vektörün 1., 6. ve 11. elemanıyla başladığını gösterir. İkinci çıktı 7'şer gün arayla 4 pazartesidir. Bir veri setindeki tarihler böyle bir tam diziyle karşılaştırılarak (`setdiff(tam_dizi, tarihler)`: ilk vektörde olup ikincide olmayan değerler) eksik dönemler bulunabilir.
 
@@ -658,12 +735,16 @@ seq(as.Date("2024-01-31"), by = "month", length.out = 4)
 #> [1] "2024-01-31" "2024-03-02" "2024-03-31" "2024-05-01"
 ```
 
-Kodu satır satır okuyalım; üç farklı sonuç göreceğiz: `NA`, ay sonuna yuvarlama ve sonraki aya taşma.
+Üç farklı sonuç göreceğiz: `NA`, ay sonuna yuvarlama ve sonraki aya taşma.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `ymd("2024-01-31") + months(1)`: Önce `ymd()` 31 Ocak'ı `Date` yapar, `months(1)` "1 ay" süresini üretir, sonra `+` ikisini toplar. Düz `+` takvimde olmayan bir güne (31 Şubat) varınca `NA` döndürür.
 2. `ymd("2024-01-31") %m+% months(1)`: `%m+%`, `lubridate`'in tanımladığı özel bir toplama işlemcisidir (R'da `%...%` biçiminde yazılan işaretler, iki değerin arasına yazılan özel işlemlerdir ve `+` gibi kullanılırlar; *m* burada *month*, ay demektir). Bu işlemci ay eklerken, sonuç ayda o gün yoksa ayın son gününde durur: 31 Ocak + 1 ay = 29 Şubat (2024 artık yıl).
 3. `ymd("2024-01-31") %m+% months(0:3)`: `0:3` yazımı 0'dan 3'e kadar tam sayıları içeren bir vektör (`0, 1, 2, 3`) üretir. `months(0:3)` böylece dört ayrı süre (0, 1, 2 ve 3 ay) olur ve `%m+%` her birini başlangıç tarihine ayrı ayrı ekler. Tek satırda, her ayın son gününden oluşan 4 elemanlı bir tarih vektörü elde edilir. Çıkarma için `%m-%` kullanılır.
 4. `seq(as.Date("2024-01-31"), by = "month", length.out = 4)`: Base R'ın `seq()` fonksiyonuyla (4.4'te anlatıldı) aynı ay sonu dizisini üretmeyi dener.
+
+</details>
 
 Çıktıları okurken: ilk satırdaki `NA`, sonucun okunamadığını değil, böyle bir günün takvimde olmadığını söyler. Üçüncü satır 31 Ocak, 29 Şubat, 31 Mart ve 30 Nisan'ı verir; hepsi ay sonudur. Son satırda ise base R'ın `seq()` fonksiyonu olmayan günü sayıp taşırır: "31 Şubat", 29 Şubat'tan 2 gün sonrası olarak 2 Mart'a; "31 Nisan", 30 Nisan'dan 1 gün sonrası olarak 1 Mayıs'a kayar. Ay sonu verileriyle (ör. aylık finansal kapanışlar) çalışırken `%m+%` kullanılmalıdır; `"2024-03-02"` gibi kaymalar hata mesajı üretmediği için fark edilmesi zor hatalara yol açar.
 
@@ -723,7 +804,9 @@ ymd("2024-02-29") + dyears(1)    # 365.25 gün sonrası
 #> [1] "2025-02-28 06:00:00 UTC"
 ```
 
-Bu kod, period ile duration'ın önce nasıl yazıldığını, sonra iki kritik durumda (yaz saatine geçiş günü ve artık yıl) nasıl farklı sonuç verdiğini gösterir. Kodu satır satır okuyalım:
+Bu kod, period ile duration'ın önce nasıl yazıldığını, sonra iki kritik durumda (yaz saatine geçiş günü ve artık yıl) nasıl farklı sonuç verdiğini gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `days(1)` ve `ddays(1)`: Aynı "1 gün" bilgisini iki türde üretir: `days()` bir period, başında `d` (*duration*) olan `ddays()` bir duration verir. Bir ada atanmadıkları için doğrudan ekrana yazılırlar.
 2. `x <- ymd_hms("2024-03-30 12:00:00", tz = "Europe/Berlin")`: Berlin saatiyle 30 Mart 2024 12:00 (CET, UTC+1). Türkiye artık saat değiştirmediği için Berlin'i seçtik: o gece 02:00 → 03:00 olur, 31 Mart 23 saat sürer (CEST, UTC+2). (`x` adı önceki değerin üzerine yazılır.)
@@ -731,6 +814,8 @@ Bu kod, period ile duration'ın önce nasıl yazıldığını, sonra iki kritik 
 4. `x + ddays(1)` (duration): tam 24 saat = 86400 saniye ekler. Kaybolan saat yüzünden duvar saati 13:00'ü gösterir.
 5. `ymd("2024-02-29") + years(1)`: `years(1)` "gelecek yıl aynı gün" der ama 29 Şubat 2025 olmadığı için `NA` döner (4.4.1'deki `+ months(1)` ile aynı durum).
 6. `ymd("2024-02-29") + dyears(1)`: `dyears(1)` 365.25 gün ekler: 2024-02-29'dan 365 gün sonrası 2025-02-28'dir, kalan 0.25 gün de $`0.25 \times 24 = 6`$ saattir; sonuç 2025-02-28 06:00'dır.
+
+</details>
 
 Çıktıları okurken: period gün-saat-dakika-saniye parçalarıyla yazılır (`1d 0H 0M 0S`: 1 gün, 0 saat, 0 dakika, 0 saniye); duration ise saniye olarak yazılır (`86400s`), parantez içindeki `~1 days` de "yaklaşık 1 gün" diye okunur ve yalnızca kolay okuma içindir. Berlin çıktılarındaki `CEST`, sonucun yaz saatinde olduğunu gösterir. Son satırda saat içeren bir süre eklendiği için sonuç `Date` olmaktan çıkıp `POSIXct` olmuştur; `ymd()` saat dilimi bilgisi taşımadığından UTC ile gösterilir.
 
@@ -782,6 +867,52 @@ as.numeric(bitis - dogum) %/% 365     # 9127 gün / 365: YANLIŞ
 > <details><summary>Cevap</summary>
 >
 > (1) İkisi de `"2024-11-03 12:00:00 +03"` verir: Türkiye 2016'dan beri yaz saati uygulamadığı için bugün her gün 24 saattir ve period ile duration aynı yere varır. (2) `Time difference of 23 hours`: ilkbaharda bir saat kaybolur.
+>
+> </details>
+
+### 4.5. Laboratuvar: Gerçek Bir Zaman Damgası Sütununu Okumak
+
+Bu bölümdeki örneklerin çoğu tek bir tarihle çalıştı. Gerçek veride ise binlerce satırlık bir zaman sütunu vardır ve hatalar ancak toplu kontrollerle görünür. Bölüm 15'te kullanacağımız [`data/ag_trafigi.csv`](../data/ag_trafigi.csv) dosyasını açalım: Bir web sunucusuna 3–30 Mart 2025 arasında her 5 dakikada gelen istek sayısı (sentetik veri). Bu laboratuvarda okuma (4.2.1, 4.3), eksik zaman kontrolü (4.4), bileşen çekme (4.3) ve saat dilimi (4.2.2) adımlarını tek bir akışta uygulayacağız.
+
+> **Uygulama 4.5 · Ağ trafiği kaydı: tam mı, hangi gün ve saat yoğun?** (R, ~10 dk)
+>
+> Depo kök dizinini çalışma dizini yapın (RStudio: **Session → Set Working Directory → Choose Directory…**) ve konsola yazın. Kodun tamamı [`Codes/R/ch04_tarih_zaman.R`](../Codes/R/ch04_tarih_zaman.R) dosyasının sonundadır.
+>
+> ```r
+> library(lubridate)
+> ag <- read.csv("data/ag_trafigi.csv")
+> class(ag$zaman)                                  # 1) okunan sütun ne türde?
+> ag$zaman <- ymd_hms(ag$zaman, tz = "UTC")        #    metni POSIXct'ye çevir
+> range(ag$zaman); sum(is.na(ag$zaman))            #    iki temel kontrol (4.2.1)
+>
+> tam <- seq(min(ag$zaman), max(ag$zaman), by = "5 min")   # 2) olması gereken bütün anlar
+> length(tam); nrow(ag); length(setdiff(tam, ag$zaman))    #    eksik an var mı?
+>
+> gun  <- wday(ag$zaman, label = TRUE, week_start = 1)     # 3) bileşenler
+> saat <- hour(ag$zaman)
+> round(tapply(ag$istek, gun, mean), 1)                    #    güne göre ortalama istek
+> s <- tapply(ag$istek, saat, mean); names(which.max(s)); names(which.min(s))
+> ```
+>
+> `read.csv()` CSV dosyasını bir veri çerçevesine okur; `ag$zaman` bu tablonun `zaman` sütunudur. `tapply(x, grup, mean)`, `x`'in ortalamasını her grup için ayrı ayrı hesaplar. `which.max()` en büyük değerin yerini, `names()` o yerin adını (burada saati) verir.
+>
+> **Ne göreceksiniz:**
+>
+> - **Okuma:** `class()` önce `"character"` yazar: `read.csv()` tarihleri tanımaz, metin olarak bırakır. Çevirdikten sonra aralık `"2025-03-03 00:00:00 UTC" "2025-03-30 23:55:00 UTC"`, `NA` sayısı `0`'dır.
+> - **Tamlık:** `8064`, `8064` ve `0`: 28 gün × 288 beş dakikalık dilim = 8064. Hiç eksik an yoktur.
+> - **Bileşenler:** Hafta içi ortalamalar 399.8 (Pzt) ile 419.6 (Cum) arasında; hafta sonu 270.6 (Cmt) ve 263.7 (Paz). En yoğun saat `"11"` (ortalama 687.3 istek), en sakin saat `"1"`'dir (140.0). İngilizce dil ayarında gün adları `Mon` … `Sun` olarak yazılır (4.2'deki not).
+>
+> Saatlik ve haftalık bu desenler, Bölüm 15'te "olağan trafik" modelinin temelini oluşturur. Bileşenleri doğru çıkarabilmek ise zaman sütununun doğru okunmasına bağlıdır.
+>
+> **Şimdi siz:**
+>
+> 1.  Sunucunun saatleri aslında UTC değil de Berlin yerel saatiyle yazdığını varsayın: `b <- ymd_hms(read.csv("data/ag_trafigi.csv")$zaman, tz = "Europe/Berlin")` çalıştırın. `sum(is.na(b))` kaç olur ve hangi satırlar okunamaz? Önce tahmin edin (ipucu: 4.4.2'deki Berlin örneği ve 30 Mart 2025'in hangi Pazar olduğu).
+> 2.  Aynı adımları Bölüm 15.8'deki [`data/makine_sensor.csv`](../data/makine_sensor.csv) dosyasına uygulayın (saatlik pompa ölçümleri; `by = "hour"`). Kayıt tam mı? Ardından `hafta <- floor_date(m$zaman, "week", week_start = 1)` ile sıcaklığın (`sicaklik_c`) haftalık ortalamasını alın: `round(tapply(m$sicaklik_c, as.Date(hafta), mean), 2)`. Hangi haftadan itibaren sıcaklık yükselmeye başlar? Bu dosyayı Berlin saatiyle okusaydık `NA` çıkar mıydı?
+>
+> <details><summary>Cevap</summary>
+>
+> 1.  `12 failed to parse` uyarısı ve `12`: Okunamayan satırlar `"2025-03-30 02:00:00"` … `"2025-03-30 02:55:00"`'dır. 30 Mart 2025, Mart'ın son Pazar'ıdır; Avrupa'da saatler o gece 02:00'den 03:00'e alınır ve Berlin'de bu bir saatlik dilim hiç yaşanmaz. Metnin hangi saat diliminde yazıldığını bilmeden okumak, burada 12 satırı sessizce kaybettirebilirdi; uyarıyı (4.3'teki not) okumak bu yüzden önemlidir. Kaydı yapan cihazların UTC kullanması bu sorunu baştan ortadan kaldırır (4.2.2'deki pratik kurallar).
+> 2.  Aralık `2025-01-06 00:00:00` – `2025-03-05 08:00:00`, 1401 satır, `seq()` ile de 1401 an, eksik `0`: Kayıt tamdır. Haftalık ortalamalar 6 Ocak'tan 17 Şubat haftasına kadar 54.94–55.13 °C arasında yatay seyreder; 24 Şubat haftasında 55.88'e, 3 Mart haftasında 58.54'e çıkar. Bu, veri sözlüğündeki "22 Şubat'tan itibaren rulman aşınması"nın izidir (Bölüm 15.8). Berlin saatiyle okumak `NA` üretmezdi (`0`): Dönem 30 Mart'taki geçişten önce biter. Ama aynı kod bir yıl sonraki veride sorun çıkarabilir; saat dilimi kararı veriye bakılarak değil, verinin nasıl kaydedildiği bilinerek verilmelidir.
 >
 > </details>
 
