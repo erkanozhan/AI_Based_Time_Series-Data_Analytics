@@ -6,6 +6,40 @@
 
 Gretl menülerine ve ilk SARIMA uygulamasına [Ek B](../Gretl.md) ile başlayın. Bu laboratuvarda menü adımları ile `hansl` betiklerini eşleştirerek ARIMA kestirimi, artık teşhisi, durağanlık testleri ve VAR uygulamasını otomatikleştireceğiz. Bölümdeki örnek çıktılar Gretl 2024d ile üretilmiştir.
 
+**Önce sonucu görelim.** Gretl'i açın, **Tools → Gretl console** ile konsolu açın ve aşağıdaki satırları sırayla yazın. Gretl'in kendi AirPassengers kopyası (`bjg`) kullanıldığı için dosya yolu gerekmez:
+
+```gretl
+open bjg                                  # aylık AirPassengers, 1949:01-1960:12
+logs g                                    # l_g = log(g)
+arima 0 1 1 ; 0 1 1 ; l_g --nc            # airline model, sabitsiz
+dataset addobs 12                         # 1961 için 12 boş ay
+fcast 1961:01 1961:12 lf --dynamic        # log ölçeğinde 12 ay ileri tahmin
+series gf = exp(lf)                       # yolcu sayısına dön
+```
+
+Altı satır, Bölüm 7'de R ile adım adım kurduğumuz modelin aynısını verir:
+
+```text
+             coefficient   std. error     z      p-value
+  -------------------------------------------------------
+  theta_1     -0.401823    0.0896447    -4.482   7.38e-06 ***
+  Theta_1     -0.556937    0.0731051    -7.618   2.57e-14 ***
+
+Log-likelihood       244.6965   Akaike criterion    -483.3930
+```
+
+`gf` serisine çift tıklarsanız 1961 öngörülerini görürsünüz: Ocak **450.42**, Temmuz **670.01** (bin yolcu). Bunlar R'daki `Arima()` sonuçlarıyla aynıdır (Uygulama 19.7). Gretl'de aynı işi menülerle de yapabilir, menüde yaptığınız her adımı bir betiğe dönüştürebilirsiniz. Bölümün yol haritası:
+
+| Bölüm | Ne öğreneceksiniz? |
+| --- | --- |
+| 19.1–19.2 | Arayüz, veri açma ve veriye zaman yapısı verme (`setobs`) |
+| 19.3 | Grafik, dönüşüm, OLS ve ARIMA'yı menülerle kurma |
+| 19.4 | ADF, KPSS ve artık testleri |
+| 19.5 | Yukarıdaki satırları tam bir Box-Jenkins betiğine genişletme |
+| 19.6 | Bölüm 18'deki VAR analizini Gretl'de tekrarlama |
+| 19.7 | Gretl, R/Python ve Weka karşılaştırması |
+| 19.8 | Laboratuvar: yeni bir seride baştan sona betik, naive yöntemle sınama |
+
 ---
 
 ### 19.1. Arayüz ve Temel Kavramlar
@@ -278,7 +312,9 @@ fcast 1961:01 1961:12 lnpass_f --dynamic         #    seriye kaydet
 series pass_f = exp(lnpass_f)                    #    log ölçeğinden yolcu sayısına dön
 ```
 
-Komutların ne yaptığı:
+Kısaca: `setobs` zaman yapısını verir, `arima p d q ; P D Q ; seri` modeli kurar, `smpl` eğitim dönemini sınırlar, `fcast ... --dynamic` gerçek bir ileri tahmin üretir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 *   `open "dosya"` veri dosyasını açar. `setobs 12 1949:01 --time-series` veriyi zaman serisi olarak tanımlar: `12` frekanstır (yılda 12 gözlem, yani aylık), `1949:01` ilk gözlemin tarihidir. Menüdeki **Data → Dataset structure** adımının (19.2.2) komut karşılığıdır. `rename eski yeni` değişkenin adını değiştirir.
 *   `series yeni = ifade` yeni bir seri (sütun) oluşturur. `log()` doğal logaritma, `exp()` onun tersi (log ölçeğinden geri dönüş), `diff(x)` birinci fark ($x_t - x_{t-1}$), `sdiff(x)` mevsimsel fark ($x_t - x_{t-12}$) alır; `diff(sdiff(lnpass))` ikisini art arda uygular.
@@ -288,6 +324,8 @@ Komutların ne yaptığı:
 *   `fcast başlangıç bitiş ad --dynamic` tahmin üretir. `--dynamic` her ay için bir önceki ayın gerçek değerini değil **tahminini** kullanır; yani 1960 değerleri modele hiç gösterilmez ve sonuç gerçek bir 12 aylık ileri tahmindir. Sona bir seri adı yazılırsa tahminler sessizce o seriye kaydedilir; ad yazılmazsa tahmin, standart hata ve %95 aralık tablo olarak ekrana basılır.
 *   `dataset addobs 12` veri setinin sonuna 12 boş ay ekler; gelecek tahminlerinin yazılacağı yer böylece açılır.
 
+</details>
+
 > **Kod dosyası:** [`Codes/gretl/ch19_arima_airpassengers.inp`](../Codes/gretl/ch19_arima_airpassengers.inp)
 >
 > Betiğin tamamı bu dosyada. Gretl'de **File → Script files → User file…** ile açıp **Run** (dişli simgesi) düğmesiyle çalıştırabilir ya da depo kök dizininde `gretlcli -b Codes/gretl/ch19_arima_airpassengers.inp` komutunu kullanabilirsiniz. Betik veriyi `data/AirPassengers.csv` yolundan açar (depo kök dizininden çalıştırıldığı varsayılır); Gretl dosyayı bulamazsa `open` satırına dosyanın tam yolunu yazın. Betik nerede çalıştığını `$sysinfo.gui_mode` ile kendisi anlar: Gretl arayüzünde grafikler ayrı pencerelerde açılır; `gretlcli` ile çalıştırıldığında ise ekran penceresi betiği bekletmesin diye altı grafik `Codes/gretl/` klasörüne PNG dosyası olarak yazılır (`ch19_grafik1_yolcu.png` … `ch19_grafik6_tahmin_1961.png`). Bunu her grafikten önceki `string G = EKRAN ? "display" : "...png"` satırı sağlar; `--output="@G"` bu satırdaki metni kullanır.
@@ -296,11 +334,9 @@ Komutların ne yaptığı:
 
 *   **Adım 2–4:** Betik seriyi çizip özet istatistiklerini aldıktan sonra, büyüyen dalgalanmalar nedeniyle log alır (`lnpass`); 4. adımdaki 36 gecikmelik korelogramda mevsimsel örüntü (12, 24, 36. gecikmeler) incelenir. Adım 3'te `lnpass` için ADF p-değeri yüksektir (sabitli 0.31, sabit+trendli 0.82: durağan değil), `ddlnpass` için düşüktür (yaklaşık 0.0002: durağan). KPSS'de ise tersi beklenir: `ddlnpass` için test istatistiği 0.103, %5 kritik değerin (0.462) altında kalır ve p > 0.10 olur; "seri durağandır" hipotezi reddedilmez. Bu, Bölüm 7'deki $d = 1$, $D = 1$ seçimini destekler.
 *   **Adım 5:** Betik beş aday modeli `--quiet` ile kurar, AIC'lerini `$aic` ile saklar ve `printf` (biçimlendirilmiş yazdırma) ile tablo hâlinde yazdırır; en küçük AIC değerine sahip model seçilir. AIC'ler ancak aynı seri üzerinde kurulan modeller arasında karşılaştırılabilir: $d = 1$, $D = 1$ olan dört mevsimsel model aynı fark serisini modellediği için karşılaştırılabilir. Bunlar arasında airline model en iyisidir (AIC −483.39; diğerleri −481.89, −481.48, −477.40). ARIMA(1,1,1) mevsimsel fark içermez; AIC'si (−242.63) farklı bir seri üzerinden hesaplandığı için diğerleriyle doğrudan karşılaştırılamaz. Yine de bu model, mevsimsel yapıyı hiç modellemediği için kötü bir seçimdir ve artıklarında 12. gecikmede güçlü korelasyon kalır.
-*   **Adım 6:** Airline modelin katsayıları $\theta_1 \approx -0.40$ ve $\Theta_1 \approx -0.56$'dır (Gretl çıktısında `theta_1` ve `Theta_1`); ikisi de çok anlamlıdır (p < 0.001). Betik artıkları çizer, korelogramlarını alır ve Ljung-Box ile normallik testlerini yapar: `modtest --autocorr` Ljung-Box p-değeri 0.57'dir (0.05'ten büyük) ve artık korelogramında anlamlı çubuk neredeyse kalmaz: model serideki yapıyı yakalamıştır. Normallik testi p-değeri 0.17'dir; artıkların normal olduğu hipotezi reddedilmez.
+*   **Adım 6:** Airline modelin normal MA(1) katsayısı $\theta_1 \approx -0.40$, mevsimsel MA(1) katsayısı $\Theta_1 \approx -0.56$'dır (Gretl çıktısında `theta_1` ve `Theta_1`, Bölüm 7.3); ikisi de çok anlamlıdır (p < 0.001). Betik artıkları çizer, korelogramlarını alır ve Ljung-Box ile normallik testlerini yapar: `modtest --autocorr` Ljung-Box p-değeri 0.57'dir (0.05'ten büyük) ve artık korelogramında anlamlı çubuk neredeyse kalmaz: model serideki yapıyı yakalamıştır. Normallik testi p-değeri 0.17'dir; artıkların normal olduğu hipotezi reddedilmez.
 *   **Adım 7:** 1960 tahminleri `exp()` ile yolcu sayısına çevrildikten sonra RMSE = 18.59, MAE = 13.26 (yolcu sayısı biriminde, bin kişi) ve MAPE = %2.90 çıkar. Bunlar, aynı modelin aynı eğitim-test ayrımıyla R'da elde edilen sonuçlarla (Bölüm 8.3) birebir aynıdır. `--nc` seçeneği kullanılmazsa Gretl'in eklediği sabit terim yüzünden değerler biraz farklı çıkar (18.68, 13.37, %2.93).
 *   **Adım 8:** `fcast` tablosu her ay için log ölçeğinde tahmin, standart hata ve %95 aralığı verir. `exp(lnpass_f)` ile yolcu sayısına çevrilen `pass_f` değerleri, menüyle elde edilen ve Ek B.4'te ayrıntılı yorumlanan 1961 öngörüleriyle aynıdır; betik bunları gerçek seriyle birlikte çizer ve grafik trendin ve mevsimsel örüntünün 1961'e taşındığını göstermelidir.
-
-> **Simge notu:** $`\theta_1`$ *(teta 1)*: normal MA(1) katsayısı · $`\Theta_1`$ *(büyük teta 1)*: mevsimsel MA(1) katsayısı (Bölüm 7.3)
 
 **Not —** `exp()` ile geri dönüşün ortalamayı değil medyanı verdiğine ilişkin not için bkz. 7.6.7.
 
@@ -434,7 +470,13 @@ fcast --out-of-sample
 
 Dosya: [`Codes/gretl/ch19_var.inp`](../Codes/gretl/ch19_var.inp) (Gretl'de **File → Script files → User file…** ile açıp çalıştırabilirsiniz).
 
+Kısaca: `--lagselect` yalnızca gecikme tablosunu verir, `var 2 ...` modeli kurar (listedeki sıra Cholesky sırasıdır), `modtest` son modeli sınar, `fcast --out-of-sample` 2025'i tahmin eder.
+
+<details><summary>Kodu satır satır okuyalım</summary>
+
 Betikteki komutlar şöyle çalışır: `var 8 inflation interest exchange --lagselect` 1'den 8'e kadar her gecikme için bir VAR kurar ama sonuçlarını göstermez; yalnızca log-olabilirlik, olabilirlik oranı testi p-değeri (`p(LR)`) ve AIC/BIC/HQC tablosunu yazar. `set horizon 12` IRF ve FEVD tablolarının kaç dönem ileriye kadar hesaplanacağını ayarlar. `var 2 ...` asıl modeli kurar; ilk sayı gecikme sayısı, ardından gelen liste içsel değişkenlerdir ve listedeki sıra Cholesky sırasıdır. `--impulse-responses` ve `--variance-decomp` IRF ve FEVD tablolarını model çıktısının altına ekler. `modtest` son kurulan modele uygulanır: VAR'da `--autocorr` tek denklemlik Ljung-Box yerine tüm denklemleri birlikte sınayan Rao F testini, `--normality` ise Doornik-Hansen testini yapar. `fcast --out-of-sample` yalnızca örnek dışı (2025) dönemi için tahmin üretir.
+
+</details>
 
 Bu betik çalıştırıldığında Gretl önce gecikme seçim tablosunu, ardından VAR sonuç tablosunu (Granger testleri dahil), IRF ve FEVD tablolarını, artık testlerini ve tahminleri sırasıyla yazdırır. Sonuçlar Bölüm 18.9'daki Python sonuçlarıyla karşılaştırılabilir:
 
@@ -516,6 +558,65 @@ Gretl bu resmin içinde, özellikle zaman serisi ve ekonometrik modellerin temel
 > <details><summary>Cevap</summary>
 >
 > R'da Ocak 1961 için **450.4**, Temmuz 1961 için **670.0** çıkar; Ek B.4'teki Gretl öngörüleriyle (ve 19.5'teki betiğin `pass_f` değerleriyle) aynıdır. Aynı modeli iki programda çalıştırıp sonuçların tutmasını görmek, hem kendi kodunuzu hem de programların ayarlarını (ör. Gretl'de `--nc`) kontrol etmenin iyi bir yoludur.
+>
+> </details>
+
+---
+
+### 19.8. Laboratuvar: Yeni Bir Seride Baştan Sona Gretl Betiği
+
+Bu bölümde her adımı AirPassengers üzerinde ayrı ayrı yaptık. Şimdi hepsini, daha önce görmediğiniz bir seride tek bir betikte birleştiriyoruz: durağanlık testi → aday modeller ve AIC → artık testi → 8 çeyrek ileri tahmin → naive yöntemle karşılaştırma. Veri, Gretl ile birlikte gelen `swisspharma` dosyasıdır: İsviçre'de çeyreklik ilaç satışları (endeks), 1975:1–2011:2. Seri her yıl 1. çeyrekte zirve yapar ve 1975'ten 2007'ye yaklaşık 7 kat büyür.
+
+> **Uygulama 19.8 · İsviçre ilaç satışları: en küçük AIC'li model naive yöntemi yenebilir mi?** (Gretl betiği, ~10 dk)
+>
+> **File → Script files → User file…** ile [`Codes/gretl/ch19_lab_swisspharma.inp`](../Codes/gretl/ch19_lab_swisspharma.inp) dosyasını açıp **Run** deyin (ya da aşağıdakileri yeni bir betik penceresine yapıştırın; B ve C satırları dosyadadır). Betiğin kilit satırları:
+>
+> ```gretl
+> open swisspharma
+> series y = salesq                     # incelenecek seri
+> logs y                                # l_y = log(y)
+> series dd = diff(sdiff(l_y))          # 1) birinci + mevsimsel fark
+> adf 4 dd --c
+> kpss 4 dd
+>
+> smpl 1975:1 2009:1                    # 2) eğitim; test: 2009:2-2011:1 (8 çeyrek)
+> arima 0 1 1 ; 0 1 1 ; l_y --nc --quiet
+> printf "A (0,1,1)(0,1,1)  AIC = %.2f\n", $aic
+> # ... B (1,1,0)(0,1,1) ve C (0,1,1)(1,1,0) aynı biçimde ...
+> arima 1 1 1 ; 0 1 1 ; l_y --nc --quiet
+> printf "D (1,1,1)(0,1,1)  AIC = %.2f\n", $aic
+> modtest --autocorr --quiet            # 3) son model (D) için Ljung-Box
+>
+> smpl full                             # 4) D ile 8 çeyrek ileri tahmin
+> fcast 2009:2 2011:1 lf --dynamic
+> series yf = exp(lf)
+> series yn = obs >= obsnum("2010:2") ? y(-8) : y(-4)   # mevsimsel naive
+>
+> smpl 2009:2 2011:1                    # 5) karşılaştırma
+> print y yf yn --byobs
+> printf "MAPE SARIMA = %.2f\n", 100 * mean(abs((y - yf) / y))
+> printf "MAPE naive  = %.2f\n", 100 * mean(abs((y - yn) / y))
+> ```
+>
+> Mevsimsel naive satırı şunu söyler: Test döneminin ilk dört çeyreğinde "bir yıl önceki aynı çeyrek" (eğitimin son yılı) kullanılır. Sonraki dört çeyrekte iki yıl öncesine gidilir, çünkü bir yıl önceki değer test dönemindedir ve tahmin anında bilinmez. `obsnum("2010:2")` bu tarihin gözlem numarasını, `koşul ? a : b` ise koşul doğruysa `a`, değilse `b` değerini verir.
+>
+> **Ne göreceksiniz:**
+>
+> *   **Durağanlık:** Farkı alınmış seride ADF `tau_c(1) = -8.7975` (p = 2.0e-15), KPSS `0.0449824` (`P-value > .10`). İki test aynı yönü gösterir: $d = 1$, $D = 1$ yeterlidir.
+> *   **AIC:** A −482.72, B −480.59, C −455.63, **D −490.55**. En küçük AIC'li model D'dir; Ljung-Box p-değeri **0.4779**'dur, yani artıklarda otokorelasyon kalmamıştır. Kâğıt üzerinde her şey yolundadır.
+> *   **Test:** MAPE SARIMA **12.03**, naive **5.31**. D'nin tahminleri yükselmeye devam eder (2011:1 için 312.79), gerçek satışlar ise düşer (250.09). Satışlar 2007'den sonra yatay seyreder (yıllık toplam 2007'de 1005, 2008'de 1000, 2010'da 988), ama model 30 yıllık büyümeyi geleceğe taşır. Basit "geçen yılın aynı çeyreği" kuralının hatası, en iyi AIC'li modelinkinin yarısından azdır.
+>
+> Bu, Bölüm 16'daki iki kuralın Gretl'deki karşılığıdır: Naive yöntemle karşılaştırmadan bir modeli iyi ilan etmeyin (16.3); iyi uyum ve temiz artıklar iyi tahmin anlamına gelmez (16.10).
+>
+> **Şimdi siz:**
+>
+> 1.  Betiğin ikinci satırını `series y = exportsq` (çeyreklik ihracat, milyon İsviçre frangı) yapıp yeniden çalıştırın. En küçük AIC'li model yine D mi? Bu kez SARIMA naive yöntemi yenebiliyor mu?
+> 2.  Her iki seri için `smpl full` satırından hemen önce `arima 0 1 1 ; 0 1 1 ; l_y --nc --quiet` satırını ekleyin; tahmin bu kez en basit model A ile yapılır. MAPE nasıl değişir? Önce tahmin edin.
+>
+> <details><summary>Cevap</summary>
+>
+> 1.  İhracatta AIC'ler A −460.31, B −456.48, C −431.33, **D −466.59**; en iyi yine D'dir ve Ljung-Box p-değeri 0.4612'dir. Bu kez MAPE SARIMA **5.70**, naive **6.85**: SARIMA kazanır. İhracat test döneminde büyümeyi sürdürdüğü için modelin taşıdığı trend bu seride işe yarar.
+> 2.  Model A ile satışlarda MAPE **8.71** olur (D ile 12.03, naive 5.31): A daha iyidir ama naive'i yine yenemez. İhracatta **2.74** olur (D ile 5.70, naive 6.85). İki seride de en basit model, AIC'si en iyi olan D'den daha isabetli tahmin yapar. AIC eğitim verisindeki bir adım ilerisi uyumu ölçer; 8 çeyrek ilerisinin isabetini garanti etmez. Modeller arasında seçim yaparken test dönemini (ya da Bölüm 8'deki gibi kayan başlangıçlı değerlendirmeyi) kullanın ve sonucu her zaman naive yöntemle birlikte raporlayın.
 >
 > </details>
 

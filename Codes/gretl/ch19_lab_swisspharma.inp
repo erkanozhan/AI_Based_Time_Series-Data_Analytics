@@ -1,0 +1,43 @@
+# Bölüm 19.8 Laboratuvar: Baştan sona bir Gretl betiği
+# Veri: Gretl'in hazır swisspharma dosyası (İsviçre ilaç satışları, çeyreklik, 1975:1-2011:2)
+# Çalıştırma: Gretl'de File -> Script files -> User file... ile açıp Run,
+#             ya da komut satırında: gretlcli -b Codes/gretl/ch19_lab_swisspharma.inp
+# "Şimdi siz" için yalnızca ikinci satırı değiştirin: series y = exportsq
+
+open swisspharma
+series y = salesq                     # incelenecek seri
+logs y                                # l_y = log(y)
+
+# 1) Durağanlık: birinci + mevsimsel fark alınmış seri
+series dd = diff(sdiff(l_y))
+adf 4 dd --c                          # H0: birim kök vardır
+kpss 4 dd                             # H0: seri durağandır
+
+# 2) Eğitim dönemi: 1975:1-2009:1; test: 2009:2-2011:1 (8 çeyrek)
+smpl 1975:1 2009:1
+arima 0 1 1 ; 0 1 1 ; l_y --nc --quiet
+printf "A (0,1,1)(0,1,1)  AIC = %.2f\n", $aic
+arima 1 1 0 ; 0 1 1 ; l_y --nc --quiet
+printf "B (1,1,0)(0,1,1)  AIC = %.2f\n", $aic
+arima 0 1 1 ; 1 1 0 ; l_y --nc --quiet
+printf "C (0,1,1)(1,1,0)  AIC = %.2f\n", $aic
+arima 1 1 1 ; 0 1 1 ; l_y --nc --quiet
+printf "D (1,1,1)(0,1,1)  AIC = %.2f\n", $aic
+
+# 3) Son kurulan model (D, en küçük AIC) için artık testi
+modtest --autocorr --quiet
+
+# 4) 8 çeyrek ileri dinamik tahmin ve mevsimsel naive referans
+smpl full
+fcast 2009:2 2011:1 lf --dynamic
+series yf = exp(lf)
+# Test yılının ilk 4 çeyreği için 4 çeyrek önceki değer (eğitimin son yılı);
+# sonraki 4 çeyrek için 8 çeyrek önceki değer: 4 çeyrek önceki değer test
+# dönemindedir ve tahmin anında bilinmez.
+series yn = obs >= obsnum("2010:2") ? y(-8) : y(-4)
+
+# 5) Karşılaştırma
+smpl 2009:2 2011:1
+print y yf yn --byobs
+printf "MAPE SARIMA = %.2f\n", 100 * mean(abs((y - yf) / y))
+printf "MAPE naive  = %.2f\n", 100 * mean(abs((y - yn) / y))

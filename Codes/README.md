@@ -37,7 +37,7 @@ Veri dosyaları depo kökündeki [`data/`](../data) klasöründedir. Python kodl
 | 17 | Ortak tahmin deneyi ve dönem projesi | | [ch17_ortak_tahmin_deneyi.py](python/ch17_ortak_tahmin_deneyi.py) | [Notebook](notebooks/ch17_ortak_tahmin_deneyi.ipynb) |
 | 17.7 | Chronos-2 ile eğitimsiz tahmin (isteğe bağlı) | | [ch17_chronos.py](python/ch17_chronos.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch17_chronos.ipynb) |
 | 18 | VAR | | [ch18_var.py](python/ch18_var.py) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/Codes/notebooks/ch18_var.ipynb) |
-| 19 | Gretl (ARIMA, VAR) | [ch19_arima_airpassengers.inp](gretl/ch19_arima_airpassengers.inp), [ch19_var.inp](gretl/ch19_var.inp) | | |
+| 19 | Gretl (ARIMA, VAR) | [ch19_arima_airpassengers.inp](gretl/ch19_arima_airpassengers.inp), [ch19_var.inp](gretl/ch19_var.inp), [ch19_lab_swisspharma.inp](gretl/ch19_lab_swisspharma.inp) | | |
 
 Bölüm 1, 12 ve 16 için ayrı kod dosyası yoktur; Bölüm 12'de Weka'nın grafik arayüzü kullanılır. Kısa uygulamalar ilgili bölümlerdeki **Uygulama** kutularındadır; bu kutulardaki kodlar da depo kök dizininden çalıştırılır.
 
