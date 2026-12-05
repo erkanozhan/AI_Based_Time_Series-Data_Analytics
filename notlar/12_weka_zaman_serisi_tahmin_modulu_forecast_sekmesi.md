@@ -8,6 +8,43 @@ Bölüm 11.5'te Weka `Explorer` içindeki `Classify` sekmesini kullanarak işley
 
 Bu bölümde her iki sorunu da çözen **`Forecast`** sekmesini inceleyeceğiz. Bu sekme, Bölüm 11.5.1'de kurduğumuz `timeseriesForecasting` paketiyle birlikte `Explorer` penceresine eklenir. Forecast sekmesi gecikme ve takvim özelliklerini kendisi üretir, seçtiğiniz algoritmayla **özyinelemeli** çok adımlı tahmin yapar ve modelin başarısını her tahmin ufku için ayrı ayrı raporlar. Gecikmeleri arka planda kendisi ürettiği için 11.5.3'teki kopyalama, yeniden adlandırma ve sıralama adımlarına burada gerek yoktur.
 
+**Önce sonucu görelim.** Bu bölümün sonunda, kod yazmadan yalnızca birkaç ayarla şu çıktıyı alacak ve okuyabileceksiniz. Çıktı `AirPassengers`, `LinearRegression` ve son 14 ayın test için saklandığı ayarla alınmıştır (kısaltılmış):
+
+```text
+=== Future predictions from end of test data ===
+1960-12         432
+1961-01*    412.4956
+...
+1961-07*    679.8498
+...
+1961-12*    386.4787
+
+=== Evaluation on test data ===
+Target                      1-step-ahead  2-steps-ahead  ...  12-steps-ahead
+  N                                   14             13  ...               3
+  Mean absolute error            19.7823        25.4258  ...         32.3801
+```
+
+Üstteki liste 1961'in 12 ayının tahminidir. `*` işareti o satırın tahmin olduğunu gösterir. Alttaki tablo modelin saklanan dönemde ne kadar yanıldığını **her tahmin ufku için ayrı ayrı** verir: 1 ay sonrasını ortalama 19.8, 12 ay sonrasını 32.4 bin yolcu hatayla tahmin etmiştir. Bu çıktıya giden yol altı ayardır:
+
+| Nerede? | Ayar | Değer |
+| --- | --- | --- |
+| `Basic configuration` | `Target selection` | `Passengers` |
+| `Basic configuration` | `Time stamp` | `Tarih` |
+| `Basic configuration` | `Periodicity` | `Monthly` |
+| `Basic configuration` | `Number of time units to forecast` | `12` |
+| `Advanced configuration` → `Evaluation` | `Evaluate on training` | işaretsiz |
+| `Advanced configuration` → `Evaluation` | `Evaluate on held out training` | `0.1` (son 14 ay) |
+
+Bölüm bu çıktıyı doğru okumak için dört soruyu yanıtlıyor:
+
+1. Veri Forecast sekmesine nasıl hazırlanır? (12.1)
+2. Weka 12 ay ilerisini nasıl tahmin eder; değerlendirme neden eğitim verisiyle yapılmamalı? (12.2)
+3. Gelişmiş ayarlar (öğrenici, gecikmeler, takvim, dış değişkenler, çıktı) sonucu nasıl değiştirir? (12.3)
+4. Tahmin listesi, `N` satırı ve ufuk tablosu nasıl okunur? (12.4–12.6)
+
+Sondaki laboratuvarda (12.7) aynı kontrol listesini, Weka paketiyle gelen yeni bir seriye uygulayacaksınız.
+
 ### 12.1. Veri Hazırlığı: İki Farklı Yöntem
 
 Veriyi hazırlamanın iki yolu vardır; ikisini de bilmenizde fayda var.
@@ -352,8 +389,6 @@ Held out oranı `0.1` iken `1-step-ahead` için **N = 14**, `12-steps-ahead` iç
 
 **Ne anlatıyor?** $h$ adım ileri tahminin gerçek değerle karşılaştırılabildiği başlangıç noktası sayısı, test ayı sayısından ufuk çıkarılıp 1 eklenerek bulunur. Ufuk uzadıkça kontrol edilebilen tahmin sayısı azalır ve uzun vadeli hata daha az gözleme dayanır.
 
-> **Simge notu:** $`N_h`$ *(N h)*: h adım ileri tahminde hesaplamaya giren tahmin sayısı; alt indis hangi ufka ait olduğunu gösterir · $`k`$: saklanan test ayı sayısı · $`h`$: tahmin ufku
-
 Formülün mantığı basit bir saymadır: $h$ adım ileri tahminle kontrol edilebilen ilk test ayı $h$. aydır (eğitim sonundan $h$ adım sonrası), sonuncusu ise $k$. aydır. $h$'den $k$'ye kadar (ikisi de dahil) $k - h + 1$ tane ay vardır; örneğin $k = 14$ ve $h = 12$ için 12., 13. ve 14. aylar, yani $14 - 12 + 1 = 3$ ay. $k = 14$ için: $N_1 = 14$, $N_3 = 12$, $N_6 = 9$, $N_{12} = 3$. Bu değerler, 12.6'daki tablonun `N` sütunuyla (Weka çıktısında `N` satırı) birebir aynıdır.
 
 ![Ufuk arttıkça N değerinin azalması](../images/ch12_ufuk_N.svg)
@@ -435,6 +470,57 @@ Aşağıdaki değerler `RandomForest`, `Monthly` periyot, gecikme 1–12 ve held
 > Hayır. `N` satırına bakın: 12 adım sütunu yalnızca 3 tahmine dayanır (Ekim–Aralık 1960; 12.3.5'teki üç satır). Aralık 1960'taki tek büyük hata (−47.8) bu ortalamayı tek başına yukarı çeker. Güvenilir bir yorum için test dönemini uzatmak gerekir (Uygulama 12.5).
 >
 > </details>
+
+---
+
+### 12.7. Laboratuvar: Yeni Bir Seri, Aynı Kontrol Listesi
+
+Bu bölümdeki bütün sonuçlar `AirPassengers` içindi. Bir seride öğrendiğimiz sıralamanın ("SMOreg iyi, RandomForest kötü") başka bir seride de geçerli olup olmadığını sınayalım. `timeseriesForecasting` paketi örnek verilerle birlikte gelir. Bunlardan `wine.arff`, Avustralya'da 1980 Ocak – 1995 Temmuz arasında satılan altı tür şarabın aylık miktarını (bin litre) içerir; 187 ay vardır. Hedefimiz **`Fortified`** (likör şarabı) serisidir. Bu seride yıllık mevsimsellik vardır, ama trend `AirPassengers`'ın tersine **aşağı** doğrudur: Yıllık ortalama 1980'de yaklaşık 3758, 1994'te yaklaşık 2250'dir.
+
+> **Uygulama 12.7 · `wine.arff` ile baştan sona Forecast** (Weka Explorer, ~10 dk)
+>
+> 1. `Preprocess` → `Open file...` ile paketin örnek veri klasöründeki `wine.arff` dosyasını açın. Windows'ta klasör `C:\Users\<kullanıcı adınız>\wekafiles\packages\timeseriesForecasting\sample-data` olur. `Date` sütununun `Type: Date` olduğunu kontrol edin; dosya hazırdır, dönüştürmeye gerek yoktur.
+> 2. `Forecast` sekmesinde `Target selection` listesinde **yalnızca `Fortified`**'ı işaretleyin. `Time stamp` = `Date`, `Periodicity` = `Monthly`, `Number of time units to forecast` = `12` yapın ve `Perform evaluation` işaretli olsun.
+> 3. `Advanced configuration` → `Evaluation` sekmesinde `Evaluate on training` işaretini kaldırın, `Evaluate on held out training` kutusuna **`24`** yazın. Son 24 ay (Ağustos 1993 – Temmuz 1995) saklanır; 12 adımlık ufuk böylece 13 tahmine dayanır (12.5).
+> 4. `Base learner` sekmesinde sırasıyla `LinearRegression`, `functions → SMOreg` ve `trees → RandomForest` seçip her birinde `Start` deyin. Test tablosundan `Mean absolute error` satırının `1-step-ahead` ve `12-steps-ahead` değerlerini, gelecek tahmini bölümünden de `1995-08-01*` ve `1996-01-01*` satırlarını not edin.
+>
+> Weka'da hazır bir naive yöntem yoktur. Çıtayı kendiniz hesaplamalısınız: Mevsimsel naive aynı 24 test ayında, 1–12 adımlık her ufuk için "geçen yılın aynı ayı" tahminini verir. Aşağıdaki naive satırı bu yolla Python'da hesaplanmıştır.
+>
+> **Ne göreceksiniz:**
+>
+> | Öğrenici | MAE (1 adım, N = 24) | MAE (12 adım, N = 13) | Ağustos 1995 tahmini | Ocak 1996 tahmini |
+> | --- | --- | --- | --- | --- |
+> | LinearRegression | 385.3438 | 325.0759 | 1538.3451 | 580.7276 |
+> | SMOreg | 197.1721 | 214.4841 | 2256.6146 | 937.2337 |
+> | RandomForest | 187.0013 | 195.6757 | 2646.3301 | 1348.7816 |
+> | Mevsimsel naive (çıta) | 210.58 | 258.38 | 2294 (Ağustos 1994) | 1153 (Ocak 1995) |
+>
+> Tabloyu okuyalım:
+>
+> 1. **Sıralama değişti: Bu seride en iyisi `RandomForest`'tır.** `AirPassengers`'ta (12.3.1) en kötü öğreniciydi. Fark trendin yönünden gelir. Ağaçların sorunu eğitim aralığının **üstüne** çıkamamaktır (11.3). Fortified satışları düştüğü için test dönemindeki değerler (1153–3179) neredeyse tamamen eğitimdeki aralığın (1208–5618) içinde kalır ve tavan sorunu ortaya çıkmaz.
+> 2. **`LinearRegression` çıtanın altında kalır.** 1 adımlık hatası mevsimsel naive'inkinin yaklaşık 1.8 katıdır. Gelecek tahmini de 12.4'teki gibi eleştirel gözle okunmalıdır: Ocak 1996 için 580.7 tahmin eder. Bu değer, serinin 187 ayda gördüğü en küçük değerin (1153) yarısı kadardır.
+> 3. **`SMOreg` ve `RandomForest` çıtayı her iki ufukta da geçer.** Aradaki fark 12 adımda belirginleşir: 214.5 ve 195.7'ye karşı naive 258.4.
+> 4. **Ders:** Bir seride kazanan öğrenici, başka bir seride kaybedebilir. Her yeni seride aynı kontrol listesini baştan uygulayın: doğru değerlendirme ayarı, yeterince uzun test dönemi, ufuk tablosu ve `N`, bir naive çıta ve tahminlerin akla uygunluğu.
+>
+> **Şimdi siz:**
+>
+> 1. `Target selection` listesinde `Fortified`'a ek olarak **`Dry-white`**'ı da işaretleyin ve üç öğreniciyi yeniden çalıştırın. Birden fazla hedef seçildiğinde Weka her hedefin modeline **bütün hedeflerin** gecikmelerini koyar; Bölüm 18'deki VAR'ın fikrine benzer. Fortified'ın 1 adımlık MAE'si değişir mi?
+> 2. Yalnızca `Fortified` hedefiyle `LinearRegression`'a dönün. `Lag creation` sekmesinde `Include powers of time` ve `Include products of time and lagged variables` kutularının işaretini kaldırın (12.3.2). Hata nasıl değişir, model çıtayı geçebilir mi?
+>
+> <details><summary>Cevap</summary>
+>
+> 1. Fortified'ın 1 adımlık MAE'si `LinearRegression`'da 385.34'ten 291.24'e iner. `SMOreg`'de ise 197.17'den 226.32'ye, `RandomForest`'ta 187.00'den 230.58'e çıkar. İkinci serinin gecikmeleri zayıf modele yardım etmiş, güçlü modellere ise gürültü eklemiştir. 12.3.4'teki dış değişken alıştırmasıyla aynı ders: Bir değişken eklemek tahmini kendiliğinden iyileştirmez, etkisi held out hatasıyla sınanmalıdır.
+> 2. 1 adımlık MAE 385.34'ten 279.85'e iner, ama 12 adımlık MAE 325.08'den 349.43'e çıkar. Model iki ufukta da naive çıtanın (210.58 ve 258.38) gerisinde kalır; Ocak 1996 tahmini yine akla aykırıdır (744.7). Sorun yalnızca trend sütunlarında değildir: Bu seride doğrusal model mevsim dalgasını abartır ve geleceğe taşırken büyütür (Uygulama 12.2.1'deki gibi).
+>
+> </details>
+
+**Not — Aynı deneyi komut satırından çalıştırmak.** Forecast sekmesindeki her deney, Weka'nın komut satırından da yeniden üretilebilir. Bu yol, dönem projesinde (17.5) sonuçları belgelemek için kullanışlıdır. Weka klasöründe (içinde `weka.jar` bulunan klasör) bir komut penceresi açın:
+
+```text
+java --add-opens java.base/java.lang=ALL-UNNAMED -cp weka.jar weka.Run weka.classifiers.timeseries.WekaForecaster -t wine.arff -F Fortified -G Date -month -quarter -L 1 -M 12 -holdout 24 -horizon 12 -prime 12 -future -W weka.classifiers.functions.SMOreg
+```
+
+`weka.Run` yüklü paketleri kendisi bulur. `--add-opens ...` kısmı, Java 17 ve sonrasında Weka'nın paket yükleyicisinin çalışması için gereklidir. `-t` için `wine.arff`'in tam yolunu verin. `-holdout` komut satırında yalnızca tam sayı kabul eder: Arayüzdeki `0.1`, `AirPassengers`'ta `-holdout 14`'e karşılık gelir. Bu bölümdeki laboratuvar sayıları ve girişteki çıktı bu komutla, Weka 3.8.6 ve `timeseriesForecasting` 1.0.27 paketiyle üretilmiştir. Komut, arayüzden alınan değerleri birebir verir.
 
 ---
 
