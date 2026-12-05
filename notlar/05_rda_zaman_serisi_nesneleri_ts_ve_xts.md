@@ -9,6 +9,34 @@ Bölüm 4'te tarih ve zaman bilgisini doğru okumayı ve saklamayı gördük. Ş
 - **`ts` (time series):** R'ın yerleşik, eşit aralıklı seriler için tasarlanmış nesnesi. `decompose()`, `acf()`, `arima()` gibi klasik fonksiyonların çoğu bu nesneyi bekler (Bölüm 6 ve 7).
 - **`xts` (eXtensible Time Series):** Her gözlemi kendi zaman damgasıyla saklayan, düzensiz aralıklı ve yüksek frekanslı veriler için esnek nesne.
 
+**Önce sonucu görelim.** Aynı 144 sayıyı üç farklı biçimde R'a verelim ve klasik bir fonksiyonun, `decompose()`'un (Bölüm 2.5) ne yaptığına bakalım:
+
+```r
+x <- as.numeric(AirPassengers)              # yalnızca 144 sayı, zaman bilgisi yok
+decompose(x)
+#> Error in decompose(x) : time series has no or less than 2 periods
+
+ap <- ts(x, start = c(1949, 1), frequency = 12)   # aynı sayılar + zaman bilgisi
+round(decompose(ap, type = "multiplicative")$figure, 2)
+#>  [1] 0.91 0.88 1.01 0.98 0.98 1.11 1.23 1.22 1.06 0.92 0.80 0.90
+window(ap, start = c(1960, 6), end = c(1960, 8))  # tarihle dilim alma
+#>      Jun Jul Aug
+#> 1960 535 622 606
+
+ap1 <- ts(x, start = 1949, frequency = 1)          # yanlış frekans
+end(ap1)
+#> [1] 2092    1
+```
+
+Sayılar üç durumda da aynıdır; değişen yalnızca onlara eklenen **zaman bilgisidir**. Zaman bilgisi olmayan vektörde R "mevsim" diye bir şey göremez ve hata verir. Doğru `start` ve `frequency` ile aynı fonksiyon 12 ayın mevsim katsayılarını hesaplar (Temmuz ortalamanın %23 üstünde), `window()` da tarih yazarak dilim almayı sağlar. Yanlış frekansla ise seri 2092'ye kadar uzar ve mevsimsellik yine kaybolur. Bölümün yol haritası:
+
+| Bölüm | Ne öğreneceksiniz? |
+| --- | --- |
+| 5.1 | Frekans, `start` ve `end`; R'ın zamanı nasıl hesapladığı |
+| 5.2 | `ts` kurmak, incelemek ve `window()` ile kesmek |
+| 5.3 | Düzensiz veriler için `xts`: tarihle filtreleme, dönem dönüştürme |
+| 5.4 | Laboratuvar: ham bir CSV'den `xts`'e, oradan modele hazır bir `ts`'ye |
+
 Bir `ts` nesnesi iki temel bilgiden oluşur:
 
 1. **Veri:** Sayısal değerlerden oluşan bir vektör (aynı türden değerlerin sıralı listesi) ya da çok değişkenli seriler için bir matris (satır ve sütunlardan oluşan sayı tablosu; her sütun bir değişken).
@@ -34,8 +62,6 @@ Bu parametre yanlış ayarlanırsa mevsimsellik gibi önemli desenler modellenem
 | 30 dakikalık | Gün | `48` | 2 × 24 |
 | Dakikalık | Saat / gün | `60` / `1440` | Yüksek frekanslı sensör verisi |
 
-> **Simge notu:** $`\approx`$ *(yaklaşık eşittir)*: iki değerin yaklaşık olarak eşit olduğunu gösterir
-
 **Not —** Günlük veride hangi frekansın seçileceği, hangi döngüyle ilgilenildiğine bağlıdır: haftalık desen için 7, yıllık desen için 365.25. Hem haftalık hem yıllık döngü birlikte varsa tek bir `ts` frekansı yetmez; bu durumda `forecast` paketindeki `msts()` (çok mevsimli seri) ya da Bölüm 9'daki Prophet gibi araçlar kullanılır. Ondalıklı frekanslar (`52.18`, `365.25`) `ts` tarafından kabul edilir, ancak bazı fonksiyonlar (ör. `decompose()`) mevsimsel dönemi tam sayı gözlem olarak ele alır; bu nedenle pratikte çoğunlukla `52` ya da `365` gibi tam sayılar tercih edilir.
 
 **`start` ve `end` argümanları:** Zaman, `c(büyük birim, küçük birim)` biçiminde verilir: birinci sayı döngünün kendisi (çoğunlukla yıl), ikinci sayı döngü içindeki sıra (ay, çeyrek, gün...). `c()` (*combine*, birleştir) R'da birden çok değeri tek bir vektörde toplayan fonksiyondur; `c(2024, 1)` iki sayılık bir vektördür.
@@ -55,7 +81,7 @@ R içeride zamanı ondalıklı bir yıl sayısı olarak tutar. `c(yıl, p)` biç
 
 **Ne anlatıyor?** $`k`$'inci gözlemin zamanı, başlangıç zamanına $`k - 1`$ adımın eklenmesiyle bulunur. Her adım $`1/f`$ yıl sürer; bu nedenle ardışık iki gözlem arasındaki fark her zaman $`1/f`$'dir.
 
-> **Simge notu:** $`t_k`$ *(t alt k)*: k'inci gözlemin zamanı; alt indis $`k`$ gözlemin sıra numarasıdır ($`k = 1, 2, 3, \dots`$) · $`t_1`$: ilk gözlemin zamanı (başlangıç) · $`f`$: frekans · $`\Delta t`$ *(delta t; Δ büyük Yunan harfi "delta", "fark/adım" anlamında kullanılır)*: ardışık iki gözlem arasındaki sabit zaman adımı (aylık veride 1/12 yıl) · **Dikkat:** Bölüm 1'deki $`x_t`$ gösteriminde $`t`$ gözlemin sıra numarasıdır; burada sıra numarası $`k`$, $`t_k`$ ise o gözlemin ondalıklı yıl cinsinden zamanıdır
+Formülde $`t_k`$ $`k`$'inci gözlemin ondalıklı yıl cinsinden zamanı, $`t_1`$ başlangıç, $`f`$ frekanstır. $`\Delta t`$ (Yunan harfi delta, "fark, adım" anlamında) ardışık iki gözlem arasındaki sabit adımdır; aylık veride $`1/12`$ yıldır. **Dikkat:** Bölüm 1'deki $`x_t`$ gösteriminde $`t`$ gözlemin sıra numarasıydı; burada sıra numarası $`k`$, $`t_k`$ ise o gözlemin zamanıdır.
 
 Aylık seride ($`f = 12`$) adım $`1/12`$ yıldır: Ocak 2024 için $`t_1 = 2024`$, Aralık ($`k = 12`$) için $`2024 + 11/12 \approx 2024.917`$. `time()` tam olarak bu değerleri döndürür.
 
@@ -121,7 +147,9 @@ tapply(satis_ts, cycle(satis_ts), mean)
 #> 100 105  98 112 108 115 120 118 125 130 128 135 
 ```
 
-Bu kod, on iki aylık satış değerini zaman bilgisi taşıyan bir `ts` nesnesine dönüştürür ve 5.1'de anlattığımız `start` ve `frequency` bilgisinin nesnede nasıl saklandığını, nasıl geri okunduğunu gösterir. Kodu satır satır okuyalım:
+Bu kod, on iki aylık satış değerini zaman bilgisi taşıyan bir `ts` nesnesine dönüştürür ve 5.1'de anlattığımız `start` ve `frequency` bilgisinin nesnede nasıl saklandığını, nasıl geri okunduğunu gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `veri <- c(100, 105, 98, ...)`: `c()` (2.1) on iki aylık satış değerini tek bir vektörde toplar; `<-` (atama, 2.5) bu vektörü `veri` adıyla saklar. Bu vektör yalnızca sayılardan oluşur; hangi aya ait olduklarını bilmez. Üstteki `#` satırı bir yorumdur (2.5).
 2. `satis_ts <- ts(data = veri, start = c(2024, 1), frequency = 12)`: `ts()` vektöre zaman bilgisini ekleyip bir `ts` nesnesi oluşturur; sonuç `satis_ts` adıyla saklanır. Üç argüman da adıyla verilmiştir: `data = veri` serinin değerleri, `start = c(2024, 1)` ilk değerin zamanı (2024'ün 1. ayı, yani Ocak 2024), `frequency = 12` bir yıldaki gözlem sayısıdır (veri aylık). `end` verilmediği için bitiş, veri uzunluğundan hesaplanır (Şekil 5.1).
@@ -131,6 +159,8 @@ Bu kod, on iki aylık satış değerini zaman bilgisi taşıyan bir `ts` nesnesi
 6. `tsp(satis_ts)`: `tsp` (*time series properties*, zaman serisi özellikleri) içeride gerçekte saklanan üç sayıyı gösterir: başlangıç, bitiş ve frekans. Başlangıç ve bitiş, 5.1'deki ondalıklı yıl biçimindedir.
 7. `cycle(satis_ts)`: Her gözlemin döngü içindeki sırasını (ayın numarasını: 1 = Ocak, ..., 12 = Aralık) verir. Sonuç, aynı zaman bilgisini taşıyan yeni bir `ts` nesnesidir.
 8. `tapply(satis_ts, cycle(satis_ts), mean)`: `tapply()` üç argümanı sırayla (adları yazılmadan) alır: değerler (`satis_ts`), bu değerleri gruplara ayıracak etiketler (`cycle(satis_ts)`, yani ay numaraları) ve her gruba uygulanacak fonksiyon (`mean`, ortalama). Yani değerleri ay numarasına göre gruplar ve her grubun ortalamasını alır. `mean` parantezsiz yazılmıştır: Ortalamayı burada biz hesaplamıyoruz, fonksiyonun kendisini `tapply()`'ye veriyoruz; `tapply()` onu her grup için ayrı ayrı çağırır. Bu tek yıllık örnekte her grupta yalnızca bir değer olduğu için ortalamalar değerlerin kendisidir; çok yıllık bir seride (ör. `AirPassengers`) aynı satır "ortalama bir Ocak, ortalama bir Temmuz" gibi mevsimsel profili verir. Bu yüzden mevsimsel analizde sık kullanılır.
+
+</details>
 
 Çıktıları sırayla okuyalım:
 
@@ -152,11 +182,15 @@ end(ceyrek_ts)
 #> [1] 2024    4
 ```
 
-Bu örnek, `ts()`'nin değerleri başlangıç noktasından itibaren çeyreklere nasıl yerleştirdiğini ve bitişi nasıl hesapladığını gösterir. Kodu satır satır okuyalım:
+Bu örnek, `ts()`'nin değerleri başlangıç noktasından itibaren çeyreklere nasıl yerleştirdiğini ve bitişi nasıl hesapladığını gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `ceyrek_ts <- ts(c(50, 52, 55, 53, 58, 60), start = c(2023, 3), frequency = 4)`: Bu kez değerler önce bir isme atanmamış, `c()` ile doğrudan `ts()`'nin içinde verilmiştir. Bu ilk argüman adı yazılmadan (konumsal olarak) verildiği için `ts()`'nin ilk argümanı olan `data`'nın yerine geçer. `frequency = 4` yılda dört gözlem, yani çeyreklik veri demektir; `start = c(2023, 3)` ilk değerin 2023'ün 3. çeyreği olduğunu söyler. Sonuç `ceyrek_ts` adlı bir `ts` nesnesidir.
 2. `print(ceyrek_ts)`: Seriyi yıl satırları ve çeyrek sütunları olan bir tablo olarak yazar. `Qtr1`–`Qtr4` başlıkları İngilizce *quarter* (çeyrek) kelimesinin kısaltmasıdır.
 3. `end(ceyrek_ts)`: Bitiş zamanını `c(yıl, çeyrek)` biçiminde verir.
+
+</details>
 
 Altı değer, 2023'ün 3. çeyreğinden başlayarak sırayla çeyreklere yerleşir: 2023'ün 3. ve 4. çeyreği, ardından 2024'ün dört çeyreği. Bu yüzden tablodaki 2023 satırının ilk iki hücresi boştur (`Qtr1` ve `Qtr2` için veri yoktur) ve `end()` çıktısı `[1] 2024    4`, yani 2024'ün 4. çeyreğidir. `tsp(ceyrek_ts)` başlangıç ve bitişi, Uygulama 5.1'de `time()` ile bulduğumuz ondalıklı yıllar olarak verir: `2023.50 2024.75 4.00`.
 
@@ -211,13 +245,17 @@ end(USgas)         # [1] 2019   10
 frequency(USgas)   # [1] 12
 ```
 
-Bu kod, hazır bir veri setini bir paketten yükler ve zaman bilgisini kontrol eder. Bir seriyle çalışmaya başlamadan önce nerede başlayıp bittiğine ve frekansına bakmak, yanlış ayarlanmış zaman bilgisini erkenden yakalamanın en kolay yoludur. Kodu satır satır okuyalım:
+Bu kod, hazır bir veri setini bir paketten yükler ve zaman bilgisini kontrol eder. Bir seriyle çalışmaya başlamadan önce nerede başlayıp bittiğine ve frekansına bakmak, yanlış ayarlanmış zaman bilgisini erkenden yakalamanın en kolay yoludur.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `# install.packages("TSstudio") # Yüklü değilse`: Başındaki `#` yüzünden çalışmayan bir satırdır. `TSstudio` kurulu değilse baştaki `#` silinip satır **bir kez** çalıştırılır; `install.packages()` paketi internetten (CRAN'dan) indirip kurar (3.2).
 2. `library(TSstudio)`: `TSstudio` paketini bu oturuma yükler; `USgas` verisi ve `ts_info()` fonksiyonu bu paketten gelir. Yüklerken `package 'TSstudio' was built under R version ...` gibi bir uyarı görülebilir; uyarı, paketin kullanılan R sürümünden biraz farklı bir sürümle hazırlandığını söyler ve kodu etkilemez.
 3. `data(USgas)`: Paketle gelen `USgas` veri setini çalışma alanına getirir. Ad burada tırnaksız yazılmıştır; `data("USgas")` ile aynıdır (2.5).
 4. `ts_info(USgas)`: Bir `ts` nesnesinin özetini tek seferde ekrana yazar. Bu fonksiyon yalnızca yazdırır; saklanacak bir sonuç döndürmez.
 5. `start(USgas)`, `end(USgas)`, `frequency(USgas)`: 5.2.1'deki fonksiyonlardır. Bu kez beklenen çıktılar ayrı `#>` satırları yerine her satırın sonuna yorum olarak yazılmıştır (`# [1] 2000    1` gibi).
+
+</details>
 
 `ts_info()` çıktısı dört satırdır. İlk satır serinin tek değişkenli (*1 variable*) ve 238 gözlemli bir `ts` nesnesi olduğunu, `Frequency: 12` aylık olduğunu söyler. `Start time: 2000 1` Ocak 2000, `End time: 2019 10` Ekim 2019'dur; kontrol: $`19 \times 12 + 10 = 238`$.
 
@@ -271,7 +309,9 @@ plot(AirPassengers,
 grid()
 ```
 
-Bu kod, ders boyunca kullanacağımız `AirPassengers` serisinin zaten bir `ts` olduğunu ve zaman bilgisinin doğru ayarlandığını kontrol eder; sonra seriyi çizerek trendi ve mevsimselliği gözle görmemizi sağlar. Kodu satır satır okuyalım:
+Bu kod, ders boyunca kullanacağımız `AirPassengers` serisinin zaten bir `ts` olduğunu ve zaman bilgisinin doğru ayarlandığını kontrol eder; sonra seriyi çizerek trendi ve mevsimselliği gözle görmemizi sağlar.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `data(AirPassengers)`: R ile birlikte gelen veri setini çalışma alanına yükler (2.5); paket kurmak gerekmez.
 2. `class(AirPassengers)`: Nesnenin sınıfını, yani R'ın onu hangi tür nesne olarak gördüğünü verir. Seri zaten `ts` olduğu için `ts()` ile dönüştürmeye gerek yoktur.
@@ -279,6 +319,8 @@ Bu kod, ders boyunca kullanacağımız `AirPassengers` serisinin zaten bir `ts` 
 4. `length(AirPassengers)`: Nesnedeki eleman, yani gözlem sayısını verir.
 5. `plot(AirPassengers, main = ..., ylab = ..., xlab = ..., col = "darkblue")`: Bu, beş satıra bölünmüş **tek** bir komuttur. R, açılan parantez kapanana kadar sonraki satırları aynı komutun devamı olarak okur; bu yüzden argümanları ayıran virgüller satır sonlarında durur. `plot()` (2.5) bir `ts` nesnesi gördüğünde yatay ekseni otomatik olarak zaman ekseni (yıllar) yapar ve gözlemleri çizgiyle birleştirir. `main` grafik başlığını, `ylab` dikey (y) eksenin adını, `xlab` yatay (x) eksenin adını, `col` çizgi rengini belirler. Bu dört argümanın değerleri tırnak içinde metindir; `"darkblue"` R'ın tanıdığı renk adlarından biridir (koyu mavi). `col  =` yazımındaki fazladan boşluk yalnızca satırları hizalamak içindir, sonucu değiştirmez.
 6. `grid()`: Var olan grafiğin arka planına açık gri, noktalı yardımcı ızgara çizgileri ekler. Yeni bir grafik açmaz, mevcut grafiğin üzerine çizer; bu yüzden `plot()`'tan sonra çalıştırılır.
+
+</details>
 
 İlk çıktı `[1] "ts"`: Değerin tırnak içinde yazılması, sonucun bir sayı değil bir metin olduğunu gösterir. `[1] 1949    1` Ocak 1949, `[1] 1960   12` Aralık 1960, `[1] 12` aylık frekanstır. `[1] 144` gözlem sayısıdır: 1949'dan 1960'a 12 yıl × 12 ay = 144. Grafikte hem artan bir trend (yıllar içinde yolcu sayısının artması) hem de belirgin bir mevsimsellik (her yıl yaz aylarında zirve) görülür; ayrıca mevsimsel dalgalanmaların genliği seviyeyle birlikte büyür, bu da çarpımsal bir yapıya işaret eder (bkz. 2.4).
 
@@ -340,7 +382,9 @@ length(test)
 #> [1] 24
 ```
 
-Bu kod `window()` ile üç kesim yapar: `AirPassengers`'tan üç yıllık bir dönem, `USgas`'tan altı yıllık bir dönem ve modelleme için eğitim/test ayrımı. Kodu satır satır okuyalım:
+Bu kod `window()` ile üç kesim yapar: `AirPassengers`'tan üç yıllık bir dönem, `USgas`'tan altı yıllık bir dönem ve modelleme için eğitim/test ayrımı.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `ap_pencere <- window(AirPassengers, start = c(1955, 1), end = c(1957, 12))`: İlk argüman (konumsal) kesilecek seridir. `start = c(1955, 1)` Ocak 1955'ten, `end = c(1957, 12)` Aralık 1957'ye kadar kesileceğini söyler; iki uç da dahildir. Sonuç `ap_pencere` adlı yeni bir `ts` nesnesidir; `AirPassengers`'ın kendisi değişmez.
 2. `print(ap_pencere)` ve `length(ap_pencere)`: Kesilen seriyi tablo olarak yazar ve gözlem sayısını verir (5.2.1, 5.2.3).
@@ -349,6 +393,8 @@ Bu kod `window()` ile üç kesim yapar: `AirPassengers`'tan üç yıllık bir d�
 5. `egitim <- window(AirPassengers, end = c(1958, 12))`: Yalnızca `end` verilmiştir; `start` yazılmadığı için serinin başı (Ocak 1949) kabul edilir. Satır sonundaki `# 1949-1958` bir yorumdur.
 6. `test   <- window(AirPassengers, start = c(1959, 1))`: Yalnızca `start` verilmiştir; `end` yazılmadığı için serinin sonuna (Aralık 1960) kadar gider. `test` ile `<-` arasındaki fazladan boşluklar yalnızca iki satırı hizalamak içindir.
 7. `length(egitim)` ve `length(test)`: İki parçanın gözlem sayılarını verir.
+
+</details>
 
 `print(ap_pencere)` 1955–1957 için ay sütunlu bir tablo verir. Uzunluklar: 3 × 12 = 36, 6 × 12 = 72, 10 × 12 = 120 ve 2 × 12 = 24; 120 + 24 = 144, yani iki parça seriyi örtüşmeden ve boşluk bırakmadan kapsar.
 
@@ -439,7 +485,9 @@ diff(index(veri_xts))    # Gözlemler arası süre: hafta sonunda 3 gün
 #> [1] 1 3 1 1 1 1
 ```
 
-Bu kod, hafta sonu boşluğu olan küçük bir iş günü serisini `xts` nesnesi olarak kurar ve gözlemler arasındaki süreleri hesaplayarak bu boşluğun nesnede kaybolmadığını gösterir. Kodu satır satır okuyalım:
+Bu kod, hafta sonu boşluğu olan küçük bir iş günü serisini `xts` nesnesi olarak kurar ve gözlemler arasındaki süreleri hesaplayarak bu boşluğun nesnede kaybolmadığını gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `# install.packages("xts") # Yüklü değilse`: Çalışmayan bir yorum satırıdır; paket kurulu değilse `#` silinip bir kez çalıştırılır (3.2).
 2. `library(xts)`: `xts` paketini yükler. `xts`, `zoo` paketi üzerine kurulu olduğu için R `zoo`'yu da kendiliğinden yükler. Ekranda `Loading required package: zoo` ve `The following objects are masked from 'package:base': as.Date, as.Date.numeric` gibi mesajlar görülebilir. İkincisi, `zoo`'nun bu fonksiyonların kendi sürümünü devreye aldığını söyler; ikisi de bilgi mesajıdır, hata değildir.
@@ -448,6 +496,8 @@ Bu kod, hafta sonu boşluğu olan küçük bir iş günü serisini `xts` nesnesi
 5. `veri_xts <- xts(x = degerler, order.by = tarihler)`: `xts()` bu ikisini birleştirir: `x` verinin kendisi, `order.by` ("şuna göre sırala") zaman indeksidir. Tarihler karışık sırada verilse bile `xts` satırları tarihe göre sıralar. Sonuç 7 satır ve 1 sütunluk bir `xts` nesnesidir ve `veri_xts` adıyla saklanır (`class(veri_xts)` hem `"xts"` hem `"zoo"` verir, çünkü `xts` bir tür `zoo` nesnesidir).
 6. `print(veri_xts)`: Nesneyi tablo olarak yazar.
 7. `diff(index(veri_xts))`: İçten dışa okuyalım. `index()` nesnenin zaman indeksini, yani yedi tarihlik `Date` vektörünü çıkarır. `diff()` (3.2) ardışık elemanların farkını alır. İki tarihin farkı bir süredir; sonuç bu yüzden süre tutan bir `difftime` nesnesidir.
+
+</details>
 
 `print()` çıktısında sol sütundaki tarihler verinin bir sütunu değil, nesnenin **indeksidir**; `index(veri_xts)` ile indekse, `coredata(veri_xts)` ile yalın veri matrisine erişilir. `[,1]` başlığı, matrisin 1. sütununun bir adı olmadığını gösterir (`colnames(veri_xts) <- "fiyat"` ile ad verilebilir; o zaman başlıkta `fiyat` yazar). `diff()` çıktısının ilk satırı `Time differences in days`, sonucun gün cinsinden süreler olduğunu söyler. `[1] 1 3 1 1 1 1` ise altı farktır, çünkü yedi tarih arasında altı aralık vardır: 26 − 25 = 1 gün, 29 − 26 = 3 gün (hafta sonu), sonrakiler 1'er gün. Aradaki 3, `ts`'nin göremediği hafta sonu boşluğunun `xts`'te açıkça durduğunu gösterir.
 
@@ -494,10 +544,14 @@ head(as.xts(AirPassengers), 3)
 #> Mar 1949  132
 ```
 
-Bu tek satır, bir `ts` serisini `xts`'e çevirmenin ne kadar kolay olduğunu ve aylık bir seride indeksin nasıl göründüğünü gösterir. İç içe yazıldığı için içten dışa okuyalım:
+Bu tek satır, bir `ts` serisini `xts`'e çevirmenin ne kadar kolay olduğunu ve aylık bir seride indeksin nasıl göründüğünü gösterir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `as.xts(AirPassengers)`: `as.xts()` (`xts` paketinden) bir `ts` nesnesini `xts` nesnesine dönüştürür. `ts`'nin hesapladığı zamanlar artık her satırın yanında duran indekse dönüşür.
 2. `head(..., 3)`: Bir nesnenin ilk satırlarını gösterir; ikinci argüman kaç satır gösterileceğidir (yazılmazsa 6). 144 satırın hepsini basmak yerine yalnızca başına bakmak için kullanılır.
+
+</details>
 
 Çıktıda sol sütun indekstir: `Jan 1949`, `Feb 1949`, `Mar 1949`. Bu indeks `yearmon` (*year-month*, yıl-ay) sınıfındadır; `yearmon`, `zoo` paketinin yalnızca yıl ve aydan oluşan zaman sınıfıdır. Aylık veride gün bilgisi anlamsız olduğu için `ts`'den dönüştürülen aylık seriler bu sınıfı kullanır. `[,1]` başlığı yine adı olmayan tek sütunu gösterir; 112, 118 ve 132 ilk üç ayın yolcu sayılarıdır (bin kişi).
 
@@ -526,11 +580,15 @@ veri_xts["/2024-01-26"]
 #> 2024-01-26  103
 ```
 
-Bu kod, aynı `xts` nesnesinden üç farklı tarih seçimiyle alt küme alır. Satır numarası hesaplamadan doğrudan tarih yazarak veri seçebilmek, `xts`'in günlük işlerde en çok işe yarayan özelliğidir. Kodu satır satır okuyalım:
+Bu kod, aynı `xts` nesnesinden üç farklı tarih seçimiyle alt küme alır. Satır numarası hesaplamadan doğrudan tarih yazarak veri seçebilmek, `xts`'in günlük işlerde en çok işe yarayan özelliğidir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `veri_xts["2024-01-26/2024-01-30"]`: Köşeli parantez içindeki metin bir tarih aralığıdır: `/` işaretinin solu başlangıç, sağı bitiştir ve iki uç da dahildir. Arada hafta sonu olduğu için üç satır gelir (26, 29 ve 30 Ocak).
 2. `veri_xts["2024-02"]`: `"2024-02"` ISO 8601'in yalnızca yıl-ay yazımıdır ve Şubat 2024'e düşen bütün satırları seçer. Yalnızca yıl yazılırsa (yorumdaki `veri_xts["2024"]`) o yılın bütün satırları gelir.
 3. `veri_xts["/2024-01-26"]`: `/` işaretinin sol tarafı boş bırakıldığı için aralık o yönde açık uçludur: serinin başından 26 Ocak'a kadar. Tersine, `"2024-01-29/"` 29 Ocak'tan serinin sonuna kadar demektir.
+
+</details>
 
 Bu satırlar bir isme atanmadığı için sonuçlar doğrudan ekrana yazılır. Her sonuç yine bir `xts` nesnesidir; bu yüzden çıktılar `veri_xts`'in kendisiyle aynı biçimdedir: solda indeks (tarihler), üstte `[,1]` sütun başlığı, sağda değerler. Yalnızca seçilen tarihlerin satırları gelir: ilk çıktıda 3, ikinci ve üçüncü çıktıda 2'şer satır.
 
@@ -584,12 +642,16 @@ print(aylik_ortalama)
 #> 2024-02-02 106.5
 ```
 
-Bu kod, günlük `xts` verisini daha kaba dönemlere özetler: önce haftalara, sonra aylara. Günlük veriden haftalık ya da aylık seriye geçmek, hem gürültüyü azaltmak hem de farklı sıklıktaki verileri karşılaştırabilmek için sık yapılan bir ön işlemedir. Kodu satır satır okuyalım:
+Bu kod, günlük `xts` verisini daha kaba dönemlere özetler: önce haftalara, sonra aylara. Günlük veriden haftalık ya da aylık seriye geçmek, hem gürültüyü azaltmak hem de farklı sıklıktaki verileri karşılaştırabilmek için sık yapılan bir ön işlemedir.
+
+<details><summary>Kodu satır satır okuyalım</summary>
 
 1. `haftalik_veri <- to.period(veri_xts, period = "weeks")`: `to.period()` seriyi `period` argümanında verilen dönemlere böler ve her dönemi dört sayıyla özetler (üstteki iki yorum satırı bu dört özeti hatırlatır). `period = "weeks"` haftalık dönemler demektir; haftalar pazartesi başlar, pazar biter. Aynı yere `"months"` (aylar; varsayılan değer), `"quarters"` (çeyrekler) ya da `"years"` (yıllar) da yazılabilir. Sonuç `haftalik_veri` adlı yeni bir `xts` nesnesidir.
 2. `print(haftalik_veri)`: Sonucu ekrana yazar.
 3. `aylik_ortalama <- apply.monthly(veri_xts, FUN = colMeans)`: `apply.monthly()` veriyi takvim aylarına böler ve her aya `FUN` (*function*, fonksiyon) argümanıyla verilen fonksiyonu uygular. `colMeans` (*column means*) her sütunun ortalamasını alır. 5.2.1'deki `mean` gibi parantezsiz yazılır, çünkü burada fonksiyonun kendisi verilir; onu her ay için `apply.monthly()` çağırır. Sonuç `aylik_ortalama` adlı bir `xts` nesnesidir.
 4. `print(aylik_ortalama)`: Sonucu ekrana yazar.
+
+</details>
 
 `to.period()` çıktısının dört sütunu borsa dünyasından gelen dört özettir: dönemin ilk değeri (*Open*, açılış), en yüksek değeri (*High*), en düşük değeri (*Low*) ve son değeri (*Close*, kapanış). Sütun adlarının başındaki `veri_xts.` öneki, fonksiyona verilen nesnenin adından gelir. İlk hafta (25–26 Ocak) değerleri 101 ve 103'tür: açılış 101, en yüksek 103, en düşük 101, kapanış 103. İkinci hafta (29 Ocak – 2 Şubat) değerleri 102, 105, 104, 107, 106'dır: açılış 102, en yüksek 107, en düşük 102, kapanış 106. Her dönem, o dönemin **son gözleminin tarihiyle** etiketlenir: ilk hafta 26 Ocak ile, ikinci hafta 2 Şubat ile.
 
@@ -639,6 +701,54 @@ all.equal(ap_ts, AirPassengers)   # baştaki ts ile aynı mı?
 ```
 
 `xts` nesnesi `ts`'nin başlangıç (`start`) bilgisini taşımaz (frekans indeksten çıkarsanabilir, ama `as.ts()` seriyi 1949'dan değil 1'den başlatır); bu yüzden geri dönerken `coredata()` ile yalın değerler alınır, `as.numeric()` bu tek sütunlu matrisi vektöre çevirir, `start` ve `frequency` ise 5.1'deki gibi elle verilir. `all.equal()` iki nesnenin değerleri ve zaman bilgisi aynıysa `TRUE` verir. Düzensiz bir seri (ör. iş günü verisi) ancak önce düzenli bir döneme toplandıktan sonra (ör. `apply.monthly()` ile aylığa) `ts`'ye anlamlı biçimde çevrilebilir.
+
+### 5.4. Laboratuvar: Ham Bir CSV'den Modele Hazır Bir `ts`'ye
+
+Bu bölümün sonundaki "sık izlenen yol"u gerçek bir dosyada uygulayalım: veriyi `xts` ile oku ve özetle, sonra `ts`'ye çevirip mevsimsel yapısına bak. Dosya, Bölüm 4.5'te okuduğumuz [`data/ag_trafigi.csv`](../data/ag_trafigi.csv): Bir web sunucusuna 3–30 Mart 2025 arasında her 5 dakikada gelen istek sayısı. 5 dakikalık veriyle doğrudan çalışmak yerine günlük toplamlara geçeceğiz.
+
+> **Uygulama 5.4 · Ağ trafiği: 8064 satırdan 28 günlük bir `ts`'ye** (R, ~8 dk)
+>
+> Depo kök dizinini çalışma dizini yapın ve konsola yazın. Kodun tamamı [`Codes/R/ch05_ts_xts.R`](../Codes/R/ch05_ts_xts.R) dosyasının sonundadır.
+>
+> ```r
+> library(xts)
+> ag <- read.csv("data/ag_trafigi.csv")
+> x  <- xts(ag$istek, order.by = as.POSIXct(ag$zaman, tz = "UTC"))   # 1) xts kur
+> nrow(x); periodicity(x)                                           #    kaç satır, hangi aralık?
+>
+> gunluk <- apply.daily(x, colSums)                                 # 2) günlük toplamlar
+> nrow(gunluk); head(gunluk, 3)
+>
+> g <- ts(as.numeric(gunluk), frequency = 7)                        # 3) ts'ye çevir: haftalık döngü
+> round(tapply(g, cycle(g), mean))                                  # 4) haftanın günlerine göre ortalama
+>
+> egitim <- window(g, end = c(3, 7))                                # 5) ilk 3 hafta eğitim,
+> test   <- window(g, start = c(4, 1))                              #    son hafta test
+> length(egitim); length(test)
+> ```
+>
+> `as.POSIXct(..., tz = "UTC")` metin sütununu Bölüm 4'teki zaman sınıfına çevirir. `periodicity()` bir `xts` nesnesindeki gözlem aralığını tahmin edip yazar. `apply.daily()` 5.3.2'deki `apply.monthly()`'nin günlük karşılığıdır. 3. adımda `start` verilmediği için seri `c(1, 1)`'den, yani "1. hafta, 1. gün"den başlar. 3 Mart 2025 pazartesi olduğu için `cycle(g)` değeri 1 pazartesi, 7 pazar demektir.
+>
+> **Ne göreceksiniz:**
+>
+> - **xts:** `8064` satır ve `5 minute periodicity from 2025-03-03 to 2025-03-30 23:55:00`. R bir kez `object timezone ('UTC') is different from system timezone` notu yazabilir. Bu bir bilgi mesajıdır: Nesnenin saat dilimi bilerek UTC seçilmiştir (Bölüm 4.2.2).
+> - **Günlük toplamlar:** `28` satır; ilk üç gün `111120`, `111476`, `111286`. Her gün o günün son gözleminin saatiyle (`23:55:00`) etiketlenir (5.3.2'deki gibi).
+> - **Haftalık profil:** Pazartesi–cuma için `115138 117526 116404 117965 120832`, cumartesi `77919`, pazar `75936`. Hafta sonu trafiği hafta içinin yaklaşık üçte ikisidir.
+> - **Ayrım:** `21` ve `7`. Test haftası `c(4, 1)`'den (4. hafta pazartesi) başlar.
+>
+> Bu dönüşüm sırası işe yarar, çünkü kayıtta boşluk yoktur: 8064 = 28 × 288 (Bölüm 4.5). Kayıt boşluklu olsaydı günlük toplamlar yanlış çıkar ve `ts`'ye geçmeden önce boşlukların ele alınması gerekirdi (bkz. "Kendinizi test edin", 3. soru).
+>
+> **Şimdi siz:**
+>
+> 1.  Aynı veriyi saatlik toplamlara çevirin: `saatlik <- period.apply(x, endpoints(x, "hours"), colSums)`. (`endpoints()` her saatin son satırını bulur, `period.apply()` her saatlik parçaya `colSums` uygular.) Kaç satır çıkar? Sonra `h <- ts(as.numeric(saatlik), frequency = 24)` ile günlük döngüsü olan bir `ts` kurun ve `tapply(h, cycle(h), mean)` ile en yoğun ve en sakin saati bulun. `cycle(h)` 1 değeri hangi saate karşılık gelir?
+> 2.  En basit tahmin kuralını (Bölüm 1) test haftasına uygulayın: "geçen haftanın aynı günü". Tahmin `window(g, start = c(3, 1), end = c(3, 7))`, yani eğitimin son haftasıdır. Ortalama mutlak hatayı bulun: `mean(abs(as.numeric(test) - as.numeric(tahmin)))`.
+>
+> <details><summary>Cevap</summary>
+>
+> 1.  `672` satır (28 gün × 24 saat). En yüksek ortalama `cycle` = **12**'de (yaklaşık 8247 istek), en düşük `cycle` = **2**'de (yaklaşık 1680). Seri gece yarısı başladığı için `cycle` 1 = 00:00–00:59, dolayısıyla 12 = 11:00 ve 2 = 01:00 saatidir; Bölüm 4.5'teki `hour()` sonucu ile aynıdır. `end(h)` `28 24` verir: 28 gün, her biri 24 saat. Haftalık döngüyü de görmek isterseniz `frequency = 168` (5.1'deki tablo) kullanılır; o zaman `end()` `4 168` olur.
+> 2.  Ortalama mutlak hata **6748** istek/gündür. Günlük toplamlar 78 bin ile 128 bin arasında değiştiği için bu, kabaca %6'lık bir hatadır. Hiçbir model kurmadan, yalnızca doğru frekansı seçip `window()` ile doğru haftayı keserek elde edildi. Bölüm 7 ve 8'deki modeller bu değeri yenmeye çalışacaktır.
+>
+> </details>
 
 <details>
 <summary><b>Kendinizi test edin (cevaplar için tıklayın)</b></summary>

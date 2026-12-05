@@ -2,7 +2,7 @@
 # Bölüm 5 — R'da Zaman Serisi Nesneleri: ts ve xts
 # Ders notu: notlar/05_rda_zaman_serisi_nesneleri_ts_ve_xts.md, Bölüm 5 (ts oluşturma, USgas, AirPassengers,
 #            xts ile düzensiz veriler, tarih bazlı filtreleme, dönem dönüştürme,
-#            window() ile alt küme)
+#            window() ile alt küme; giriş: Önce sonucu görelim; 5.4 Laboratuvar: ag_trafigi.csv)
 #
 # Çalıştırma: depo kök dizininden  Rscript Codes/R/ch05_ts_xts.R
 #             ya da RStudio'da dosyayı açıp satır satır (Ctrl+Enter) çalıştırın.
@@ -14,6 +14,20 @@
 
 library(TSstudio)
 library(xts)
+
+# ---- Giriş: Önce sonucu görelim (aynı sayılar, farklı zaman bilgisi) ----
+x <- as.numeric(AirPassengers)              # yalnızca 144 sayı, zaman bilgisi yok
+try(decompose(x))
+#> Error in decompose(x) : time series has no or less than 2 periods
+ap <- ts(x, start = c(1949, 1), frequency = 12)   # aynı sayılar + zaman bilgisi
+round(decompose(ap, type = "multiplicative")$figure, 2)
+#>  [1] 0.91 0.88 1.01 0.98 0.98 1.11 1.23 1.22 1.06 0.92 0.80 0.90
+window(ap, start = c(1960, 6), end = c(1960, 8))  # tarihle dilim alma
+#>      Jun Jul Aug
+#> 1960 535 622 606
+ap1 <- ts(x, start = 1949, frequency = 1)          # yanlış frekans
+end(ap1)
+#> [1] 2092    1
 
 # ---- 5.2.1 Elle Veri Girerek ----
 # 2024 yılına ait aylık satış verisi
@@ -168,3 +182,47 @@ tsp(ap_ts)
 #> [1] 1949.000 1960.917   12.000
 all.equal(ap_ts, AirPassengers)   # baştaki ts ile aynı mı?
 #> [1] TRUE
+
+# ---- 5.4 Laboratuvar: Ham bir CSV'den modele hazır bir ts'ye ----
+# Depo kök dizininden çalıştırın (veri: data/ag_trafigi.csv)
+ag <- read.csv("data/ag_trafigi.csv")
+x  <- xts(ag$istek, order.by = as.POSIXct(ag$zaman, tz = "UTC"))   # 1) xts kur
+nrow(x); periodicity(x)
+#> [1] 8064
+#> 5 minute periodicity from 2025-03-03 to 2025-03-30 23:55:00
+
+gunluk <- apply.daily(x, colSums)                                 # 2) günlük toplamlar
+nrow(gunluk); head(gunluk, 3)
+#> [1] 28
+#>                       [,1]
+#> 2025-03-03 23:55:00 111120
+#> 2025-03-04 23:55:00 111476
+#> 2025-03-05 23:55:00 111286
+
+g <- ts(as.numeric(gunluk), frequency = 7)                        # 3) ts: haftalık döngü (1 = Pzt)
+round(tapply(g, cycle(g), mean))                                  # 4) haftanın günlerine göre ortalama
+#>      1      2      3      4      5      6      7
+#> 115138 117526 116404 117965 120832  77919  75936
+
+egitim <- window(g, end = c(3, 7))                                # 5) ilk 3 hafta eğitim,
+test   <- window(g, start = c(4, 1))                              #    son hafta test
+length(egitim); length(test)
+#> [1] 21
+#> [1] 7
+
+# Şimdi siz (1): saatlik toplamlar ve günlük döngü
+saatlik <- period.apply(x, endpoints(x, "hours"), colSums)
+nrow(saatlik)
+#> [1] 672
+h <- ts(as.numeric(saatlik), frequency = 24)
+p <- tapply(h, cycle(h), mean)
+which.max(p); which.min(p)    # cycle 12 = 11:00, cycle 2 = 01:00
+#> 12
+#> 12
+#>  2
+#>  2
+
+# Şimdi siz (2): "geçen haftanın aynı günü" tahmini
+tahmin <- window(g, start = c(3, 1), end = c(3, 7))
+mean(abs(as.numeric(test) - as.numeric(tahmin)))
+#> [1] 6748
