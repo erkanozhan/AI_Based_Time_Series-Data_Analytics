@@ -1012,7 +1012,7 @@ Girişteki tabloya göre SARIMA, mevsimsel naive yöntemi açık farkla yeniyord
 >   18.25   38.43    0.53
 > ```
 >
-> Satır satır okuyalım:
+> Çıktıları satır satır okuyalım:
 >
 > 1. **1960 satırı** girişteki sonuçtur (13.26 ve 47.83). Yalnızca bu satıra bakan biri "SARIMA hatayı %72 azaltır" der.
 > 2. **1958 satırında tablo tersine döner.** SARIMA'nın hatası (36.06) mevsimsel naive'inkinin yaklaşık üç katıdır; kazanım −1.87'dir. 1958 neredeyse büyümesiz bir yıldır: Aylık ortalama 1957'de 368, 1958'de 381 bin yolcudur (Uygulama 8.4.2'nin cevabındaki yıl). SARIMA önceki yılların hızlı büyümesini 1958'e taşımış ve 12 ayın 12'sini de fazla tahmin etmiştir. "Geçen yılı kopyala" ise büyümesiz bir yıl için neredeyse doğru cevaptır.
