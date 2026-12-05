@@ -885,7 +885,7 @@ Bölüm 7'de ARIMA kurmadan önce sorulacak ilk soru şudur: **Bu seriyi durağa
 > 1 1
 > ```
 >
-> Satır satır okuyalım:
+> Çıktıları satır satır okuyalım:
 >
 > 1. **Ham ve log seride iki test çelişir.** ADF p = 0.01 ile "durağan" der, KPSS p = 0.01 ile "durağan değil" der. Grafik KPSS'yi doğrular: Seri açıkça yükselmektedir. ADF'nin yanılmasının nedeni, `adf.test()`'in alternatif hipotezinin "seri bir **trend çevresinde** durağandır" olmasıdır (3.2.5'teki kod açıklamasının 7. maddesi). Düzgün yükselen bir seri bu alternatife uyar. **Tek bir teste güvenmeyin.**
 > 2. **Birinci farktan sonra testler anlaşır** (ADF 0.01, KPSS 0.10): Trend kalkmıştır.
