@@ -644,7 +644,7 @@ Ancak bu sonuç yalnızca 5 gözleme dayanıyor. Bu örnek hesaplamanın mekaniz
 >
 > <details><summary>Cevap</summary>
 >
-> Çarpımlar: (2)(−3) + (−2)(−1) + (4)(2) = −6 + 2 + 8 = 4; 4/34 ≈ 0.118. `acf_elle(x, 2)` ve `acf(x, nlags=2)[2]` ikisi de 0.11764705882352941 verir.
+> Çarpımlar: (2)(−3) + (−2)(−1) + (4)(2) = −6 + 2 + 8 = 4; 4/34 ≈ 0.118. `acf_elle(x, 2)` 0.11764705882352941, `acf(x, nlags=2)[2]` 0.11764705882352937 verir; son basamaklardaki fark yalnızca bilgisayarın ondalık hesabındaki yuvarlamadan gelir.
 >
 > </details>
 
