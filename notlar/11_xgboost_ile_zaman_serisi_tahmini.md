@@ -1075,17 +1075,17 @@ Bu bölümde temel mantığı kavramak için `Explorer` ekranındaki `Classify` 
 >
 > ```text
 > eğitimdeki en büyük değer: 365.32  testteki: 373.8
-> Seviye hedefi         MAE: 3.68   en büyük tahmin: 364.95
-> Yıllık fark (lag_12)  MAE: 0.64   en büyük tahmin: 373.17
-> Aylık fark (lag_1)    MAE: 0.25   en büyük tahmin: 373.28
+> Seviye hedefi         MAE: 3.55   en büyük tahmin: 364.83
+> Yıllık fark (lag_12)  MAE: 0.67   en büyük tahmin: 373.27
+> Aylık fark (lag_1)    MAE: 0.26   en büyük tahmin: 373.18
 > Mevsimsel naive       MAE: 1.65   en büyük tahmin: 371.65
 > ```
 >
 > Tabloyu okuyalım:
 >
-> 1. **Seviye modeli tavana takılır.** En büyük tahmini (364.95), eğitimdeki en büyük değerin (365.32) bile altındadır. CO₂ test döneminde 373.8'e çıkarken model beş yıl boyunca aşağı yukarı aynı düzeyde kalır; son yılın ortalamasını 364.4 tahmin eder, gerçek değer 370.9'dur.
-> 2. **Seviye modeli mevsimsel naive'e bile kaybeder** (3.68'e karşı 1.65). "Geçen yılın aynı ayı" tavana takılmaz, çünkü tahmini doğrudan son gözlemden alır. Yüzlerce ağaçlı bir model, tek satırlık bir referansın gerisinde kalmıştır.
-> 3. **Fark hedefleri tavanı kaldırır.** Yıllık fark MAE'yi 0.64'e, aylık fark 0.25'e indirir. Aylık farkın bu kadar iyi olmasının bir nedeni de değerlendirme düzenidir: Testteki `lag_1` her ay gerçek değerdir, yani bu bir **tek adımlı** tahmindir (11.4.1). Model yalnızca "bu ay geçen aya göre ne kadar değişecek?" sorusunu cevaplar.
+> 1. **Seviye modeli tavana takılır.** En büyük tahmini (364.83), eğitimdeki en büyük değerin (365.32) bile altındadır. CO₂ test döneminde 373.8'e çıkarken model beş yıl boyunca aşağı yukarı aynı düzeyde kalır; son yılın ortalamasını 364.6 tahmin eder, gerçek değer 370.9'dur.
+> 2. **Seviye modeli mevsimsel naive'e bile kaybeder** (3.55'e karşı 1.65). "Geçen yılın aynı ayı" tavana takılmaz, çünkü tahmini doğrudan son gözlemden alır. Yüzlerce ağaçlı bir model, tek satırlık bir referansın gerisinde kalmıştır.
+> 3. **Fark hedefleri tavanı kaldırır.** Yıllık fark MAE'yi 0.67'ye, aylık fark 0.26'ya indirir. Aylık farkın bu kadar iyi olmasının bir nedeni de değerlendirme düzenidir: Testteki `lag_1` her ay gerçek değerdir, yani bu bir **tek adımlı** tahmindir (11.4.1). Model yalnızca "bu ay geçen aya göre ne kadar değişecek?" sorusunu cevaplar.
 >
 > **Şimdi siz:** `h = 60` yerine önce `h = 24` (yalnızca 2000–2001 test), sonra `h = 120` (1992–2001 test) yazın. Seviye modelinin MAE'si nasıl değişir? Fark modellerininki?
 >
@@ -1093,9 +1093,9 @@ Bu bölümde temel mantığı kavramak için `Explorer` ekranındaki `Classify` 
 >
 > | Test dönemi | Seviye | Yıllık fark | Aylık fark | Mevsimsel naive |
 > | --- | --- | --- | --- | --- |
-> | 2 yıl (`h = 24`) | 1.04 | 0.66 | 0.24 | 1.31 |
-> | 5 yıl (`h = 60`) | 3.68 | 0.64 | 0.25 | 1.65 |
-> | 10 yıl (`h = 120`) | 5.71 | 0.61 | 0.27 | 1.53 |
+> | 2 yıl (`h = 24`) | 1.16 | 0.68 | 0.25 | 1.31 |
+> | 5 yıl (`h = 60`) | 3.55 | 0.67 | 0.26 | 1.65 |
+> | 10 yıl (`h = 120`) | 6.03 | 0.61 | 0.29 | 1.53 |
 >
 > Seviye modelinin hatası test dönemi uzadıkça büyür: Test, eğitimdeki tavanın ne kadar üstüne çıkarsa model o kadar geride kalır. İki yıllık testte tavan (370.98) gerçek değerlere yakın olduğu için sorun gizlenir; seviye modeli mevsimsel naive'i bile yener. Fark modellerinin hatası ise üç dönemde de neredeyse aynıdır. Ders: Ağaç modelini kısa bir test döneminde denemek, ekstrapolasyon sorununu gözden kaçırmanıza yol açabilir.
 >
