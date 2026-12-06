@@ -1,8 +1,10 @@
 # Yapay Zeka Tabanlı Zaman Serisi ve Veri Analizi
 
+<!-- markdownlint-disable-next-line MD001 -->
 ### Ders Notları
 
 > **Web sürümü ve PDF**
+>
 > - **Web:** [erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/). Bölümler soldaki listeden açılır; arama kutusu notun tamamında arar.
 > - **PDF:** [Tek sayfalık sürüm](https://erkanozhan.github.io/AI_Based_Time_Series-Data_Analytics/yazdir.html) açılır, Ctrl+P ile "PDF olarak kaydet" seçilir.
 > - **Betikle:** Aynı PDF [`araclar/pdf_olustur.py`](https://github.com/erkanozhan/AI_Based_Time_Series-Data_Analytics/blob/main/araclar/pdf_olustur.py) ile de üretilebilir.
@@ -55,8 +57,10 @@ Araç bölümleri ilgili laboratuvar oturumlarında kullanılır: R için Ek A i
 
 Dersin ana akışının dışında kalan, isteğe bağlı bölümler:
 
+<!-- markdownlint-disable MD029 -->
 18. [VAR: Çok Değişkenli Zaman Serisi Modeli](notlar/18_var_cok_degiskenli_zaman_serisi_modeli.md)
 19. [Gretl: Ekonometrik Analiz için Görsel Ortam](notlar/19_gretl_ekonometrik_analiz_icin_gorsel_ortam.md)
+<!-- markdownlint-enable MD029 -->
 
 ### Ekler
 
@@ -67,6 +71,8 @@ Dersin ana akışının dışında kalan, isteğe bağlı bölümler:
 >
 > **Uygulama kutuları:** Konuların içinde, anlatılanın okuyucunun kendi bilgisayarında hemen denenebilmesi için "Uygulama" başlıklı kısa çalışmalar vardır. Her kutu birkaç dakikalık bir iştir ve hangi programla (R, Python, Gretl, Weka) yapılacağı başlığında yazar. Kutudaki kod ya da adımlar uygulanır, sonuç **Ne göreceksiniz** kısmıyla karşılaştırılır, ardından **Şimdi siz** görevi önce tahmin edilip sonra denenir; cevap, kutunun altındaki açılır bölümdedir. Kodlar depo kök dizininden çalıştırılacak şekilde yazılmıştır ve gerekli paketler [`Codes/README.md`](Codes/README.md)'de anlatıldığı gibi kurulur.
 
+<!-- -->
 > Her bölüm, GitHub'da formüllerin eksiksiz görünmesi için ayrı bir dosyadadır (`notlar/` klasörü).
 
+<!-- -->
 > **Yazım kuralları:** Ondalık ayırıcı olarak nokta kullanılır (R ve Python çıktılarıyla uyum için); Türkçe arayüzlü programların ekran çıktıları anlatılırken ekranda görünen virgüllü yazım korunur. Metinde binlik ayırıcı kullanılmaz (10400); formüllerde binler ince boşlukla ayrılır ($10\,400$). Bir modelin katsayılarının veriden bulunmasına **kestirim** (estimation), serinin gelecekteki değerlerinin hesaplanmasına **tahmin** (forecast) denir. Terimlerin İngilizce karşılıkları ilk geçtikleri yerde parantez içinde verilir. Gözlenen değer Bölüm 1–7'de $x_t$, model değerlendirme bölümlerinde (Bölüm 8 ve sonrası) makine öğrenmesi kaynaklarındaki alışkanlığa uyularak $y_t$ ile gösterilir; iki gösterim aynı anlamdadır.
