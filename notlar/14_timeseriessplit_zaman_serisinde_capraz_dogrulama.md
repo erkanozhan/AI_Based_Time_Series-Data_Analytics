@@ -577,6 +577,28 @@ Her dış fold'da GRU önce ölçekleyiciyi iç eğitim diliminde uydurur ve son
 
 [Tam kod](../Codes/python/ch14_timeseriessplit.py) ve [notebook](../Codes/notebooks/ch14_timeseriessplit.ipynb) fold başına epoch sayısını, RMSE'yi, GRU ile XGBoost arasındaki eşleşmiş farkı ve referans hatasını yazdırır. Fold ortalamasının yanında bu farkların işaretini ve büyüklüğünü inceleyin. Genişleyen eğitim dilimleri örtüştüğünden, fold standart sapması tek başına farkın güven aralığı olarak yorumlanamaz. Ayrıca Bölüm 13 bu yılları kullandığı için burada görülen sonuçlar ders içi yöntem karşılaştırmasıdır. Son performans iddiası için model ve ayarlar dondurulduktan sonra ayrı bir test dönemi gerekir.
 
+Notebook Colab'da (TensorFlow 2.21, XGBoost 3.4.1) çalıştırıldığında şu özet tabloları yazdırır. GRU'nun ağırlıkları rastgele başladığı ve eğitim donanıma göre küçük farklar gösterdiği için GRU sütunu başka bir ortamda birkaç birim değişebilir; XGBoost ve mevsimsel naive sütunları değişmez.
+
+```text
+FOLD BAŞINA RMSE
+model    GRU  XGBoost  Mevsimsel naive  GRU - XGBoost
+yıl
+1956   34.71    22.06            45.18          12.65
+1957   34.20    27.87            41.47           6.34
+1958   25.82    28.65            17.01          -2.83
+1959   35.73    52.16            49.25         -16.43
+1960   37.13    35.62            50.71           1.51
+
+Model                       RMSE             MAE             MAPE
+GRU                33.52 ± 3.98    26.92 ± 2.77    6.71% ± 0.65%
+XGBoost            33.27 ± 10.38   27.08 ± 11.42   6.50% ± 2.48%
+Mevsimsel naive    40.73 ± 12.29   38.43 ± 13.21   9.68% ± 3.48%
+GRU, XGBoost'tan 2 fold'da daha iyi, 3 fold'da daha kötü; fark ortalaması 0.25
+GRU fold'larındaki en iyi epoch'lar: [59, 71, 193, 195, 99]
+```
+
+Ortalamalara bakan biri iki modeli eşit sayar (RMSE 33.52 ve 33.27). Fold fold farklar ise farklı bir hikâye anlatır. Farkın işareti yıldan yıla değişir: GRU 1956'da 12.65 birim kötü, 1959'da 16.43 birim iyidir. Yani bu beş yıla bakarak iki modelden biri ötekinden iyidir denemez. GRU'nun hatası yıldan yıla daha az dalgalanır (standart sapma 3.98'e karşı 10.38). İki model de 1958'de, hiçbir şey öğrenmeyen mevsimsel naive'e yenilir (25.82 ve 28.65'e karşı 17.01). İç doğrulamanın seçtiği epoch sayısı da folddan folda 59 ile 195 arasında değişir. Tek bir sabit epoch sayısı her yıl için doğru olmazdı.
+
 > **Uygulama 14.5 · Fold fold XGBoost'a karşı mevsimsel naive** (Python, ~5 dk)
 >
 > 14.5'teki 21 özellik yerine yalnızca 12 gecikmeyle kurulan sade bir XGBoost'u her fold'da mevsimsel naive ile ("bu ay = geçen yılın aynı ayı") karşılaştırın. Doğrulama dilimleri tam birer yıldır (`test_size=12`).
@@ -731,8 +753,8 @@ Ters işaretli hatalar birbirini kısmen götürebilir. Eşitsizlik birleşimin 
 | Yıl | XGBoost | Mevsimsel naive | Holt–Winters | XGBoost ve Holt–Winters ortalaması |
 | --- | ---: | ---: | ---: | ---: |
 | 1956 | 14.38 | 44.25 | 10.00 | 9.97 |
-| 1957 | 23.08 | 40.17 | 14.57 | 15.35 |
-| 1958 | 28.27 | 12.58 | 15.56 | 21.91 |
+| 1957 | 23.08 | 40.17 | 14.56 | 15.35 |
+| 1958 | 28.27 | 12.58 | 15.55 | 21.91 |
 | 1959 | 40.80 | 47.33 | 20.22 | 30.19 |
 | 1960 | 27.68 | 47.83 | 10.30 | 14.89 |
 | Beş yılın ortalaması | 26.84 | 38.43 | 14.13 | 18.46 |
@@ -889,7 +911,7 @@ Gerçek   : [417. 391. 419. 461. 472. 535. 622. 606. 508. 461. 390. 432.]
 
 - **Eğitimde kusursuz, testte değil:** Eğitim döneminde aralık tam istendiği gibidir (%79.0). Ama bu, modelin kendi eğitim verisi üzerindeki ölçümdür; konformal tahmindeki "eğitim artıklarıyla kalibrasyon" tuzağının aynısıdır.
 - **1960'ta aralık yanlış yerde:** 12 ayın yalnızca 7'si içeridedir, oysa aralık konformal aralıktan (99.00) daha geniştir (118.09). Alt sınır yıl boyunca 340–390 arasında neredeyse sabit kalır; üst sınır ise Ocak, Haziran, Temmuz, Ağustos ve Eylül'de gerçek değerin altında kalır (Temmuz: 540.6'ya karşı 622). Ağaçların eğitimdeki rekorun (559) çok üstüne çıkamaması (11.3) üst kantil için de geçerlidir.
-- **Kantiller çaprazlanabilir:** Aynı deney XGBoost'un `reg:quantileerror` amacıyla (aynı ayarlarla, iki ayrı model) yapılınca 1960'ta kapsama 3/12'dir ve bir ayda alt sınır üst sınırın üstüne çıkar. Buna **kantil çaprazlaması (quantile crossing)** denir: İki kantil ayrı ayrı öğrenildiği için sıralarının korunacağının garantisi yoktur. Betik çaprazlanan ay sayısını raporlar ve genişliği hesaplamadan önce uçları sıralar. Bu düzeltmeyle ortalama genişlik 102.62, kapsama 3/12 olur.
+- **Kantiller çaprazlanabilir:** Aynı deney XGBoost'un `reg:quantileerror` amacıyla (aynı ayarlarla, iki ayrı model) yapılınca 1960'ta kapsama 3/12'dir ve bir ayda alt sınır üst sınırın üstüne çıkar. Buna **kantil çaprazlaması (quantile crossing)** denir: İki kantil ayrı ayrı öğrenildiği için sıralarının korunacağının garantisi yoktur. Betik çaprazlanan ay sayısını raporlar ve genişliği hesaplamadan önce uçları sıralar. Bu düzeltmeyle ortalama genişlik 102.62, kapsama 3/12 olur. Bu sayılar XGBoost sürümüne bile bağlıdır: XGBoost 3.2 ile yukarıdaki sonuç çıkar; Colab'daki XGBoost 3.4.1 ile aynı kod kapsama 4/12, ortalama genişlik 64.50 verir ve yine bir ay çaprazlanır. Kare hata kullanan XGBoost tahminleri (14.5, Uygulama 14.7) iki sürümde birebir aynıdır; değişen yalnızca kantil amacının hesaplanma biçimidir. İki sürümde de sonuç aynı yöne işaret eder: Aralık 1960'ın çoğunu kaçırır ve uçların sırası garanti değildir.
 
 **Konformal mi, kantil mi?** Kantil regresyonu aralığın genişliğini girdiye göre değiştirebilir (ör. yaz aylarında geniş, kışın dar); konformal aralık bu basit hâliyle her ay aynı genişliktedir. Buna karşılık kantil modeli kapsamayı eğitim verisinde öğrenir ve görmediği dönemde bu kapsamanın tutacağının bir garantisi yoktur; konformal tahmin ise kapsamayı doğrudan görülmemiş veride ayarlar. İkisi birleştirilebilir: **Konformal kantil regresyonu (conformalized quantile regression, CQR)** kantil modelinin sınırlarını kalibrasyon kümesindeki hatalarına göre genişletir ya da daraltır. Bu veride ve bu ayarlarla konformal aralık hem daha dar hem daha iyi kapsadı; ama bu tek bir test yılının sonucudur.
 
