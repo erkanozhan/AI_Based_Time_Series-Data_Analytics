@@ -941,7 +941,7 @@ Hangi yolu seçerseniz seçin, son karar aynı test dönemi, aynı metrikler (8.
 | SARIMA (log ölçekte) | 13.26 | 12 ay ileri, Aralık 1959'dan | 8 |
 | Chronos-2 (eğitimsiz) | 13.45 | 12 ay ileri | 17.7 |
 | "Geçen yılın aynı ayı + %10" kuralı | 14.92 | 12 ay ileri | 10.3 |
-| Prophet (çarpımsal) | 21.87 | 12 ay ileri | 9.3 |
+| Prophet (çarpımsal) | 21.68 | 12 ay ileri | 9.3 |
 | ETS | 22.80 | 12 ay ileri | 8.6 |
 | Mevsimsel naive | 47.83 | 12 ay ileri | 8 |
 | Doğrusal regresyon (`lag_1`, `lag_12`) | 15.64 | Tek adımlı: önceki ayın gerçek değeri biliniyor | 10 (giriş) |

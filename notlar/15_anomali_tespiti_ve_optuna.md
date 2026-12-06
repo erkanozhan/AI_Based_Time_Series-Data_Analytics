@@ -795,10 +795,12 @@ def amac_if(trial):
 `log=True`, değerlerin logaritmik ölçekte eşit olasılıkla denenmesini sağlar: 64 ile 128 arası, 512 ile 1024 arası kadar sık denenir. Büyüklük mertebesi önemli olan ayarlarda (öğrenme oranı, örnek sayısı, ceza katsayısı) bu seçenek kullanılır.
 
 ```text
-En iyi ayar: {'n_estimators': 400, 'max_samples': 321, 'max_features': 0.571, 'yuzdelik': 0.997} doğrulama F1: 0.99
+En iyi ayar: {'n_estimators': 250, 'max_samples': 757, 'max_features': 0.622, 'yuzdelik': 0.996} doğrulama F1: 1.0
 ```
 
-Doğrulama F1'i 0.875'ten 0.99'a çıkar. Optuna eşiği %99.7'ye yükseltmiştir: Alarm yalnızca eğitimin en uç binde üçü kadar tuhaf dilimlerde verilir. Bu ayarın test dönemindeki sonucuna bir sonraki tabloda bakacağız.
+Doğrulama F1'i 0.875'ten 1.0'a, yani kusursuz bir skora çıkar. Optuna eşiği %99.6'ya yükseltmiştir: Alarm yalnızca eğitimin en uç binde dördü kadar tuhaf dilimlerde verilir. Doğrulama haftasında yalnızca 4 olay vardı; dört ayarla dört olayı kusursuz ayırmak zor değildir. Bu ayarın test dönemindeki sonucuna bir sonraki tabloda bakacağız.
+
+Bu çıktı Colab'a (scikit-learn 1.6, Optuna 5.1) aittir. Optuna'nın bulduğu ayar kütüphane sürümüne göre değişebilir: Her deneme bir öncekinin sonucuna bakarak seçildiği için, Isolation Forest skorlarındaki küçük bir fark bile aramayı başka bir yola sokar. Başka bir ortamda farklı bir "en iyi ayar" görürseniz kod hatalı değildir; aşağıdaki ders yine geçerlidir.
 
 #### 15.7.5. Test Dönemi Sonuçları
 
@@ -812,7 +814,7 @@ Bütün ayarlar sabitlendikten sonra test dönemine **bir kez** bakıyoruz:
 | **Profil z (Optuna)** | **1.000** | **0.966** | **0.983** | **5/5** | **0** | **0.0** |
 | Prophet aralığı | 1.000 | 0.390 | 0.561 | 4/5 | 0 | 0.0 |
 | Isolation Forest (%99) | 0.793 | 0.390 | 0.523 | 4/5 | 6 | 0.0 |
-| Isolation Forest (Optuna) | 1.000 | 0.288 | 0.447 | 4/5 | 0 | 6.2 |
+| Isolation Forest (Optuna) | 1.000 | 0.390 | 0.561 | 4/5 | 0 | 0.0 |
 
 Olay bazında hangi yöntemin neyi yakaladığı:
 
@@ -827,7 +829,7 @@ Olay bazında hangi yöntemin neyi yakaladığı:
 **Tablonun yorumu:**
 
 - **Profil yöntemi en iyisidir ve Optuna onu daha da iyileştirir.** Yüksek eşik, test döneminde de yanlış alarmları sıfırlar ve beş olayın hepsini ilk dilimlerinde yakalar. Basit, açıklanabilir bir yöntem, bu veride daha karmaşık yöntemleri geride bırakır (Bölüm 16.10, "Karmaşıklık ≠ Doğruluk").
-- **Isolation Forest'ta Optuna sonucu kötüleştirir:** Doğrulamada F1 0.99, testte 0.447; elle seçilen %99'luk eşikten (0.523) bile kötüdür. Bunun adı **doğrulama kümesine aşırı uyumdur** (*overfitting to the validation set*). Doğrulama döneminde yalnızca 4 olay vardı ve Optuna eşiği bu 4 olayı tam yakalayacak şekilde ayarladı. Test haftasındaki sızdırma daha küçüktür (+18 MB'a karşı +25 MB) ve %99.7'lik eşiğin altında kalır. Yapılan deneme sayısı arttıkça, doğrulama skorunun şans eseri yüksek çıkma olasılığı da artar.
+- **Isolation Forest'ta doğrulamadaki kusursuz skor teste taşınmaz:** Doğrulamada F1 1.0, testte 0.561. Sonuç elle seçilen %99'luk eşikten (0.523) biraz iyidir, ama bu fark yalnızca yanlış alarmların sıfırlanmasından gelir (6 yerine 0). Yakalanan olaylar aynıdır (4/5) ve test haftasındaki sızdırmayı ikisi de kaçırır. Doğrulama ile test arasındaki bu büyük açığın adı **doğrulama kümesine aşırı uyumdur** (*overfitting to the validation set*). Doğrulama döneminde yalnızca 4 olay vardı ve Optuna eşiği bu 4 olayı tam yakalayacak şekilde ayarladı. Test haftasındaki sızdırma daha küçüktür (+18 MB'a karşı +25 MB) ve %99.6'lık eşiğin altında kalır. Yapılan deneme sayısı arttıkça, doğrulama skorunun şans eseri yüksek çıkma olasılığı da artar.
 - **Kayan z-skorunun 5/5'i yanıltıcıdır:** Sızdırmayı "yakalaması", o gecenin herhangi bir dilimine düşen 60 yanlış alarmdan birinin rastlantısıdır. Olay bazlı ölçüler her zaman yanlış alarm sayısıyla birlikte okunmalıdır.
 - **Sızdırmayı yalnızca giden veriyi bağlamıyla izleyen yöntemler görür.** Prophet yalnızca istek sayısını modeller. Isolation Forest test haftasındaki daha küçük sızdırmayı ayıramaz.
 
@@ -835,7 +837,7 @@ Olay bazında hangi yöntemin neyi yakaladığı:
 
 #### 15.7.6. Optuna ile Prophet'ın Ayarlarını Seçmek (Bölüm 9'a Dönüş)
 
-Uygulama 9.3b'de `changepoint_prior_scale` için `0.01` değeri 1960 MAE'sini 19.83'e indirmişti, ama bu değer test yılına bakarak seçilmişti. Şimdi aynı soruyu doğru kurgulayalım. Ayarlar yalnızca 1949–1959 verisiyle seçilecek; 1957, 1958 ve 1959 sırayla doğrulama yılı olacak (genişleyen pencere, Bölüm 14.2). 1960 yalnızca en sonda bir kez kullanılacak.
+Uygulama 9.3b'de `changepoint_prior_scale` için `0.01` değeri 1960 MAE'sini 19.82'ye indirmişti, ama bu değer test yılına bakarak seçilmişti. Şimdi aynı soruyu doğru kurgulayalım. Ayarlar yalnızca 1949–1959 verisiyle seçilecek; 1957, 1958 ve 1959 sırayla doğrulama yılı olacak (genişleyen pencere, Bölüm 14.2). 1960 yalnızca en sonda bir kez kullanılacak.
 
 ```python
 hava = pd.read_csv("data/AirPassengers.csv")
@@ -865,13 +867,13 @@ calisma_prophet.optimize(amac_prophet, n_trials=30)
 ```
 
 ```text
-En iyi ayar: {'changepoint_prior_scale': 0.017, 'seasonality_prior_scale': 2.2674, 'seasonality_mode': 'multiplicative'} | doğrulama MAE: 16.9
-1960 test MAE (Optuna ayarı): 17.92
-1960 test MAE (varsayılan, çarpımsal): 21.87
+En iyi ayar: {'changepoint_prior_scale': 0.0099, 'seasonality_prior_scale': 0.1762, 'seasonality_mode': 'multiplicative'} | doğrulama MAE: 16.73
+1960 test MAE (Optuna ayarı): 20.01
+1960 test MAE (varsayılan, çarpımsal): 21.68
 ```
 
-- Optuna çarpımsal mevsimselliği seçer (Bölüm 9.1.4'teki beklentiyle uyumlu) ve trendi varsayılandan (0.05) daha katı tutar (0.017).
-- 1960'ın MAE'si 21.87'den 17.92'ye iner. Bu iyileşme **dürüsttür**: 1960 seçim sürecinin hiçbir aşamasında kullanılmamıştır. Uygulama 9.3b'deki 19.83 ise test yılına bakarak elde edildiği için iyimser bir sayıydı.
+- Optuna çarpımsal mevsimselliği seçer (Bölüm 9.1.4'teki beklentiyle uyumlu) ve trendi varsayılandan (0.05) daha katı tutar (0.0099).
+- 1960'ın MAE'si 21.68'den 20.01'e iner. Bu iyileşme **dürüsttür**: 1960 seçim sürecinin hiçbir aşamasında kullanılmamıştır. Uygulama 9.3b'deki 19.82 ise test yılına bakarak elde edildiği için iyimser bir sayıydı. Dürüst sayının (20.01) iyimser olandan biraz kötü çıkması da beklenen durumdur.
 - Ayarlanmış Prophet bile Bölüm 8.3'teki log-SARIMA'nın (MAE 13.26) gerisinde kalır. Hiperparametre araması bir modeli iyileştirir, ama modelin yapısal sınırlarını ortadan kaldırmaz.
 
 Bu kodu çalıştırırken bazı denemelerde `Optimization terminated abnormally. Falling back to Newton.` uyarısı görülebilir. Prophet'ın varsayılan optimizasyon yöntemi uç ayarlarda yakınsayamaz ve başka bir yönteme geçer; sonuç yine geçerlidir. 90 Prophet modeli (30 deneme × 3 yıl) bir dizüstü bilgisayarda yaklaşık bir dakika sürer.

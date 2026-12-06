@@ -19,7 +19,7 @@ Gerçek hata rapordakinin yaklaşık 9 katıdır. Üstelik model, hiçbir şey �
 
 Önce seriyi çizip düzey, trend, mevsimsellik, kırılma ve eksik dönemleri işaretleyin. Ölçüm tarihinin yanında yayın tarihini ve birimi doğrulayın (Bölüm 2, 4 ve 5; yayın tarihi için 17.3).
 
-- **Derste ne oldu?** `AirPassengers`'ın mevsim dalgası 1949'da 44, 1960'ta 232 bin yolcuydu (Uygulama 2.4). Grafikteki bu "huniyi" görmeden toplamsal bir Prophet kuran, 1960'ta MAE 33.43 alır. Çarpımsal model aynı yılda 21.87 verir (9.3). Trendin yönü de önemlidir: Düşen bir seride ağaç modelleri birinci olabilir, yükselen bir seride sonuncu olur (12.7).
+- **Derste ne oldu?** `AirPassengers`'ın mevsim dalgası 1949'da 44, 1960'ta 232 bin yolcuydu (Uygulama 2.4). Grafikteki bu "huniyi" görmeden toplamsal bir Prophet kuran, 1960'ta MAE 33.43 alır. Çarpımsal model aynı yılda 21.68 verir (9.3). Trendin yönü de önemlidir: Düşen bir seride ağaç modelleri birinci olabilir, yükselen bir seride sonuncu olur (12.7).
 - **Kontrol sorusu:** Seriyi çizdim mi? Dalgalar seviyeyle büyüyor mu, trend hangi yönde, bir kırılma var mı?
 
 ### 16.2. Zamansal Ayrımı Koruyun (Respect the Temporal Order)
@@ -54,7 +54,7 @@ Gelecekte kesin bilinen bilgileri (takvim, planlı tatil) ancak tahmin edilebile
 
 Ölçekleyici ve diğer ön işlemleri her ayrımın eğitim diliminde uydurun. Erken durdurmayı ve hiperparametre seçimini iç doğrulamada yapın. Hazır özelliklerin hedef anından sonraki veriyi içermediğini kontrol edin (8.5 ve 14.4).
 
-- **Derste ne oldu?** `y_t − y_{t−12}` biçiminde tanımlanan bir "yıllık değişim" özelliği, tahmin edilmek istenen değeri içinde taşıyordu (11.2). Ayarı test yılına bakarak seçmek Prophet'a 19.83'lük iyimser bir sonuç verdi; ayarı yalnızca geçmiş yıllarda seçen dürüst süreç 17.92 buldu (Uygulama 9.3b ve 15.7.6). 16.12'deki laboratuvarda merkezli bir hareketli ortalama da aynı işi görür.
+- **Derste ne oldu?** `y_t − y_{t−12}` biçiminde tanımlanan bir "yıllık değişim" özelliği, tahmin edilmek istenen değeri içinde taşıyordu (11.2). Ayarı test yılına bakarak seçmek Prophet'a 19.82'lik iyimser bir sonuç verdi; ayarı yalnızca geçmiş yıllarda seçen dürüst süreç 20.01 buldu (Uygulama 9.3b ve 15.7.6). 16.12'deki laboratuvarda merkezli bir hareketli ortalama da aynı işi görür.
 - **Kontrol sorusu:** Hiçbir özellik, ölçekleyici ya da ayar seçimi, test dönemindeki ya da hedef anından sonraki bir bilgiyi görüyor mu?
 
 ### 16.7. Teşhis Önemlidir: Hataları Kontrol Edin (Diagnostics Matter)
@@ -82,7 +82,7 @@ Metrik seçimini kararın kaybına bağlayın. Sıfıra yakın hedeflerde yüzde
 
 Daha karmaşık modelin katkısını eşleşmiş test başlangıçlarında, referanslarla ve hesaplama maliyetiyle birlikte gösterin. Sinir ağlarında birden çok eğitim tohumu kullanın (13.5 ve 17.4).
 
-- **Derste ne oldu?** Aynı 60 aylık testte SARIMA'nın RMSE'si 13.96, GRU'nunki 183.64'tü; GRU yalnızca tohum değiştirilince 47.31'e indi (13.3 ve 13.5). Ağ trafiğinde birkaç satırlık mevsimsel profil yöntemi F1 0.983 ile Isolation Forest'ı (0.523; Optuna ayarıyla 0.447) geride bıraktı (15.7.5).
+- **Derste ne oldu?** Aynı 60 aylık testte SARIMA'nın RMSE'si 13.96, GRU'nunki 183.64'tü; GRU yalnızca tohum değiştirilince 47.31'e indi (13.3 ve 13.5). Ağ trafiğinde birkaç satırlık mevsimsel profil yöntemi F1 0.983 ile Isolation Forest'ı (0.523; Optuna ayarıyla 0.561) geride bıraktı (15.7.5).
 - **Kontrol sorusu:** Karmaşık model, basit bir modeli birden çok başlangıçta ve birden çok tohumda yeniyor mu?
 
 ### 16.11. Kapanış
