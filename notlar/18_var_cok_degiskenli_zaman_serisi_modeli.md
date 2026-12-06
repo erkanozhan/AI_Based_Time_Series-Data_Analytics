@@ -1041,7 +1041,7 @@ print(gc.summary())
 #> True
 #> [3.918 1.782 1.782 1.196 1.004 1.004]
 #> [0.255 0.561 0.561 0.836 0.996 0.996]
-#> 3.6168504901663537e-06
+#> 3.616850490165967e-06
 #> Granger causality F-test. H_0: interest does not Granger-cause inflation. Conclusion: fail to reject H_0 at 5% significance level.
 #> Test statistic Critical value p-value         df
 #>         0.1851          3.023   0.831 (2, np.int64(333))
