@@ -27,12 +27,12 @@ print(fc[["ds", "trend", "yhat"]].iloc[[6]].round(1))   # Temmuz 1960
 ```
 
 ```text
-Prophet MAE: 21.87
+Prophet MAE: 21.68
           ds  trend   yhat
-6 1960-07-01  462.4  568.9
+6 1960-07-01  462.5  569.6
 ```
 
-Fark alma yok, ACF/PACF yok, derece seçimi yok: Beş satırlık bir modelle 1960'ın her ayı ortalama 22 bin yolcu hatayla tahmin edildi. Bu, Bölüm 8'deki mevsimsel naive'den (47.83) çok iyi, log dönüşümlü SARIMA'dan (13.26) ise kötüdür. Temmuz satırı modelin nasıl düşündüğünü gösterir: Trend 462.4 bin yolcu, yaz etkisi bunu %23 büyütür, tahmin 568.9 olur (gerçek değer 622). Bölüm dört soruyu yanıtlıyor:
+Fark alma yok, ACF/PACF yok, derece seçimi yok: Beş satırlık bir modelle 1960'ın her ayı ortalama 22 bin yolcu hatayla tahmin edildi. Bu, Bölüm 8'deki mevsimsel naive'den (47.83) çok iyi, log dönüşümlü SARIMA'dan (13.26) ise kötüdür. Temmuz satırı modelin nasıl düşündüğünü gösterir: Trend 462.5 bin yolcu, yaz etkisi bunu %23 büyütür, tahmin 569.6 olur (gerçek değer 622). Bölüm dört soruyu yanıtlıyor:
 
 1. Prophet'ın içinde hangi parçalar var: trend, mevsimsellik, tatil? (9.1)
 2. Model nasıl kurulur, `forecast` tablosu nasıl okunur? (9.2)
@@ -166,15 +166,15 @@ print("en büyük yhat:", round(fc['yhat'].max(), 1))
 
 ```text
 ds
-1949-01-01    113.7
-1960-12-01    481.7
-1970-12-01    664.5
+1949-01-01    113.9
+1960-12-01    481.3
+1970-12-01    664.2
 1980-12-01    695.6
 Name: trend, dtype: float64
-en büyük yhat: 879.7
+en büyük yhat: 879.6
 ```
 
-Trend 1960'tan sonra yavaşlar ve 700'e yaklaşır ama onu aşmaz. Buna karşılık `yhat` 879.7'ye çıkar: Sınır yalnızca trende uygulanır, çarpımsal mevsim etkisi yaz aylarında tahmini sınırın üstüne taşıyabilir. `cap` sütunu eğitim tablosunda unutulursa `fit()`, gelecek tablosunda unutulursa `predict()` aynı hatayı verir: `ValueError: Capacities must be supplied for logistic growth in column "cap"`.
+Trend 1960'tan sonra yavaşlar ve 700'e yaklaşır ama onu aşmaz. Buna karşılık `yhat` 879.6'ya çıkar: Sınır yalnızca trende uygulanır, çarpımsal mevsim etkisi yaz aylarında tahmini sınırın üstüne taşıyabilir. `cap` sütunu eğitim tablosunda unutulursa `fit()`, gelecek tablosunda unutulursa `predict()` aynı hatayı verir: `ValueError: Capacities must be supplied for logistic growth in column "cap"`.
 
 #### 9.1.2. Mevsimsellik Bileşeni: s(t)
 
@@ -310,7 +310,7 @@ Artık $s(t)$ bir miktar değil, trendin **oransal** bir düzeltmesidir: $s(t) =
 | 200 | $`200 + 60 = 260`$ | $`200 \cdot 1.20 = 240`$ |
 | 450 | $`450 + 60 = 510`$ | $`450 \cdot 1.20 = 540`$ |
 
-Toplamsal modelde yaz artışı seviye ne olursa olsun 60 bin yolcudur. Çarpımsal modelde ise trend 200'deyken 40, 450'deyken 90 bin yolcudur (bkz. Bölüm 2.4'teki çarpımsal model). 9.3'te kuracağımız çarpımsal modelde Temmuz 1960 için trend yaklaşık 462.4, yıllık etki $s(t) \approx 0.2304$'tür ve tahmin $462.4 \cdot 1.2304 \approx 568.9$ bin yolcu olur. Bu %23'lük Temmuz etkisi, Bölüm 2.5'teki çarpımsal ayrıştırmada bulduğumuz Temmuz katsayısıyla (yaklaşık 1.23) neredeyse aynıdır.
+Toplamsal modelde yaz artışı seviye ne olursa olsun 60 bin yolcudur. Çarpımsal modelde ise trend 200'deyken 40, 450'deyken 90 bin yolcudur (bkz. Bölüm 2.4'teki çarpımsal model). 9.3'te kuracağımız çarpımsal modelde Temmuz 1960 için trend yaklaşık 462.5, yıllık etki $s(t) \approx 0.2316$'tür ve tahmin $462.5 \cdot 1.2316 \approx 569.6$ bin yolcu olur. Bu %23'lük Temmuz etkisi, Bölüm 2.5'teki çarpımsal ayrıştırmada bulduğumuz Temmuz katsayısıyla (yaklaşık 1.23) neredeyse aynıdır.
 
 **Günlük hayattan bir örnek:** Bu fark iki tür yaz ikramiyesine benzer. Toplamsal modelde herkese, maaşı ne olursa olsun, aynı tutar eklenir (+60 bin yolcu). Çarpımsal modelde ise ikramiye maaşın %20'sidir: Maaş (trend) büyüdükçe aynı oran daha büyük bir tutara karşılık gelir. Benzetmenin sınırı: İkramiye hep eklenir; mevsim etkisi ise yıl içinde artıları ve eksileri birbirini götüren geçici bir sapmadır (kış aylarında trendin altına iner).
 
@@ -349,24 +349,24 @@ print("--- Tahmin Sonuçları (Son 12 Ay) ---")
 print(forecast.set_index('ds')[['yhat', 'yhat_lower', 'yhat_upper']].tail(12).round(1))
 ```
 
-Çıktı (Prophet 1.5, eğitim sırasında `cmdstanpy`'nin yazdığı "Chain [1] start/done processing" bilgi satırları hariç):
+Çıktı (Colab, Prophet 1.5; eğitim sırasında `cmdstanpy`'nin yazdığı "Chain [1] start/done processing" bilgi satırları hariç):
 
 ```text
 --- Tahmin Sonuçları (Son 12 Ay) ---
              yhat  yhat_lower  yhat_upper
 ds
-1961-01-01  466.2       437.3       495.3
-1961-02-01  460.7       432.7       489.6
-1961-03-01  493.1       464.2       521.0
-1961-04-01  491.7       462.8       520.7
-1961-05-01  496.0       467.6       523.1
-1961-06-01  537.1       508.7       566.5
-1961-07-01  576.7       547.7       606.5
-1961-08-01  577.1       549.8       604.3
-1961-09-01  528.5       500.5       555.3
-1961-10-01  493.4       465.7       520.2
-1961-11-01  459.5       429.2       487.2
-1961-12-01  488.9       459.4       518.5
+1961-01-01  466.7       437.8       495.8
+1961-02-01  461.2       433.3       490.1
+1961-03-01  493.5       464.7       521.5
+1961-04-01  492.3       463.4       521.2
+1961-05-01  496.6       468.1       523.6
+1961-06-01  537.7       509.3       567.1
+1961-07-01  577.3       548.3       607.1
+1961-08-01  577.7       550.4       605.0
+1961-09-01  529.2       501.1       556.0
+1961-10-01  494.0       466.4       520.9
+1961-11-01  460.2       429.9       487.9
+1961-12-01  489.5       460.0       519.1
 ```
 
 Kısaca: Sütunlar `ds` ve `y` olarak adlandırılır, `Prophet(...)` ile boş model kurulur, `fit()` ile eğitilir. `make_future_dataframe()` geçmiş tarihlere 12 yeni ay ekler, `predict()` her tarih için tahmin ve bant üretir.
@@ -418,7 +418,7 @@ plt.show()
 | `yhat_upper` | Belirsizlik aralığının üst sınırı | Gerçek değerin büyük olasılıkla bu değerin altında kalması beklenir |
 | `trend`, `yearly` | Bileşenlerin tek tek katkısı | Toplamsal modelde `yhat` = `trend` + `yearly` (tatil eklenmişse onun da katkısı) |
 
-Örneğin Ocak 1961 satırı şöyle okunur: Model 1961 Ocak'ında yaklaşık 466 bin yolcu bekliyor ve gerçek değerin 437 ile 495 bin arasında kalacağını %80 olasılıkla öngörüyor. Temmuz ve Ağustos (yaklaşık 577) yılın en yüksek, Kasım (yaklaşık 460) ve Şubat (yaklaşık 461) en düşük ayları olarak tahmin edilmiştir.
+Örneğin Ocak 1961 satırı şöyle okunur: Model 1961 Ocak'ında yaklaşık 467 bin yolcu bekliyor ve gerçek değerin 438 ile 496 bin arasında kalacağını %80 olasılıkla öngörüyor. Temmuz ve Ağustos (yaklaşık 577) yılın en yüksek, Kasım (yaklaşık 460) ve Şubat (yaklaşık 461) en düşük ayları olarak tahmin edilmiştir.
 
 Yorumlarken şunlara dikkat edin:
 
@@ -456,11 +456,11 @@ Yorumlarken şunlara dikkat edin:
 > **Ne göreceksiniz:**
 >
 > ```text
-> N = 10  ay başlarında en düşük: -59.5   tüm günlerde en düşük: -91.8
+> N = 10  ay başlarında en düşük: -59.4   tüm günlerde en düşük: -93.1
 > N = 5  ay başlarında en düşük: -59.5   tüm günlerde en düşük: -59.9
 > ```
 >
-> Ay başlarındaki en düşük değer (Kasım, −59.5) iki modelde de aynıdır; diğer ay başı değerleri de en fazla yaklaşık 3 birim farklıdır. Ama $N = 10$'da eğri ay aralarındaki gözlemsiz günlerde −91.8'e kadar iner (Aralık ortası; maddedeki "−90'a inen çukur"). $N = 5$'te bu sahte çukur kaybolur: Günlük en düşük değer (−59.9) ay başı değerine neredeyse eşittir. Aylık veride 5 dalga, ay başı değerlerini neredeyse bozmadan eğriyi düzgünleştirmeye yetmektedir.
+> Ay başlarındaki en düşük değer (Kasım, −59.4 ve −59.5) iki modelde neredeyse aynıdır; diğer ay başı değerleri de en fazla yaklaşık 3 birim farklıdır. Ama $N = 10$'da eğri ay aralarındaki gözlemsiz günlerde −93.1'e kadar iner (Aralık ortası; maddedeki "−90'a inen çukur"). $N = 5$'te bu sahte çukur kaybolur: Günlük en düşük değer (−59.9) ay başı değerine neredeyse eşittir. Aylık veride 5 dalga, ay başı değerlerini neredeyse bozmadan eğriyi düzgünleştirmeye yetmektedir.
 >
 > **Şimdi siz:** Listeye `3` ekleyin. Ay başlarındaki en düşük değer ne olur? Daha da azaltmak iyi bir fikir mi?
 >
@@ -516,7 +516,7 @@ Yorumlarken şunlara dikkat edin:
 >
 > <details><summary>Cevap</summary>
 >
-> Aralık 2011 satırı: `388.7  376.3  400.1`; genişlik yaklaşık 23.8, yani 2 yıllık ufuktakinin 13 katı. Kısa ufukta bandı gürültü belirler; uzun ufukta ise Prophet'ın gelecekteki olası trend değişimlerini simüle etmesi baskın hâle gelir ve bant hızla açılır (9.2.1'deki "Aralığın genişliği" maddesi, Şekil 9.2).
+> Aralık 2011 satırı: `388.7  376.8  399.6`; genişlik yaklaşık 22.8, yani 2 yıllık ufuktakinin yaklaşık 13 katı. Kısa ufukta bandı gürültü belirler; uzun ufukta ise Prophet'ın gelecekteki olası trend değişimlerini simüle etmesi baskın hâle gelir ve bant hızla açılır (9.2.1'deki "Aralığın genişliği" maddesi, Şekil 9.2).
 >
 > </details>
 
@@ -569,8 +569,8 @@ print(pd.DataFrame(sonuclar).T.round(2))
 
 ```text
                   MAE   RMSE  MAPE (%)
-additive        33.43  43.05      6.61
-multiplicative  21.87  25.83      4.44
+additive        33.43  43.07      6.61
+multiplicative  21.68  25.58      4.40
 ```
 
 Kodun özü: Son 12 ay sıraya göre ayrılır, döngü aynı modeli iki `seasonality_mode` ile kurar ve her birini Bölüm 8'in metrikleriyle ölçer. Girişteki kod, bu döngünün çarpımsal turudur.
@@ -585,9 +585,9 @@ Kodun özü: Son 12 ay sıraya göre ayrılır, döngü aynı modeli iki `season
 
 </details>
 
-**Çıktının yorumu:** Tabloda her satır bir modeli, her sütun bir metriği gösterir; üç metrikte de **küçük değer daha iyidir**. Beklendiği gibi çarpımsal model üç metrikte de belirgin biçimde daha iyidir: MAE 33.43'ten 21.87'ye, RMSE 43.05'ten 25.83'e iner. Nedeni 1960 yazıdır. Toplamsal model, bütün yılların ortalaması olan sabit boyda bir dalga kullandığı için Temmuz 1960'ı yaklaşık 524 bin olarak tahmin eder; gerçek değer 622'dir (yaklaşık 98 bin eksik). Dalga genliği seviyeyle büyüyen çarpımsal model aynı ay için yaklaşık 569 bin tahmin ederek farkı yarıya indirir (Şekil 9.6). Sonuçları yorumlarken Bölüm 8'deki sorular burada da geçerlidir:
+**Çıktının yorumu:** Tabloda her satır bir modeli, her sütun bir metriği gösterir; üç metrikte de **küçük değer daha iyidir**. Beklendiği gibi çarpımsal model üç metrikte de belirgin biçimde daha iyidir: MAE 33.43'ten 21.68'e, RMSE 43.07'den 25.58'e iner. Nedeni 1960 yazıdır. Toplamsal model, bütün yılların ortalaması olan sabit boyda bir dalga kullandığı için Temmuz 1960'ı yaklaşık 524 bin olarak tahmin eder; gerçek değer 622'dir (yaklaşık 98 bin eksik). Dalga genliği seviyeyle büyüyen çarpımsal model aynı ay için yaklaşık 569 bin tahmin ederek farkı yarıya indirir (Şekil 9.6). Sonuçları yorumlarken Bölüm 8'deki sorular burada da geçerlidir:
 
-- **RMSE, MAE'den çok büyük mü?** Toplamsal modelde RMSE (43.05), MAE'nin (33.43) belirgin biçimde üstündedir: Hata birkaç ayda, özellikle yaz tepesinde yoğunlaşmıştır. Çarpımsal modelde iki değer birbirine daha yakındır (25.83 ve 21.87); hatalar daha dengeli dağılmıştır.
+- **RMSE, MAE'den çok büyük mü?** Toplamsal modelde RMSE (43.07), MAE'nin (33.43) belirgin biçimde üstündedir: Hata birkaç ayda, özellikle yaz tepesinde yoğunlaşmıştır. Çarpımsal modelde iki değer birbirine daha yakındır (25.58 ve 21.68); hatalar daha dengeli dağılmıştır.
 - **MAPE kaç?** Çarpımsal model 1960'ı ortalama %4.4 hatayla tahmin etmiştir; 8.4.3'teki kaba eşiklere göre "iyi" sayılır.
 - **Naive referansı yeniyor mu?** Bölüm 8.3'te aynı test yılı için mevsimsel naive yöntemin MAE'si 47.83, RMSE'si 50.71 idi. İki Prophet modeli de bu referansı yener.
 - **SARIMA ile karşılaştırma:** Aynı test yılında log dönüşümlü SARIMA modeli MAE = 13.26, RMSE = 18.59, MAPE = %2.90 vermişti (Bölüm 8.3). Yani bu seride SARIMA, en iyi Prophet modelinden de belirgin biçimde daha iyidir. Bu şaşırtıcı değildir: `AirPassengers` düzenli, tek mevsimli, tatil etkisi olmayan kısa bir aylık seridir; Prophet'ın güçlü olduğu günlük veri, çoklu mevsimsellik ve tatil etkileri burada yoktur (bkz. 9.4). Hangi modelin daha iyi olduğu veriye bağlıdır; Prophet'ın her zaman kazanacağını varsaymayın.
@@ -596,7 +596,7 @@ Kodun özü: Son 12 ay sıraya göre ayrılır, döngü aynı modeli iki `season
 
 *Şekil 9.6 — 1960 test yılı: Gerçek değerler, Bölüm 8.3'teki log dönüşümlü SARIMA modeli ve iki Prophet modelinin tahminleri. Toplamsal Prophet yaz tepesini en çok kaçıran modeldir; Mart ayında ise modellerin hepsi gerçeğin üstünde kalır.*
 
-**Not —** 9.1.4'teki diğer yolu, yani seriyi `np.log()` ile dönüştürüp toplamsal model kurmayı ve tahminleri `np.exp()` ile geri çevirmeyi de denedik: Aynı test yılında MAE = 23.52, RMSE = 29.46, MAPE = %4.70 elde edildi. Bu, çarpımsal modele çok yakın bir sonuçtur; iki yol da aynı sorunu (seviyeyle büyüyen dalgalar) çözer.
+**Not —** 9.1.4'teki diğer yolu, yani seriyi `np.log()` ile dönüştürüp toplamsal model kurmayı ve tahminleri `np.exp()` ile geri çevirmeyi de denedik: Aynı test yılında MAE = 23.30, RMSE = 29.21, MAPE = %4.66 elde edildi. Bu, çarpımsal modele çok yakın bir sonuçtur; iki yol da aynı sorunu (seviyeyle büyüyen dalgalar) çözer.
 
 **Not —** Tek bir test yılı, şansa bağlı iyi ya da kötü bir sonuç verebilir. Daha güvenilir bir değerlendirme için test penceresini zaman içinde kaydırarak birden çok kez ölçmek gerekir. Prophet bunun için `prophet.diagnostics` modülünde `cross_validation()` ve `performance_metrics()` fonksiyonlarını sunar. Bu yaklaşımın genel mantığı Bölüm 14'te (TimeSeriesSplit) ele alınmaktadır. Aşağıdaki kısa kod, çarpımsal modeli 1958, 1959 ve 1960 yıllarında ayrı ayrı sınar:
 
@@ -618,7 +618,7 @@ print(mae_yil.round(2))                      # her test yılının MAE'si
 
 Prophet kesim noktalarını serinin sonundan geriye doğru yerleştirir. Bu ayarlarla üç tur oluşur: 108 ayla eğitilip 1958'i, 120 ayla eğitilip 1959'u ve 132 ayla eğitilip 1960'ı tahmin eden modeller. Son tur, 9.3'teki değerlendirmenin aynısıdır. Her turda model yalnızca kesim noktasına kadarki veriyle yeniden eğitilir. `performance_metrics(..., rolling_window=1)` üç turun bütün test aylarını tek satırda özetler; `rolling_window` verilmezse metrikler ufkun her uzunluğu için ayrı satırlarda raporlanır. Son satır, `df_cv` tablosundaki gerçek (`y`) ve tahmin (`yhat`) sütunlarından her kesim noktasının MAE'sini ayrı ayrı hesaplar.
 
-Çıktı (Prophet 1.5; ilerleme çubuğu ve bilgi satırları hariç):
+Çıktı (Colab, Prophet 1.5; ilerleme çubuğu ve bilgi satırları hariç):
 
 ```text
 cutoff
@@ -627,15 +627,15 @@ cutoff
 1959-12-02    12
 dtype: int64
          mae       rmse      mape
-0  23.627236  27.716889  0.057455
+0  23.555714  27.595785  0.057292
 cutoff
-1957-12-02    32.58
-1958-12-02    16.43
-1959-12-02    21.87
+1957-12-02    32.39
+1958-12-02    16.60
+1959-12-02    21.68
 dtype: float64
 ```
 
-Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 365 gün geri), ama her turun test dönemi tam bir takvim yılıdır. Son turun MAE'si (21.87), 9.3'teki çarpımsal modelinkiyle aynıdır. Üç yıl birbirinden belirgin biçimde farklıdır: 1958'de 32.58, 1959'da 16.43. Üç yılın ortalaması MAE ≈ 23.6, RMSE ≈ 27.7'dir; yani 1960 sonucu modelin tipik başarısını biraz iyimser gösterir. **Dikkat:** `performance_metrics()` `mape` sütununu yüzde olarak değil **oran** olarak verir: 0.0575, %5.75 demektir (9.3'teki tablo ise yüzdeyle yazılmıştı).
+Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 365 gün geri), ama her turun test dönemi tam bir takvim yılıdır. Son turun MAE'si (21.68), 9.3'teki çarpımsal modelinkiyle aynıdır. Üç yıl birbirinden belirgin biçimde farklıdır: 1958'de 32.58, 1959'da 16.43. Üç yılın ortalaması MAE ≈ 23.6, RMSE ≈ 27.7'dir; yani 1960 sonucu modelin tipik başarısını biraz iyimser gösterir. **Dikkat:** `performance_metrics()` `mape` sütununu yüzde olarak değil **oran** olarak verir: 0.0575, %5.75 demektir (9.3'teki tablo ise yüzdeyle yazılmıştı).
 
 > **Uygulama 9.3a · 1960'ın gerçek değerleri %80'lik bandın içinde mi?** (Python, ~4 dk)
 >
@@ -670,18 +670,18 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >
 > ```text
 > additive  bant içindeki ay: 6 / 12  ortalama bant genişliği: 51.6
-> multiplicative  bant içindeki ay: 4 / 12  ortalama bant genişliği: 25.5
+> multiplicative  bant içindeki ay: 4 / 12  ortalama bant genişliği: 25.8
 > ```
 >
-> Beklenen yaklaşık 10 aydır, ikisi de bunun çok altında kalır. İlginç olan, MAE'si daha iyi olan çarpımsal modelin (21.87) bandının **daha az** ayı kapsamasıdır: Eğitim dönemine çok iyi uyduğu için gürültüyü küçük kestirir ve dar (25.5) bir bant çizer; oysa 1960'taki hatası (Mart'ta olduğu gibi) bu bandı aşar. Doğru nokta tahmini, dürüst bir belirsizlik aralığı anlamına gelmez.
+> Beklenen yaklaşık 10 aydır, ikisi de bunun çok altında kalır. İlginç olan, MAE'si daha iyi olan çarpımsal modelin (21.68) bandının **daha az** ayı kapsamasıdır: Eğitim dönemine çok iyi uyduğu için gürültüyü küçük kestirir ve dar (25.8) bir bant çizer; oysa 1960'taki hatası (Mart'ta olduğu gibi) bu bandı aşar. Doğru nokta tahmini, dürüst bir belirsizlik aralığı anlamına gelmez.
 >
 > **Şimdi siz:** Modeli `Prophet(seasonality_mode=mod, daily_seasonality=False, interval_width=0.95)` ile kurun. Kaç ay bandın içine düşer?
 >
 > <details><summary>Cevap</summary>
 >
 > ```text
-> additive  bant içindeki ay: 8 / 12  ortalama bant genişliği: 77.1
-> multiplicative  bant içindeki ay: 6 / 12  ortalama bant genişliği: 38.2
+> additive  bant içindeki ay: 8 / 12  ortalama bant genişliği: 77.2
+> multiplicative  bant içindeki ay: 6 / 12  ortalama bant genişliği: 38.6
 > ```
 >
 > Bantlar yaklaşık %50 genişler ve kapsama artar, ama %95'lik bir bandın 12 aydan 11–12'sini kapsaması beklenirdi. Prophet'ın bandı bu seride belirsizliği olduğundan küçük gösterir.
@@ -712,21 +712,21 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >           " Aralık 1960 trendi:", round(fc["trend"].iloc[-1], 1))
 > ```
 >
-> **Ne göreceksiniz** (Prophet 1.5; en üstte "Importing plotly failed" uyarısı çıkabilir, etkisi yoktur):
+> **Ne göreceksiniz** (Colab, Prophet 1.5; en üstte "Importing plotly failed" uyarısı çıkabilir, etkisi yoktur):
 >
 > ```text
 > 0.002  MAE: 31.77  Aralık 1960 trendi: 461.8
-> 0.05  MAE: 21.87  Aralık 1960 trendi: 476.3
-> 0.5  MAE: 21.05  Aralık 1960 trendi: 476.7
+> 0.05  MAE: 21.68  Aralık 1960 trendi: 476.4
+> 0.5  MAE: 20.88  Aralık 1960 trendi: 477.0
 > ```
 >
-> Çok küçük değerde (0.002) ceza o kadar ağırdır ki trend eğimini neredeyse hiç değiştiremez; trend daha yavaş büyür, Aralık 1960'ta 461.8'de kalır ve MAE 31.77'ye çıkar. Varsayılan 0.05 (MAE 21.87, yukarıdaki çarpımsal modelle aynı sayı) ile 0.5 arasında ise fark küçüktür.
+> Çok küçük değerde (0.002) ceza o kadar ağırdır ki trend eğimini neredeyse hiç değiştiremez; trend daha yavaş büyür, Aralık 1960'ta 461.8'de kalır ve MAE 31.77'ye çıkar. Varsayılan 0.05 (MAE 21.68, yukarıdaki çarpımsal modelle aynı sayı) ile 0.5 arasında ise fark küçüktür.
 >
 > **Şimdi siz:** Listeye `0.01` ekleyin. MAE kaç çıkıyor? Bu değeri "en iyi" diye seçmek doğru olur mu?
 >
 > <details><summary>Cevap</summary>
 >
-> `0.01  MAE: 19.83  Aralık 1960 trendi: 478.6`. Denenenler arasında en küçük MAE budur. Ama bu değeri 1960'a (test setine) bakarak seçersek 8.1.1'deki "test setine bakarak model seçmek" hatasını yapmış oluruz. Doğrusu, ayarı eğitim setinin sonundan ayrılan bir doğrulama döneminde seçmek, test setini yalnızca en sonda bir kez kullanmaktır.
+> `0.01  MAE: 19.82  Aralık 1960 trendi: 478.6`. Denenenler arasında en küçük MAE budur. Ama bu değeri 1960'a (test setine) bakarak seçersek 8.1.1'deki "test setine bakarak model seçmek" hatasını yapmış oluruz. Doğrusu, ayarı eğitim setinin sonundan ayrılan bir doğrulama döneminde seçmek, test setini yalnızca en sonda bir kez kullanmaktır.
 >
 > </details>
 
@@ -771,7 +771,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 > **Ne göreceksiniz:**
 >
 > ```text
-> Prophet MAE: 2.22
+> Prophet MAE: 2.23
 > Naive   MAE: 1.51
 > ```
 >
@@ -781,7 +781,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >
 > <details><summary>Cevap</summary>
 >
-> seed 2: Prophet 8.74 / naive 7.03; seed 3: 2.31 / 4.02; seed 4: 10.22 / 2.80; seed 5: 2.57 / 2.69. Prophet beş seriden yalnızca ikisinde (3 ve 5, sonuncusunda çok az farkla) kazanır. Aynı denemeyi 10 seriyle döngü içinde yaptığımızda Prophet 10 seriden yalnızca 2'sinde naive'i yendi. Desen içermeyen seride karmaşık model avantaj sağlamaz; Bölüm 8'deki "önce naive'i yen" kuralı burada da geçerlidir.
+> seed 2: Prophet 8.87 / naive 7.03; seed 3: 2.32 / 4.02; seed 4: 10.17 / 2.80; seed 5: 2.62 / 2.69. Prophet beş seriden yalnızca ikisinde (3 ve 5, sonuncusunda çok az farkla) kazanır. Aynı denemeyi 10 seriyle döngü içinde yaptığımızda Prophet 10 seriden yalnızca 2'sinde naive'i yendi. Desen içermeyen seride karmaşık model avantaj sağlamaz; Bölüm 8'deki "önce naive'i yen" kuralı burada da geçerlidir.
 >
 > </details>
 
@@ -840,9 +840,9 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 > **Ne göreceksiniz:**
 >
 > ```text
-> 1) Varsayılan Prophet     MAE: 543.6
+> 1) Varsayılan Prophet     MAE: 543.5
 > 2) Koşullu günlük desen   MAE: 443.1
-> 3) + olaylar çıkarılmış   MAE: 410.3
+> 3) + olaylar çıkarılmış   MAE: 412.1
 > Haftalık naive            MAE: 393.5
 > ```
 >
@@ -855,7 +855,7 @@ Kesim noktaları ayın 2'sine düşer (serinin son tarihi olan 1960-12-01'den 36
 >
 > <details><summary>Cevap</summary>
 >
-> 1. Olaysız saatlerde MAE'ler 409.5, 299.6, 271.1 ve 223.7 olur (aynı sırayla). Bütün hatalar küçülür, ama sıralama değişmez: Her Prophet adımı yine bir öncekinden iyidir, haftalık naive yine öndedir. Olay saatleri herkesin hatasını büyütür; karşılaştırmayı bozmaz.
+> 1. Olaysız saatlerde MAE'ler 409.5, 299.6, 273.0 ve 223.7 olur (aynı sırayla). Bütün hatalar küçülür, ama sıralama değişmez: Her Prophet adımı yine bir öncekinden iyidir, haftalık naive yine öndedir. Olay saatleri herkesin hatasını büyütür; karşılaştırmayı bozmaz.
 > 2. Örneğin: (a) Tatil ve özel günler. Geçen haftanın kopyası bayramı bilmez, Prophet'ın tatil listesi bilir (Uygulama 9.1.3). (b) Eksik veri ya da düzensiz aralıklar. Geçen haftanın aynı saati eksikse naive tahmin üretemez, Prophet etkilenmez. (c) Uzun ufuk ve yön değiştiren trend. Haftalık naive trendi hiç izlemez, Prophet trendi uzatır. Bu sentetik seride bunların hiçbiri yoktur; bu yüzden en basit yöntem yeterlidir.
 >
 > </details>

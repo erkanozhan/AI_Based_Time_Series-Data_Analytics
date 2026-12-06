@@ -36,8 +36,8 @@ df0["ds"] = pd.to_datetime(df0["ds"])
 train0, test0 = df0.iloc[:-12], df0.iloc[-12:]  # 1949-1959 eğitim, 1960 test
 m0 = Prophet(seasonality_mode="multiplicative").fit(train0)
 fc0 = m0.predict(test0[["ds"]])                 # 1960'ın 12 ayı
-print("Prophet MAE:", round(np.mean(np.abs(test0["y"].values - fc0["yhat"].values)), 2))   # 21.87
-print(fc0[["ds", "trend", "yhat"]].iloc[[6]].round(1))   # Temmuz 1960: trend 462.4, yhat 568.9
+print("Prophet MAE:", round(np.mean(np.abs(test0["y"].values - fc0["yhat"].values)), 2))   # Colab: 21.68
+print(fc0[["ds", "trend", "yhat"]].iloc[[6]].round(1))   # Temmuz 1960 (Colab): trend 462.5, yhat 569.6
 
 # %% [markdown]
 # ## 9.1.1 Lojistik büyüme trendi (kısa örnek)
@@ -213,7 +213,7 @@ tahminler = {"1) Varsayılan Prophet": m1.predict(test[["ds"]])["yhat"],
              "Haftalık naive": train["y"].iloc[-168:]}       # her saat = geçen haftanın aynı saati
 for ad, t in tahminler.items():
     print(f"{ad:25s} MAE: {mae(t)}")
-# Beklenen: 543.6, 443.1, 410.3 ve haftalık naive 393.5
+# Beklenen (Colab): 543.5, 443.1, 412.1 ve haftalık naive 393.5
 
 # %% [markdown]
 # ### Şimdi siz (cevap): yalnızca olaysız saatlerde MAE
@@ -222,4 +222,4 @@ for ad, t in tahminler.items():
 normal = (test["etiket"] == 0).values                       # test haftasındaki 8 olay saati hariç
 for ad, t in tahminler.items():
     print(f"{ad:25s} olaysız MAE: {round(np.abs(test['y'].values - np.asarray(t))[normal].mean(), 1)}")
-# Beklenen: 409.5, 299.6, 271.1 ve 223.7
+# Beklenen (Colab): 409.5, 299.6, 273.0 ve 223.7
