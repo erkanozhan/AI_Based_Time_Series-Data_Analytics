@@ -527,13 +527,13 @@ Bizim bilgisayarımızda `SEED = 42` ile GRU'nun test RMSE'si **183.64** çıkt�
 | --- | --- | --- |
 | 42 | 46.19 | 183.64 |
 | 1 | 50.10 | 47.31 |
-| 7 | 93.19 | 52.66 |
+| 7 | 93.20 | 52.66 |
 
 ![Aynı GRU modelinin iki farklı tohumla test tahminleri](../images/ch13_gru_tohum.svg)
 
 *Şekil 13.3 — Aynı GRU mimarisi, aynı veri ve aynı eğitim ayarlarıyla, yalnızca tohum değiştirilerek eğitildi. `SEED = 1` ile tahminler (mavi, kesikli) gerçek seriyi izler; `SEED = 42` ile tahminler (kırmızı) girdiler eğitim döneminin en büyük değerini (gri kesikli çizgi) aşmaya başladıktan sonra dağılır ve 1959–1960'ta sıfıra kadar düşer.*
 
-Tablo ve Şekil 13.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (13.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.19). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 14'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (13.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar. 13.6'daki laboratuvarda bunu sınayacağız.
+Tablo ve Şekil 13.3 bu bölümün belki de en önemli dersini veriyor: Küçük bir veri setinde, eğitim aralığının dışına çıkmak zorunda kalan bir sinir ağının sonucu **başlangıç ağırlıklarına çok duyarlıdır**. Test girdileri ölçeklenmiş değerde 1.99'a kadar çıkar (13.1.1) ve modelin bu bölgedeki davranışını eğitim verisi hiç belirlememiştir. Bir tohumda ağırlıklar bu bölgede "makul" bir davranış üretir, diğerinde üretmez. LSTM de bu sorundan muaf değildir (`SEED = 7` ile 93.20). Bu yüzden iki modeli tek bir çalıştırmayla karşılaştırıp "LSTM GRU'dan iyidir" ya da tersini söylemek yanlış olur. Doğru yaklaşım, her modeli birkaç tohumla ve birkaç zaman dilimiyle (Bölüm 14'teki zaman serisi çapraz doğrulaması) değerlendirip ortalamaya bakmaktır. Sorunun kendisini hafifletmenin yolu ise seriyi farklar üzerinden modellemektir (13.1.1'deki not): Farklar eğitim aralığının dışına çok daha az taşar. 13.6'daki laboratuvarda bunu sınayacağız.
 
 > **Uygulama 13.3 · Küçük bir GRU, üç tohum** (Python, ~4 dk; eğitim yaklaşık 15 sn)
 >
